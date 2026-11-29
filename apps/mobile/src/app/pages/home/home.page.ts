@@ -12,6 +12,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { FillBar, MatchCard, MatchCardTeam } from 'design-system';
 import { AssetUrlService, PublicApiService } from 'api-client';
 import { Match, PublicRegistrationInfo } from 'shared-models';
+import { environment } from '../../../environments/environment';
 import { OrganizerAuthService } from '../../organizer/core/auth.service';
 import { TournamentContextService } from '../../core/tournament-context.service';
 
@@ -62,6 +63,10 @@ export class HomePage {
   protected readonly canRegisterMore = computed(
     () => this.myTeams() < (this.registration()?.maxTeamsPerRegistrant ?? 1),
   );
+
+  protected registrationUrl(slug: string): string {
+    return `${environment.webUrl}/${encodeURIComponent(slug)}/register`;
+  }
 
   constructor() {
     void this.load();

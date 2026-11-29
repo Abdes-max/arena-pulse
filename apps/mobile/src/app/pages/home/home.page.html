@@ -44,12 +44,22 @@
                 {{ 'manager.home.mySpace' | transloco }}
               </a>
               @if (canRegisterMore()) {
-                <a class="home-page__registration-space" [routerLink]="['/', t.slug, 'register']">
+                <a
+                  class="home-page__registration-space"
+                  [href]="registrationUrl(t.slug)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   {{ 'manager.home.another' | transloco }}
                 </a>
               }
             } @else {
-              <a class="home-page__registration-cta" [routerLink]="['/', t.slug, 'register']">
+              <a
+                class="home-page__registration-cta"
+                [href]="registrationUrl(t.slug)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {{ 'manager.home.cta' | transloco }}
               </a>
             }
