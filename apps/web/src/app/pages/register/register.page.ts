@@ -64,6 +64,9 @@ export class RegisterPage {
 
   protected readonly loading = signal(true);
   protected readonly submitting = signal(false);
+  protected readonly awaitingEmail = signal(false);
+  protected readonly signedIn = computed(() => this.authService.isAuthenticated());
+  private readonly accountPhonePrefilled = signal(false);
   private readonly transloco = inject(TranslocoService);
   protected readonly errorMessage = signal<string | null>(null);
   // Anomalies show in the red snackbar, not inline (see showErrorsInSnackbar).
@@ -128,7 +131,7 @@ export class RegisterPage {
       this.authService.currentUser()?.email ?? '',
       [Validators.required, Validators.email],
     ],
-    managerPhone: ['', [Validators.required, Validators.minLength(6)]],
+    managerPhone: ['', [Validators.required, Validators.minLength(6), Validators.pattern(/\S/)]],
   });
 
   // Club search on the team name (sports with a club directory), same as
@@ -174,7 +177,7 @@ export class RegisterPage {
       untracked(() => {
         const phone = this.form.controls.managerPhone;
         const saved = recallManagerPhone(categoryName);
-        if (!phone.dirty && saved) {
+        if (!phone.dirty && !this.accountPhonePrefilled() && saved) {
           phone.setValue(saved);
         }
       });
@@ -226,7 +229,12 @@ export class RegisterPage {
       ]);
       this.categories.set(categories);
       this.info.set(info);
-      const mine = await this.api.listMyRegistrations().catch(() => []);
+      const mine = this.signedIn() ? await this.api.listMyRegistrations().catch(() => []) : [];
+      const previousPhone = mine.find((registration) => registration.managerPhone)?.managerPhone;
+      if (previousPhone && !this.form.controls.managerPhone.dirty) {
+        this.form.controls.managerPhone.setValue(previousPhone);
+        this.accountPhonePrefilled.set(true);
+      }
       this.alreadyMine.set(
         mine.filter(
           (r) => r.tournament.slug === slug && r.status !== 'REJECTED' && r.status !== 'CANCELLED',
@@ -262,7 +270,7 @@ export class RegisterPage {
     try {
       const { teamName, playerFirstName, playerLastName, managerEmail, managerPhone } =
         this.form.getRawValue();
-      const result = await this.api.createRegistration(slug, categoryId, {
+      const payload = {
         teamName: this.individual() ? undefined : teamName,
         externalClubId: (!this.individual() && this.externalClubId()) || undefined,
         teamCount: this.individual() ? undefined : Number(this.teamCount()),
@@ -271,7 +279,13 @@ export class RegisterPage {
         players: this.individual()
           ? [{ firstName: playerFirstName, lastName: playerLastName }]
           : undefined,
-      });
+      };
+      if (!this.signedIn()) {
+        await this.api.requestGuestRegistration(slug, categoryId, payload);
+        this.awaitingEmail.set(true);
+        return;
+      }
+      const result = await this.api.createRegistration(slug, categoryId, payload);
       // Sent: pre-fill this phone next time (also before a payment redirect).
       rememberManagerPhone(this.selectedCategory()?.name, managerPhone);
       if (result.checkoutUrl) {
@@ -288,6 +302,13 @@ export class RegisterPage {
       }
     } finally {
       this.submitting.set(false);
+    }
+  }
+
+  protected async acknowledgeEmailNotice(): Promise<void> {
+    const slug = this.context.slug();
+    if (slug && (await this.router.navigate(['/', slug]))) {
+      this.awaitingEmail.set(false);
     }
   }
 }

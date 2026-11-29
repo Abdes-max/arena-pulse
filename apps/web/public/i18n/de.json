@@ -1960,6 +1960,17 @@
     "failed": "Fehlgeschlagen"
   },
   "registerForm": {
+    "alreadyAccount": "Sie haben bereits ein Konto?",
+    "login": "Anmelden",
+    "checkEmailTitle": "Prüfen Sie Ihre E-Mails",
+    "checkEmailBody": "Ihre Voranmeldung wird erst nach Bestätigung Ihrer E-Mail-Adresse an den Veranstalter gesendet.",
+    "understood": "Verstanden",
+    "confirming": "Voranmeldung wird bestätigt…",
+    "confirmedTitle": "Voranmeldung bestätigt",
+    "confirmedBody": "Ihre E-Mail-Adresse wurde bestätigt und Ihre Voranmeldung an den Veranstalter gesendet. Ihr Konto wurde erstellt.",
+    "setPassword": "Passwort für mein Konto festlegen",
+    "confirmFailedTitle": "Bestätigung fehlgeschlagen",
+    "confirmFailedBody": "Dieser Link ist abgelaufen oder die Voranmeldung ist nicht mehr verfügbar. Bitte versuchen Sie es erneut.",
     "title": "Team vormelden",
     "titleIndividual": "Voranmeldung",
     "closed": "Für dieses Turnier sind keine Anmeldungen offen.",

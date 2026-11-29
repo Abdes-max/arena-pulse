@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Button, Logo, TextField } from 'design-system';
 import { AuthService } from '../../core/auth.service';
+import { isSafeReturnUrl } from '../../../core/safe-return-url.util';
 
 type PageState = 'form' | 'success' | 'error';
 
@@ -23,6 +24,7 @@ export class ResetPasswordPage {
   private readonly route = inject(ActivatedRoute);
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   protected readonly token = this.route.snapshot.paramMap.get('token')!;
 
@@ -56,6 +58,13 @@ export class ResetPasswordPage {
     this.failure.set(null);
     try {
       await this.authService.resetPassword(this.token, newPassword);
+      const requestedReturnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+      if (
+        isSafeReturnUrl(requestedReturnUrl) &&
+        (await this.router.navigateByUrl(requestedReturnUrl))
+      ) {
+        return;
+      }
       this.state.set('success');
     } catch (error) {
       this.failure.set(

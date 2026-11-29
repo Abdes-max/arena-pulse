@@ -62,6 +62,7 @@ export class CreateRegistrationDto {
   @IsString()
   @MinLength(6)
   @MaxLength(30)
+  @Matches(/\S/)
   managerPhone!: string;
 
   /**

@@ -2062,6 +2062,17 @@
     "failed": "Échec"
   },
   "registerForm": {
+    "alreadyAccount": "Vous avez déjà un compte ?",
+    "login": "Connectez-vous",
+    "checkEmailTitle": "Vérifiez votre boîte mail",
+    "checkEmailBody": "Votre pré-inscription sera transmise à l'organisateur après validation de votre adresse email.",
+    "understood": "Compris",
+    "confirming": "Validation de votre pré-inscription…",
+    "confirmedTitle": "Pré-inscription confirmée",
+    "confirmedBody": "Votre adresse email est validée et votre pré-inscription a été transmise à l'organisateur. Votre compte a été créé.",
+    "setPassword": "Définir un mot de passe pour accéder à mon compte",
+    "confirmFailedTitle": "Confirmation impossible",
+    "confirmFailedBody": "Ce lien a expiré ou la pré-inscription n'est plus disponible. Veuillez recommencer depuis le tournoi.",
     "title": "Pré-inscrire une équipe",
     "titleIndividual": "Pré-inscription",
     "closed": "Les inscriptions ne sont pas ouvertes pour ce tournoi.",

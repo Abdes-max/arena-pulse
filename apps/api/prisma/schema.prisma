@@ -957,6 +957,21 @@ model Registration {
   @@index([userId])
 }
 
+// A guest's request does not reserve a place or reach the organizer until
+// the owner of the email address confirms it.
+model PendingGuestRegistration {
+  id         String   @id @default(uuid())
+  tokenHash  String   @unique
+  email      String
+  slug       String
+  categoryId String
+  payload    Json
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([email])
+}
+
 // The roster submitted at registration time -- copied into real Player rows
 // (linked to the materialized Team) once the registration reaches PAID.
 model RegistrationPlayer {

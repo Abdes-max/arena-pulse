@@ -3,6 +3,25 @@
     <h2>
       {{ (individual() ? 'registerForm.titleIndividual' : 'registerForm.title') | transloco }}
     </h2>
+    @if (!signedIn()) {
+      <p class="register-page__hint">
+        {{ 'registerForm.alreadyAccount' | transloco }}
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/' + context.slug() + '/register' }">{{
+          'registerForm.login' | transloco
+        }}</a>
+      </p>
+    }
+    @if (awaitingEmail()) {
+      <div class="register-page__confirmation" role="alertdialog" aria-modal="true">
+        <div class="register-page__confirmation-panel">
+          <h3>{{ 'registerForm.checkEmailTitle' | transloco }}</h3>
+          <p>{{ 'registerForm.checkEmailBody' | transloco }}</p>
+          <ap-button type="button" (click)="acknowledgeEmailNotice()">{{
+            'registerForm.understood' | transloco
+          }}</ap-button>
+        </div>
+      </div>
+    }
 
     @if (loading()) {
       <p class="register-page__muted">{{ 'shell.loading' | transloco }}</p>

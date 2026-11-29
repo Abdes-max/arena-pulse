@@ -25,6 +25,24 @@
   gap: var(--ap-space-4);
 }
 
+.register-page__confirmation {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: var(--ap-space-4);
+  background: rgb(0 0 0 / 60%);
+}
+
+.register-page__confirmation-panel {
+  width: min(100%, 28rem);
+  padding: var(--ap-space-4);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: var(--ap-radius-md);
+  background: var(--ap-color-bg);
+}
+
 .register-page__intro,
 .register-page__note,
 .register-page__muted {

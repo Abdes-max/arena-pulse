@@ -532,6 +532,7 @@ export interface PlayerRegistrationStats {
 export interface PlayerRegistration {
   id: string;
   teamName: string;
+  managerPhone: string | null;
   status: RegistrationStatus;
   paymentStatus?: RegistrationPaymentStatus;
   rejectionReason?: string | null;
