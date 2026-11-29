@@ -1,4 +1,4 @@
-﻿ALTER TABLE "Tournament"
+ALTER TABLE "Tournament"
 ADD COLUMN "divisionsAsSeparateCompetitions" BOOLEAN NOT NULL DEFAULT false;
 
 ALTER TABLE "CompetitionPhase"
