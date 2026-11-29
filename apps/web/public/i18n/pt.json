@@ -1310,6 +1310,8 @@
         "add": "Adicionar a fase"
       },
       "phase": {
+        "nameLabel": "Nome da fase",
+        "savingName": "Salvando…",
         "removePhase": "Eliminar a fase",
         "confirmRemoveQuestion": "Eliminar esta fase também elimina os seus grupos, jogos e resultados. Confirmar?",
         "confirmRemove": "Confirmar eliminação",
@@ -1361,6 +1363,7 @@
         "loadCategories": "Não foi possível carregar as categorias.",
         "loadStructure": "Não foi possível carregar a estrutura desta categoria.",
         "addPhase": "Não foi possível adicionar esta fase (nome já utilizado?).",
+        "renamePhase": "Não foi possível renomear esta fase (nome já utilizado?).",
         "toggleSetting": "Não foi possível atualizar esta definição.",
         "removePhase": "Não foi possível eliminar esta fase.",
         "addGroup": "Não foi possível adicionar este grupo (nome já utilizado?).",

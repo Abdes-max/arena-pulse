@@ -1412,6 +1412,8 @@
         "add": "Add the phase"
       },
       "phase": {
+        "nameLabel": "Phase name",
+        "savingName": "Saving…",
         "removePhase": "Delete phase",
         "confirmRemoveQuestion": "Deleting this phase also deletes its pools, matches and results. Confirm?",
         "confirmRemove": "Confirm deletion",
@@ -1463,6 +1465,7 @@
         "loadCategories": "Unable to load categories.",
         "loadStructure": "Unable to load this category's structure.",
         "addPhase": "Unable to add this phase (name already used?).",
+        "renamePhase": "Unable to rename this phase (name already used?).",
         "toggleSetting": "Unable to update this setting.",
         "removePhase": "Unable to delete this phase.",
         "addGroup": "Unable to add this pool (name already used?).",

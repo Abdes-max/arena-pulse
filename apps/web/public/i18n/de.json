@@ -1310,6 +1310,8 @@
         "add": "Phase hinzufügen"
       },
       "phase": {
+        "nameLabel": "Phasenname",
+        "savingName": "Wird gespeichert…",
         "removePhase": "Phase löschen",
         "confirmRemoveQuestion": "Das Löschen dieser Phase löscht auch ihre Gruppen, Spiele und Ergebnisse. Bestätigen?",
         "confirmRemove": "Löschung bestätigen",
@@ -1361,6 +1363,7 @@
         "loadCategories": "Kategorien konnten nicht geladen werden.",
         "loadStructure": "Die Struktur dieser Kategorie konnte nicht geladen werden.",
         "addPhase": "Diese Phase konnte nicht hinzugefügt werden (Name bereits vergeben?).",
+        "renamePhase": "Diese Phase konnte nicht umbenannt werden (Name möglicherweise bereits vergeben).",
         "toggleSetting": "Diese Einstellung konnte nicht aktualisiert werden.",
         "removePhase": "Diese Phase konnte nicht gelöscht werden.",
         "addGroup": "Diese Gruppe konnte nicht hinzugefügt werden (Name bereits vergeben?).",

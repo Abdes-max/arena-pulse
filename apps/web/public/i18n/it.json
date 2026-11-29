@@ -1310,6 +1310,8 @@
         "add": "Aggiungi la fase"
       },
       "phase": {
+        "nameLabel": "Nome della fase",
+        "savingName": "Salvataggio…",
         "removePhase": "Elimina la fase",
         "confirmRemoveQuestion": "Eliminando questa fase verranno eliminati anche i suoi gironi, le partite e i risultati. Confermare?",
         "confirmRemove": "Conferma eliminazione",
@@ -1361,6 +1363,7 @@
         "loadCategories": "Impossibile caricare le categorie.",
         "loadStructure": "Impossibile caricare la struttura di questa categoria.",
         "addPhase": "Impossibile aggiungere questa fase (nome già utilizzato?).",
+        "renamePhase": "Impossibile rinominare questa fase (nome già utilizzato?).",
         "toggleSetting": "Impossibile aggiornare questa impostazione.",
         "removePhase": "Impossibile eliminare questa fase.",
         "addGroup": "Impossibile aggiungere questo girone (nome già utilizzato?).",

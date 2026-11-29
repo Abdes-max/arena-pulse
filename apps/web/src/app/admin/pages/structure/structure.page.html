@@ -327,6 +327,29 @@
 
                   @if (settingsOpen(phase.id)) {
                     <div class="structure-page__settings">
+                      <div class="structure-page__phase-name-editor">
+                        <ap-text-field
+                          [label]="'admin.structure.phase.nameLabel' | transloco"
+                          [value]="phaseNameDrafts()[phase.id] ?? phase.name"
+                          (valueChange)="setPhaseNameDraft(phase.id, $event)"
+                        />
+                        <ap-button
+                          type="button"
+                          [disabled]="
+                            !phaseNameDrafts()[phase.id]?.trim() ||
+                            phaseNameDrafts()[phase.id]?.trim() === phase.name ||
+                            savingPhaseName() !== null
+                          "
+                          (click)="savePhaseName(phase)"
+                        >
+                          {{
+                            (savingPhaseName() === phase.id
+                              ? 'admin.structure.phase.savingName'
+                              : 'admin.structure.saveLabel'
+                            ) | transloco
+                          }}
+                        </ap-button>
+                      </div>
                       @if (isSets()) {
                         <label class="structure-page__sets-to-win">
                           {{ 'admin.structure.setsToWin.label' | transloco }}

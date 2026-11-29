@@ -65,6 +65,25 @@
   }
 }
 
+.structure-page__phase-name-editor {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ap-space-3);
+  max-width: 600px;
+  margin-bottom: var(--ap-space-4);
+
+  ap-text-field {
+    flex: 1;
+  }
+}
+
+@media (max-width: 520px) {
+  .structure-page__phase-name-editor {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
 .structure-page__group {
   margin-top: var(--ap-space-4);
   padding: var(--ap-space-3);

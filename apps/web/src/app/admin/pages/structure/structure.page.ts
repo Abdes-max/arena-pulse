@@ -83,6 +83,8 @@ export class StructurePage {
   protected readonly newPhaseName = signal('');
   protected readonly newPhaseType = signal<CompetitionPhaseType>('GROUP_STAGE');
   protected readonly newPhaseDoubleRoundRobin = signal(false);
+  protected readonly phaseNameDrafts = signal<Record<string, string>>({});
+  protected readonly savingPhaseName = signal<string | null>(null);
   protected readonly newGroupNameByPhase = signal<Record<string, string>>({});
   protected readonly newBracketFormByPhase = signal<
     Record<string, { name: string; size: string; hasRankingMatch: boolean }>
@@ -563,6 +565,36 @@ export class StructurePage {
       this.phases.update((phases) => phases.map((p) => (p.id === phase.id ? updated : p)));
     } catch {
       this.errorMessage.set('admin.structure.errors.toggleSetting');
+    }
+  }
+
+  protected setPhaseNameDraft(phaseId: string, name: string): void {
+    this.phaseNameDrafts.update((drafts) => ({ ...drafts, [phaseId]: name }));
+  }
+
+  protected async savePhaseName(phase: CompetitionPhase): Promise<void> {
+    const organizationId = this.organization()?.id;
+    const name = (this.phaseNameDrafts()[phase.id] ?? phase.name).trim();
+    if (!organizationId || !name || name === phase.name || this.savingPhaseName()) {
+      return;
+    }
+
+    this.savingPhaseName.set(phase.id);
+    try {
+      const updated = await this.competitionFormatsService.updatePhase(
+        organizationId,
+        this.tournamentId,
+        phase.id,
+        { name },
+      );
+      this.phases.update((phases) =>
+        phases.map((current) => (current.id === phase.id ? updated : current)),
+      );
+      this.phaseNameDrafts.update((drafts) => ({ ...drafts, [phase.id]: updated.name }));
+    } catch {
+      this.errorMessage.set('admin.structure.errors.renamePhase');
+    } finally {
+      this.savingPhaseName.set(null);
     }
   }
 

@@ -192,7 +192,7 @@ export class SchedulePage {
     if (this.groupStagePhase()) {
       options.push({
         value: 'GROUP_STAGE',
-        label: this.transloco.translate('admin.structure.typeGroupStage', {}, lang),
+        label: this.groupStagePhase()!.name,
       });
     }
     if (this.knockoutPhases().length > 0) {
@@ -702,11 +702,7 @@ export class SchedulePage {
     if (!phase) {
       return this.transloco.translate('admin.schedule.round', { round: match.round }, lang);
     }
-    const phaseLabel =
-      phase.type === 'GROUP_STAGE'
-        ? this.transloco.translate('admin.structure.typeGroupStage', {}, lang)
-        : phase.name;
-    return `${phaseLabel} · ${matchRoundLabel(phase, match, 'compact', lang)}`;
+    return `${phase.name} · ${matchRoundLabel(phase, match, 'compact', lang)}`;
   }
 
   // Resolved from the match itself (not the current filter) -- needed as-is
