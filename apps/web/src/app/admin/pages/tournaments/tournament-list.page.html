@@ -168,9 +168,14 @@
                       @if (metaLine(tournament); as meta) {
                         <span class="tournament-list-page__meta">{{ meta }}</span>
                       }
-                      @if ((tournament.registeredPlaces ?? 0) > 0 || tournament.maxPlaces != null) {
+                      @if (
+                        (tournament.registeredPlaces ?? 0) > 0 ||
+                        (tournament.maxPlaces !== null && tournament.maxPlaces !== undefined)
+                      ) {
                         <span class="tournament-list-page__places-badge">
-                          @if (tournament.maxPlaces != null) {
+                          @if (
+                            tournament.maxPlaces !== null && tournament.maxPlaces !== undefined
+                          ) {
                             {{
                               'admin.tournamentList.placesRatio'
                                 | transloco
