@@ -158,7 +158,8 @@ describe('Teams (e2e)', () => {
     )
       .send({ name: 'Les Aigles', categoryId })
       .expect(201);
-    expect((duplicateRes.body as TeamResponseBody).name).toBe('Les Aigles 2');
+    const duplicateTeam = duplicateRes.body as TeamResponseBody;
+    expect(duplicateTeam.name).toBe('Les Aigles 2');
 
     const listRes = await auth(
       request(app.getHttpServer()).get(teamsBase),
@@ -186,6 +187,9 @@ describe('Teams (e2e)', () => {
     ).expect(200);
     await auth(
       request(app.getHttpServer()).delete(`${teamsBase}/${team.id}`),
+    ).expect(204);
+    await auth(
+      request(app.getHttpServer()).delete(`${teamsBase}/${duplicateTeam.id}`),
     ).expect(204);
     const listAfterRemoveRes = await auth(
       request(app.getHttpServer()).get(teamsBase),
