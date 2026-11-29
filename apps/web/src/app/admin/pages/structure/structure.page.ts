@@ -75,6 +75,8 @@ export class StructurePage {
 
   protected readonly categories = signal<Category[]>([]);
   protected readonly selectedCategoryId = signal('');
+  protected readonly selectedDivisionId = signal<string | null>(null);
+  protected readonly divisionsSeparated = signal(false);
   protected readonly phases = signal<CompetitionPhase[]>([]);
   protected readonly teams = signal<Team[]>([]);
 
@@ -368,7 +370,26 @@ export class StructurePage {
   });
 
   protected readonly categoryOptions = computed<SelectOption[]>(() =>
-    this.categories().map((category) => ({ value: category.id, label: category.name })),
+    this.categories().flatMap((category) =>
+      !this.divisionsSeparated()
+        ? [{ value: `${category.id}|`, label: category.name }]
+        : category.divisions.length === 0
+          ? [{ value: `${category.id}|none`, label: category.name }]
+          : [
+              ...category.divisions.map((division) => ({
+                value: `${category.id}|${division.id}`,
+                label: `${category.name} – ${division.name}`,
+              })),
+              {
+                value: `${category.id}|none`,
+                label: `${category.name} – ${this.transloco.translate('admin.structure.noDivision')}`,
+              },
+            ],
+    ),
+  );
+  protected readonly selectedCategoryOption = computed(
+    () =>
+      `${this.selectedCategoryId()}|${this.divisionsSeparated() ? (this.selectedDivisionId() ?? 'none') : ''}`,
   );
   protected readonly phaseTypeOptions = computed<SelectOption[]>(() => {
     const lang = this.languageService.language();
@@ -671,9 +692,15 @@ export class StructurePage {
         organizationId,
         this.tournamentId,
       );
+      const tournament = await this.tournamentsService.getTournament(
+        organizationId,
+        this.tournamentId,
+      );
+      this.divisionsSeparated.set(tournament.divisionsAsSeparateCompetitions ?? false);
       this.categories.set(categories);
       if (categories.length > 0) {
-        this.selectedCategoryId.set(categories[0].id);
+        const first = this.categoryOptions()[0]?.value ?? `${categories[0].id}|`;
+        this.setSelection(first);
         await this.loadCategoryData();
       }
     } catch {
@@ -683,11 +710,40 @@ export class StructurePage {
     }
   }
 
-  protected async onCategoryChange(categoryId: string): Promise<void> {
-    this.selectedCategoryId.set(categoryId);
+  protected async onCategoryChange(value: string): Promise<void> {
+    this.setSelection(value);
     this.newTeamIdToAssignByGroup.set({});
     this.resetPresetForm();
     await this.loadCategoryData();
+  }
+
+  private setSelection(value: string): void {
+    const [categoryId, divisionId] = value.split('|');
+    this.selectedCategoryId.set(categoryId);
+    this.selectedDivisionId.set(divisionId === 'none' ? null : divisionId || null);
+  }
+
+  protected async onDivisionsSeparatedChange(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const enabled = input.checked;
+    const organizationId = this.organization()?.id;
+    if (!organizationId) return;
+    try {
+      await this.tournamentsService.updateTournament(organizationId, this.tournamentId, {
+        divisionsAsSeparateCompetitions: enabled,
+      });
+      this.divisionsSeparated.set(enabled);
+      const first = this.categoryOptions()[0]?.value;
+      if (first) this.setSelection(first);
+      await this.loadCategoryData();
+    } catch (error) {
+      input.checked = this.divisionsSeparated();
+      this.errorMessage.set(
+        error instanceof HttpErrorResponse
+          ? 'admin.structure.errors.toggleSetting'
+          : 'admin.structure.errors.loadStructure',
+      );
+    }
   }
 
   private resetPresetForm(): void {
@@ -718,10 +774,16 @@ export class StructurePage {
         organizationId,
         this.tournamentId,
         categoryId,
+        this.divisionsSeparated() ? this.selectedDivisionId() : undefined,
       );
       this.phases.set(phases);
       this.teams.set(
-        await this.teamsService.listTeams(organizationId, this.tournamentId, categoryId),
+        await this.teamsService.listTeams(
+          organizationId,
+          this.tournamentId,
+          categoryId,
+          this.divisionsSeparated() ? this.selectedDivisionId() : undefined,
+        ),
       );
       // Default "Mode Tournoi" to however many teams are actually sitting
       // unassigned right now -- typing a number and getting "0 équipe(s)
@@ -846,6 +908,7 @@ export class StructurePage {
         {
           name,
           type: this.newPhaseType(),
+          ...(this.divisionsSeparated() && { divisionId: this.selectedDivisionId() }),
           doubleRoundRobin:
             this.newPhaseType() === 'GROUP_STAGE' ? this.newPhaseDoubleRoundRobin() : undefined,
         },
@@ -1616,6 +1679,7 @@ export class StructurePage {
         this.tournamentId,
         categoryId,
         {
+          ...(this.divisionsSeparated() && { divisionId: this.selectedDivisionId() }),
           format,
           teamCount: Number(this.presetTeamCount()),
           ...(format !== 'KNOCKOUT_ONLY' && { poolCount: Number(poolCount) }),

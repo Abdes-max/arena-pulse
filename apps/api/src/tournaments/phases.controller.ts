@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -49,8 +50,14 @@ export class PhasesController {
     @Param('organizationId') organizationId: string,
     @Param('tournamentId') tournamentId: string,
     @Param('categoryId') categoryId: string,
+    @Query('divisionId') divisionId: string | undefined,
   ) {
-    return this.phasesService.list(organizationId, tournamentId, categoryId);
+    return this.phasesService.list(
+      organizationId,
+      tournamentId,
+      categoryId,
+      divisionId,
+    );
   }
 
   @RequireOrgRole(OrganizationRole.ORG_MEMBER)

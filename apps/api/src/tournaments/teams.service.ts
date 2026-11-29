@@ -172,7 +172,7 @@ export class TeamsService {
   async list(
     organizationId: string,
     tournamentId: string,
-    filters: { categoryId?: string; divisionId?: string },
+    filters: { categoryId?: string; divisionId?: string | null },
   ) {
     await this.tournamentsService.assertTournamentExists(
       organizationId,
@@ -235,6 +235,17 @@ export class TeamsService {
           dto.divisionId,
         );
         divisionId = division.id;
+      }
+      if (
+        divisionId !== team.divisionId &&
+        (team.groupId ||
+          (await this.prisma.match.count({
+            where: { OR: [{ homeTeamId: teamId }, { awayTeamId: teamId }] },
+          })) > 0)
+      ) {
+        throw new BadRequestException(
+          'Retirez d’abord cette équipe de sa structure et de son calendrier avant de changer sa division.',
+        );
       }
     }
 
@@ -745,7 +756,7 @@ export class TeamsService {
     teamId: string,
     dto: AssignTeamGroupDto,
   ) {
-    await this.tournamentsService.assertTournamentIsEditable(
+    const tournament = await this.tournamentsService.assertTournamentIsEditable(
       organizationId,
       tournamentId,
     );
@@ -760,6 +771,14 @@ export class TeamsService {
       if (candidate.phase.categoryId !== team.categoryId) {
         throw new BadRequestException(
           "Cette poule n'appartient pas à la catégorie de l'équipe.",
+        );
+      }
+      if (
+        tournament.divisionsAsSeparateCompetitions &&
+        candidate.phase.divisionId !== team.divisionId
+      ) {
+        throw new BadRequestException(
+          'Cette équipe et cette poule doivent appartenir à la même division.',
         );
       }
       group = candidate;

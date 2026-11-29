@@ -243,6 +243,29 @@ export class TournamentsService {
     if (dto.theme && dto.theme !== PublicTheme.INK_SIGNAL) {
       await this.assertPremiumFeaturesUnlocked(organizationId, tournamentId);
     }
+    if (
+      dto.divisionsAsSeparateCompetitions !== undefined &&
+      dto.divisionsAsSeparateCompetitions !==
+        tournament.divisionsAsSeparateCompetitions
+    ) {
+      const dividedCategories = await this.prisma.category.findMany({
+        where: { tournamentId, divisions: { some: {} } },
+        select: { id: true },
+      });
+      const existingPhase = dividedCategories.length
+        ? await this.prisma.competitionPhase.findFirst({
+            where: {
+              categoryId: { in: dividedCategories.map(({ id }) => id) },
+            },
+            select: { id: true },
+          })
+        : null;
+      if (existingPhase) {
+        throw new ConflictException(
+          'Supprimez ou réinitialisez d’abord la structure des catégories avec divisions avant de changer ce réglage.',
+        );
+      }
+    }
 
     const updated = await this.prisma.tournament.update({
       where: { id: tournamentId },
@@ -263,6 +286,7 @@ export class TournamentsService {
             : undefined,
         isOnline: dto.isOnline,
         teamsCanReferee: dto.teamsCanReferee,
+        divisionsAsSeparateCompetitions: dto.divisionsAsSeparateCompetitions,
         ...(dto.format !== undefined && { format: dto.format?.trim() || null }),
         ...(dto.level !== undefined && { level: dto.level?.trim() || null }),
         isListed: dto.isListed,
@@ -2418,6 +2442,8 @@ export class TournamentsService {
       archivedAt: tournament.archivedAt,
       updatedAt: tournament.updatedAt,
       teamsCanReferee: tournament.teamsCanReferee,
+      divisionsAsSeparateCompetitions:
+        tournament.divisionsAsSeparateCompetitions,
       isListed: tournament.isListed,
       organizerClubId: tournament.organizerClubId,
       format: tournament.format,

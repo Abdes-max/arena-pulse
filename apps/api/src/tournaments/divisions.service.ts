@@ -90,6 +90,15 @@ export class DivisionsService {
       tournamentId,
     );
     await this.getOrThrowForTournament(tournamentId, divisionId);
+    const phase = await this.prisma.competitionPhase.findFirst({
+      where: { divisionId },
+      select: { id: true },
+    });
+    if (phase) {
+      throw new ConflictException(
+        'Supprimez d’abord la structure de cette division avant de la supprimer.',
+      );
+    }
     await this.prisma.division.delete({ where: { id: divisionId } });
   }
 

@@ -47,9 +47,18 @@ export class TeamsService {
     return `${environment.apiUrl}/organizations/${organizationId}/tournaments/${tournamentId}/teams`;
   }
 
-  listTeams(organizationId: string, tournamentId: string, categoryId?: string): Promise<Team[]> {
-    const url = categoryId
-      ? `${this.base(organizationId, tournamentId)}?categoryId=${categoryId}`
+  listTeams(
+    organizationId: string,
+    tournamentId: string,
+    categoryId?: string,
+    divisionId?: string | null,
+  ): Promise<Team[]> {
+    const params = new URLSearchParams();
+    if (categoryId) params.set('categoryId', categoryId);
+    if (divisionId !== undefined) params.set('divisionId', divisionId ?? 'none');
+    const query = params.toString();
+    const url = query
+      ? `${this.base(organizationId, tournamentId)}?${query}`
       : this.base(organizationId, tournamentId);
     return firstValueFrom(this.http.get<Team[]>(url));
   }

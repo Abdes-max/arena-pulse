@@ -57,7 +57,9 @@ export class TeamsController {
   ) {
     return this.teamsService.list(organizationId, tournamentId, {
       categoryId,
-      divisionId,
+      ...(divisionId !== undefined && {
+        divisionId: divisionId === 'none' ? null : divisionId,
+      }),
     });
   }
 

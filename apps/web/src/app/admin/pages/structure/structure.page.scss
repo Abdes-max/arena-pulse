@@ -23,6 +23,13 @@
   margin-top: var(--ap-space-4);
 }
 
+.structure-page__division-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-2);
+  margin-top: var(--ap-space-4);
+}
+
 .structure-page__section {
   margin-top: var(--ap-space-6);
 }

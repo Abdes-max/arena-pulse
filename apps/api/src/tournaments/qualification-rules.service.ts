@@ -46,9 +46,12 @@ export class QualificationRulesService {
       tournamentId,
       dto.targetPhaseId,
     );
-    if (targetPhase.categoryId !== group.phase.categoryId) {
+    if (
+      targetPhase.categoryId !== group.phase.categoryId ||
+      targetPhase.divisionId !== group.phase.divisionId
+    ) {
       throw new BadRequestException(
-        "La phase cible doit appartenir à la même catégorie que la poule d'origine.",
+        "La phase cible doit appartenir à la même catégorie et à la même division que la poule d'origine.",
       );
     }
     if (targetPhase.id === group.phaseId) {

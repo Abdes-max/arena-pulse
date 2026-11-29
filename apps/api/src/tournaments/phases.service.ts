@@ -33,16 +33,35 @@ export class PhasesService {
     categoryId: string,
     dto: CreatePhaseDto,
   ) {
-    await this.tournamentsService.assertTournamentIsEditable(
+    const tournament = await this.tournamentsService.assertTournamentIsEditable(
       organizationId,
       tournamentId,
     );
     await this.categoriesService.assertCategoryExists(tournamentId, categoryId);
-    await this.assertNameAvailable(categoryId, dto.name);
+    const divisionId = dto.divisionId ?? null;
+    if (!tournament.divisionsAsSeparateCompetitions && divisionId) {
+      throw new ConflictException(
+        'Les divisions ne sont pas activées pour cette compétition.',
+      );
+    }
+    if (divisionId) {
+      const division = await this.prisma.division.findUnique({
+        where: { id: divisionId },
+      });
+      if (!division || division.categoryId !== categoryId) {
+        throw new NotFoundException(
+          'Division introuvable dans cette catégorie.',
+        );
+      }
+    }
+    await this.assertNameAvailable(categoryId, dto.name, divisionId);
 
     const phase = await this.prisma.competitionPhase.create({
       data: {
         categoryId,
+        divisionId: tournament.divisionsAsSeparateCompetitions
+          ? divisionId
+          : null,
         name: dto.name,
         type: dto.type,
         position: dto.position ?? 0,
@@ -63,14 +82,24 @@ export class PhasesService {
     return this.toSummary({ ...phase, groups: [], knockoutBracket: null });
   }
 
-  async list(organizationId: string, tournamentId: string, categoryId: string) {
+  async list(
+    organizationId: string,
+    tournamentId: string,
+    categoryId: string,
+    divisionId?: string,
+  ) {
     await this.tournamentsService.assertTournamentExists(
       organizationId,
       tournamentId,
     );
     await this.categoriesService.assertCategoryExists(tournamentId, categoryId);
     const phases = await this.prisma.competitionPhase.findMany({
-      where: { categoryId },
+      where: {
+        categoryId,
+        ...(divisionId !== undefined && {
+          divisionId: divisionId === 'none' ? null : divisionId,
+        }),
+      },
       include: {
         groups: { orderBy: { position: 'asc' } },
         knockoutBracket: true,
@@ -96,7 +125,12 @@ export class PhasesService {
     );
     const phase = await this.getOrThrowForTournament(tournamentId, phaseId);
     if (dto.name && dto.name !== phase.name) {
-      await this.assertNameAvailable(phase.categoryId, dto.name, phaseId);
+      await this.assertNameAvailable(
+        phase.categoryId,
+        dto.name,
+        phase.divisionId,
+        phaseId,
+      );
     }
 
     const updated = await this.prisma.competitionPhase.update({
@@ -186,11 +220,13 @@ export class PhasesService {
   private async assertNameAvailable(
     categoryId: string,
     name: string,
+    divisionId: string | null,
     excludingPhaseId?: string,
   ): Promise<void> {
     const existing = await this.prisma.competitionPhase.findFirst({
       where: {
         categoryId,
+        divisionId,
         name,
         ...(excludingPhaseId ? { id: { not: excludingPhaseId } } : {}),
       },
@@ -223,6 +259,7 @@ export class PhasesService {
   private toSummary(phase: PhaseWithRelations, feedsKnockout = false) {
     return {
       id: phase.id,
+      divisionId: phase.divisionId,
       name: phase.name,
       type: phase.type,
       position: phase.position,

@@ -39,14 +39,32 @@ export class StructurePresetsService {
     categoryId: string,
     dto: CreateStructurePresetDto,
   ) {
-    await this.tournamentsService.assertTournamentIsEditable(
-      organizationId,
-      tournamentId,
-    );
+    const tournamentSettings =
+      await this.tournamentsService.assertTournamentIsEditable(
+        organizationId,
+        tournamentId,
+      );
     await this.categoriesService.assertCategoryExists(tournamentId, categoryId);
+    const divisionId = tournamentSettings.divisionsAsSeparateCompetitions
+      ? (dto.divisionId ?? null)
+      : null;
+    if (dto.divisionId && !tournamentSettings.divisionsAsSeparateCompetitions) {
+      throw new BadRequestException(
+        'Activez la séparation par division avant de générer cette structure.',
+      );
+    }
+    if (divisionId) {
+      const division = await this.prisma.division.findUnique({
+        where: { id: divisionId },
+      });
+      if (!division || division.categoryId !== categoryId)
+        throw new BadRequestException(
+          'Division invalide pour cette catégorie.',
+        );
+    }
 
     const existingPhases = await this.prisma.competitionPhase.findMany({
-      where: { categoryId },
+      where: { categoryId, divisionId },
       select: { id: true, isSeedPhase: true },
     });
     if (existingPhases.some((phase) => !phase.isSeedPhase)) {
@@ -72,7 +90,7 @@ export class StructurePresetsService {
     this.assertCombinationIsPossible(dto);
 
     const unassignedTeams = await this.prisma.team.findMany({
-      where: { tournamentId, categoryId, groupId: null },
+      where: { tournamentId, categoryId, divisionId, groupId: null },
       orderBy: { position: 'asc' },
     });
     if (unassignedTeams.length !== dto.teamCount) {
@@ -91,6 +109,7 @@ export class StructurePresetsService {
     if (dto.format === StructurePresetFormat.KNOCKOUT_ONLY) {
       return this.createKnockoutOnly(
         categoryId,
+        divisionId,
         dto,
         unassignedTeams,
         ruleDefaults,
@@ -98,6 +117,7 @@ export class StructurePresetsService {
     }
     return this.createWithPoolPhase(
       categoryId,
+      divisionId,
       dto,
       unassignedTeams,
       ruleDefaults,
@@ -106,6 +126,7 @@ export class StructurePresetsService {
 
   private async createWithPoolPhase(
     categoryId: string,
+    divisionId: string | null,
     dto: CreateStructurePresetDto,
     unassignedTeams: { id: string }[],
     ruleDefaults: ReturnType<typeof standingRuleDefaults>,
@@ -116,6 +137,7 @@ export class StructurePresetsService {
         const groupPhase = await tx.competitionPhase.create({
           data: {
             categoryId,
+            ...(divisionId && { divisionId }),
             name: 'Phase de poules',
             type: CompetitionPhaseType.GROUP_STAGE,
             position: 0,
@@ -179,6 +201,7 @@ export class StructurePresetsService {
           const tierPhase = await tx.competitionPhase.create({
             data: {
               categoryId,
+              ...(divisionId && { divisionId }),
               name: tier.name,
               type: CompetitionPhaseType.KNOCKOUT,
               position: index + 1,
@@ -241,6 +264,7 @@ export class StructurePresetsService {
   // Calendrier pages like any other, just with no matches to schedule in it.
   private async createKnockoutOnly(
     categoryId: string,
+    divisionId: string | null,
     dto: CreateStructurePresetDto,
     unassignedTeams: { id: string }[],
     ruleDefaults: ReturnType<typeof standingRuleDefaults>,
@@ -252,6 +276,7 @@ export class StructurePresetsService {
         const seedPhase = await tx.competitionPhase.create({
           data: {
             categoryId,
+            ...(divisionId && { divisionId }),
             name: KNOCKOUT_ONLY_SEED_NAME,
             type: CompetitionPhaseType.GROUP_STAGE,
             position: 0,
@@ -283,6 +308,7 @@ export class StructurePresetsService {
         const knockoutPhase = await tx.competitionPhase.create({
           data: {
             categoryId,
+            ...(divisionId && { divisionId }),
             name: knockoutName,
             type: CompetitionPhaseType.KNOCKOUT,
             position: 1,

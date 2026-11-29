@@ -63,6 +63,7 @@ export interface UpdateTournamentPayload {
   endDate?: string | null;
   isOnline?: boolean;
   teamsCanReferee?: boolean;
+  divisionsAsSeparateCompetitions?: boolean;
   isListed?: boolean;
   theme?: PublicTheme;
   // '' unlinks the organizing club.

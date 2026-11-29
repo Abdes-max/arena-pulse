@@ -1247,6 +1247,8 @@
       "typeGroupStage": "Grupos",
       "typeKnockout": "Eliminación directa",
       "rankingMatchLabel": "Partido por el 3.er puesto",
+      "divisionsAsSeparateCompetitions": "Separar las competiciones por división",
+      "noDivision": "Sin división",
       "removeLabel": "Quitar",
       "deleteLabel": "Eliminar",
       "saveLabel": "Guardar",

@@ -64,9 +64,12 @@ export class CrossGroupQualificationRulesService {
       tournamentId,
       dto.targetPhaseId,
     );
-    if (targetPhase.categoryId !== phase.categoryId) {
+    if (
+      targetPhase.categoryId !== phase.categoryId ||
+      targetPhase.divisionId !== phase.divisionId
+    ) {
       throw new BadRequestException(
-        'La phase cible doit appartenir à la même catégorie que la phase source.',
+        'La phase cible doit appartenir à la même catégorie et à la même division que la phase source.',
       );
     }
     if (targetPhase.id === phase.id) {

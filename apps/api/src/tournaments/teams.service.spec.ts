@@ -63,6 +63,7 @@ type PrismaMock = {
   category: { findFirst: jest.Mock };
   division: { findFirst: jest.Mock };
   registration: { updateMany: jest.Mock };
+  match: { count: jest.Mock };
   $transaction: jest.Mock;
 };
 
@@ -80,6 +81,7 @@ function createPrismaMock(): PrismaMock {
     category: { findFirst: jest.fn() },
     division: { findFirst: jest.fn() },
     registration: { updateMany: jest.fn() },
+    match: { count: jest.fn().mockResolvedValue(0) },
     // Batch form: the operations are already-started mock calls.
     $transaction: jest.fn((ops: unknown[]) => Promise.all(ops)),
   };
@@ -384,6 +386,18 @@ describe('TeamsService', () => {
       expect(callArg.data.divisionId).toBeNull();
       expect(result.divisionId).toBeNull();
       expect(result.divisionName).toBeNull();
+    });
+
+    it('prevents changing division while the team belongs to a group', async () => {
+      prisma.team.findUnique.mockResolvedValue({
+        ...existingTeam,
+        groupId: 'group-1',
+      });
+
+      await expect(
+        service.update('org-1', 'tournament-1', 'team-1', { divisionId: '' }),
+      ).rejects.toThrow('Retirez d’abord cette équipe');
+      expect(prisma.team.update).not.toHaveBeenCalled();
     });
   });
 
@@ -987,6 +1001,26 @@ describe('TeamsService', () => {
       });
       expect(result.groupId).toBe('group-1');
       expect(result.groupName).toBe('Poule A');
+    });
+
+    it('rejects assigning a team to a group from another division when competitions are separated', async () => {
+      tournamentsService.assertTournamentIsEditable.mockResolvedValue({
+        id: 'tournament-1',
+        divisionsAsSeparateCompetitions: true,
+      });
+      prisma.team.findUnique.mockResolvedValue(existingTeam);
+      groupsService.assertGroupExists.mockResolvedValue({
+        id: 'group-1',
+        name: 'Poule Débutant',
+        phase: { categoryId: 'category-1', divisionId: 'division-2' },
+      });
+
+      await expect(
+        service.assignGroup('org-1', 'tournament-1', 'team-1', {
+          groupId: 'group-1',
+        }),
+      ).rejects.toThrow('même division');
+      expect(prisma.team.update).not.toHaveBeenCalled();
     });
 
     it('clears the group when groupId is null', async () => {

@@ -1247,6 +1247,8 @@
       "typeGroupStage": "Gironi",
       "typeKnockout": "Eliminazione diretta",
       "rankingMatchLabel": "Finale per il 3° posto",
+      "divisionsAsSeparateCompetitions": "Separare le competizioni per divisione",
+      "noDivision": "Senza divisione",
       "removeLabel": "Rimuovi",
       "deleteLabel": "Elimina",
       "saveLabel": "Salva",

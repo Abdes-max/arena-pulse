@@ -1349,6 +1349,8 @@
       "typeGroupStage": "Poules",
       "typeKnockout": "Élimination directe",
       "rankingMatchLabel": "Petite finale",
+      "divisionsAsSeparateCompetitions": "Séparer les compétitions par division",
+      "noDivision": "Sans division",
       "removeLabel": "Retirer",
       "deleteLabel": "Supprimer",
       "saveLabel": "Enregistrer",

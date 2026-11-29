@@ -15,6 +15,7 @@ import { TournamentsService } from './tournaments.service';
 type GroupWithPhase = Group & {
   phase: {
     categoryId: string;
+    divisionId: string | null;
     type: CompetitionPhaseType;
     isSeedPhase: boolean;
   };
