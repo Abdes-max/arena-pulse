@@ -3,6 +3,7 @@ import {
   IsEnum,
   IsInt,
   IsOptional,
+  IsUUID,
   IsString,
   Min,
   MaxLength,
@@ -11,6 +12,10 @@ import {
 import { CompetitionPhaseType } from '../../../generated/prisma/client';
 
 export class CreatePhaseDto {
+  @IsOptional()
+  @IsUUID()
+  divisionId?: string | null;
+
   @IsString()
   @MinLength(1)
   @MaxLength(200)

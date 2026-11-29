@@ -38,6 +38,10 @@ export class UpdateTournamentDto {
   @IsBoolean()
   teamsCanReferee?: boolean;
 
+  @IsOptional()
+  @IsBoolean()
+  divisionsAsSeparateCompetitions?: boolean;
+
   /** Card details, e.g. "5 contre 5" and "Elite"; null clears them. */
   @IsOptional()
   @ValidateIf((dto: UpdateTournamentDto) => dto.format !== null)

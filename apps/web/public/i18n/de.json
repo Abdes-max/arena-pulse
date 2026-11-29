@@ -1247,6 +1247,8 @@
       "typeGroupStage": "Gruppen",
       "typeKnockout": "K.-o.-Runde",
       "rankingMatchLabel": "Spiel um Platz 3",
+      "divisionsAsSeparateCompetitions": "Wettbewerbe nach Division trennen",
+      "noDivision": "Ohne Division",
       "removeLabel": "Entfernen",
       "deleteLabel": "Löschen",
       "saveLabel": "Speichern",

@@ -16,6 +16,7 @@ import {
 export interface CreatePhasePayload {
   name: string;
   type: CompetitionPhaseType;
+  divisionId?: string | null;
   position?: number;
   doubleRoundRobin?: boolean;
 }
@@ -108,6 +109,7 @@ export interface StructurePresetBestOfPositionPayload {
 }
 
 export interface CreateStructurePresetPayload {
+  divisionId?: string | null;
   format: StructurePresetFormat;
   teamCount: number;
   // Not sent for KNOCKOUT_ONLY -- no real pool phase in that format.
@@ -152,10 +154,12 @@ export class CompetitionFormatsService {
     organizationId: string,
     tournamentId: string,
     categoryId: string,
+    divisionId?: string | null,
   ): Promise<CompetitionPhase[]> {
+    const query = divisionId === undefined ? '' : `?divisionId=${divisionId ?? 'none'}`;
     return firstValueFrom(
       this.http.get<CompetitionPhase[]>(
-        `${this.base(organizationId, tournamentId)}/categories/${categoryId}/phases`,
+        `${this.base(organizationId, tournamentId)}/categories/${categoryId}/phases${query}`,
       ),
     );
   }

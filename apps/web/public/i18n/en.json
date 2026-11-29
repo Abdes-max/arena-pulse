@@ -1349,6 +1349,8 @@
       "typeGroupStage": "Pools",
       "typeKnockout": "Knockout",
       "rankingMatchLabel": "Third-place match",
+      "divisionsAsSeparateCompetitions": "Separate competitions by division",
+      "noDivision": "No division",
       "removeLabel": "Remove",
       "deleteLabel": "Delete",
       "saveLabel": "Save",

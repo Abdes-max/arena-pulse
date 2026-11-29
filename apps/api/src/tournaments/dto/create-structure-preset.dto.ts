@@ -5,6 +5,7 @@ import {
   IsEnum,
   IsInt,
   IsOptional,
+  IsUUID,
   IsString,
   Min,
   MaxLength,
@@ -59,6 +60,9 @@ export class StructurePresetBestOfPositionDto {
 }
 
 export class CreateStructurePresetDto {
+  @IsOptional()
+  @IsUUID()
+  divisionId?: string | null;
   @IsEnum(StructurePresetFormat)
   format!: StructurePresetFormat;
 

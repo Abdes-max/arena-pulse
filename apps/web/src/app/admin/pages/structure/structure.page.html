@@ -7,11 +7,19 @@
     @if (categories().length === 0) {
       <p>{{ 'admin.structure.addCategoryFirst' | transloco }}</p>
     } @else {
+      <label class="structure-page__division-toggle">
+        <input
+          type="checkbox"
+          [checked]="divisionsSeparated()"
+          (change)="onDivisionsSeparatedChange($event)"
+        />
+        <span>{{ 'admin.structure.divisionsAsSeparateCompetitions' | transloco }}</span>
+      </label>
       <ap-select
         class="structure-page__category-select"
         [label]="'admin.structure.categoryLabel' | transloco"
         [options]="categoryOptions()"
-        [value]="selectedCategoryId()"
+        [value]="selectedCategoryOption()"
         (valueChange)="onCategoryChange($event)"
       />
 

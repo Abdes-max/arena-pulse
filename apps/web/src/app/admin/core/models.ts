@@ -173,6 +173,7 @@ export interface TournamentDetail extends Tournament {
   archivedAt: string | null;
   updatedAt: string;
   teamsCanReferee: boolean;
+  divisionsAsSeparateCompetitions: boolean;
   isListed: boolean;
   // Club directory link ("fff:<n°>", "club:<sport>:<slug>"), see ClubSearchService.
   organizerClubId?: string | null;
@@ -277,6 +278,7 @@ export interface TimeSlot {
 
 export interface CompetitionPhase {
   id: string;
+  divisionId: string | null;
   name: string;
   type: CompetitionPhaseType;
   position: number;
