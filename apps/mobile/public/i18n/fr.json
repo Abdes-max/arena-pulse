@@ -919,6 +919,15 @@
     "browse": "Voir les tournois ouverts aux inscriptions",
     "cancel": "Annuler ma demande",
     "reason": "Motif",
+    "filters": {
+      "label": "Filtrer les inscriptions",
+      "PENDING": "En attente",
+      "CONFIRMED": "Confirmées",
+      "WAITLIST": "Liste d'attente",
+      "REJECTED": "Refusées",
+      "ALL": "Toutes",
+      "empty": "Aucune inscription avec ce statut."
+    },
     "status": {
       "PENDING": "En attente de validation",
       "CONFIRMED": "Confirmée",

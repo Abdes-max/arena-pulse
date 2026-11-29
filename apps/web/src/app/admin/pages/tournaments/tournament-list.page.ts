@@ -84,8 +84,17 @@ export class TournamentListPage {
   private readonly assetUrl = inject(AssetUrlService);
 
   protected readonly organization = computed(() => this.authService.organizations()[0] ?? null);
+  protected readonly user = this.authService.currentUser;
   protected readonly statusBadge = STATUS_TO_BADGE;
   protected readonly simpleMode = this.authService.simpleMode;
+
+  protected readonly today = computed(() =>
+    new Date().toLocaleDateString(this.languageService.language(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }),
+  );
 
   protected readonly tournaments = signal<Tournament[]>([]);
   protected readonly loading = signal(true);
@@ -125,6 +134,29 @@ export class TournamentListPage {
       const timeOk = time === 'ALL' || isTournamentPast(tournament, now) === (time === 'PAST');
       return statusOk && timeOk;
     });
+  });
+
+  // Keep the same featured-tourmanent ordering as the mobile organizer page:
+  // upcoming non-archived editions first (published before drafts), or the
+  // most recently ended tournaments when there is nothing upcoming.
+  protected readonly featuredUpcoming = computed(() =>
+    this.tournaments().some((t) => t.status !== 'ARCHIVED' && !isTournamentPast(t)),
+  );
+  protected readonly featuredList = computed(() => {
+    const byDate = (a: Tournament, b: Tournament) =>
+      (a.startDate ?? '9999').localeCompare(b.startDate ?? '9999');
+    if (!this.featuredUpcoming()) {
+      return [...this.tournaments()].sort((a, b) => byDate(b, a));
+    }
+    const rank = (t: Tournament) => (t.status === 'PUBLISHED' ? 0 : 1);
+    return this.tournaments()
+      .filter((t) => t.status !== 'ARCHIVED' && !isTournamentPast(t))
+      .sort((a, b) => rank(a) - rank(b) || byDate(a, b));
+  });
+  protected readonly featuredIndex = signal(0);
+  protected readonly featured = computed<Tournament | null>(() => {
+    const list = this.featuredList();
+    return list[Math.min(this.featuredIndex(), list.length - 1)] ?? null;
   });
 
   protected statusLabel(status: TournamentStatus): string {
@@ -167,6 +199,48 @@ export class TournamentListPage {
 
   protected onTimeFilterChange(value: string): void {
     this.selectedTime.set(value as TimeFilter);
+  }
+
+  protected stepFeatured(delta: number): void {
+    const count = this.featuredList().length;
+    if (count > 1) {
+      this.featuredIndex.update((index) => (Math.min(index, count - 1) + delta + count) % count);
+    }
+  }
+
+  protected playsToday(tournament: Tournament): boolean {
+    const day = new Date().toISOString().slice(0, 10);
+    const start = tournament.startDate?.slice(0, 10);
+    const end = (tournament.endDate ?? tournament.startDate)?.slice(0, 10);
+    return !!start && !!end && start <= day && day <= end;
+  }
+
+  protected shortDate(tournament: Tournament): string {
+    return tournament.startDate
+      ? new Date(tournament.startDate).toLocaleDateString(this.languageService.language(), {
+          day: 'numeric',
+          month: 'short',
+          timeZone: 'UTC',
+        })
+      : '–';
+  }
+
+  protected openScores(tournament: Tournament): void {
+    void this.router.navigate(['/admin/tournaments', tournament.id, 'scores']);
+  }
+
+  protected openStructure(tournament: Tournament): void {
+    void this.router.navigate(['/admin/tournaments', tournament.id, 'structure']);
+  }
+
+  protected openStandings(tournament: Tournament): void {
+    void this.router.navigate(['/admin/tournaments', tournament.id, 'standings']);
+  }
+
+  protected openRegistrations(tournament: Tournament): void {
+    void this.router.navigate(['/admin/tournaments', tournament.id, 'teams'], {
+      fragment: 'inscriptions',
+    });
   }
 
   protected goToCreate(): void {

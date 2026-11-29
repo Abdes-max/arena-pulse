@@ -919,6 +919,15 @@
     "browse": "Vedi i tornei con iscrizioni aperte",
     "cancel": "Annulla la mia richiesta",
     "reason": "Motivo",
+    "filters": {
+      "label": "Filtra le iscrizioni",
+      "PENDING": "In attesa",
+      "CONFIRMED": "Confermate",
+      "WAITLIST": "Lista d'attesa",
+      "REJECTED": "Rifiutate",
+      "ALL": "Tutte",
+      "empty": "Nessuna iscrizione con questo stato."
+    },
     "status": {
       "PENDING": "In attesa di convalida",
       "CONFIRMED": "Confermata",

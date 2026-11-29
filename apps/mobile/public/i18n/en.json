@@ -919,6 +919,15 @@
     "browse": "See tournaments open for registration",
     "cancel": "Withdraw my request",
     "reason": "Reason",
+    "filters": {
+      "label": "Filter registrations",
+      "PENDING": "Pending",
+      "CONFIRMED": "Confirmed",
+      "WAITLIST": "Waiting list",
+      "REJECTED": "Refused",
+      "ALL": "All",
+      "empty": "No registrations with this status."
+    },
     "status": {
       "PENDING": "Waiting for approval",
       "CONFIRMED": "Confirmed",

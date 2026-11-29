@@ -919,6 +919,15 @@
     "browse": "Ver torneos con inscripciones abiertas",
     "cancel": "Anular mi solicitud",
     "reason": "Motivo",
+    "filters": {
+      "label": "Filtrar inscripciones",
+      "PENDING": "Pendientes",
+      "CONFIRMED": "Confirmadas",
+      "WAITLIST": "Lista de espera",
+      "REJECTED": "Rechazadas",
+      "ALL": "Todas",
+      "empty": "No hay inscripciones con este estado."
+    },
     "status": {
       "PENDING": "Pendiente de validación",
       "CONFIRMED": "Confirmada",

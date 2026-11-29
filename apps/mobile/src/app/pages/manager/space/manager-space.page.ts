@@ -10,6 +10,8 @@ import { PlayerRegistration, PlayerRegistrationStats } from 'shared-models';
 import { showErrorsInSnackbar } from '../../../core/error-snackbar';
 import { OrganizerAuthService } from '../../../organizer/core/auth.service';
 
+type RegistrationFilter = 'PENDING' | 'CONFIRMED' | 'WAITLIST' | 'REJECTED' | 'ALL';
+
 /**
  * The team manager's space in the app (same as apps/web's
  * /espace-responsable): their teams' statistics -- the organizer
@@ -50,6 +52,40 @@ export class ManagerSpacePage {
   private readonly errorSnackbar = showErrorsInSnackbar(this.errorMessage, { translate: false });
   protected readonly registrations = signal<PlayerRegistration[]>([]);
   protected readonly stats = signal<PlayerRegistrationStats | null>(null);
+  protected readonly filter = signal<RegistrationFilter>('PENDING');
+  protected readonly filters: RegistrationFilter[] = [
+    'PENDING',
+    'CONFIRMED',
+    'WAITLIST',
+    'REJECTED',
+    'ALL',
+  ];
+
+  protected readonly counts = computed(() => {
+    const counts: Record<RegistrationFilter, number> = {
+      PENDING: 0,
+      CONFIRMED: 0,
+      WAITLIST: 0,
+      REJECTED: 0,
+      ALL: 0,
+    };
+    for (const registration of this.registrations()) {
+      counts.ALL += 1;
+      const key = this.filterOf(registration.status);
+      if (key) {
+        counts[key] += 1;
+      }
+    }
+    return counts;
+  });
+
+  protected readonly visibleRegistrations = computed(() =>
+    this.filter() === 'ALL'
+      ? this.registrations()
+      : this.registrations().filter(
+          (registration) => this.filterOf(registration.status) === this.filter(),
+        ),
+  );
 
   protected readonly outcomes = computed<StatsDatum[]>(() => {
     const totals = this.stats()?.totals;
@@ -96,6 +132,18 @@ export class ManagerSpacePage {
 
   protected cancellable(registration: PlayerRegistration): boolean {
     return registration.status === 'PENDING' || registration.status === 'WAITLIST';
+  }
+
+  private filterOf(status: PlayerRegistration['status']): RegistrationFilter | null {
+    if (status === 'PAID') {
+      return 'CONFIRMED';
+    }
+    return status === 'PENDING' ||
+      status === 'CONFIRMED' ||
+      status === 'WAITLIST' ||
+      status === 'REJECTED'
+      ? status
+      : null;
   }
 
   protected async cancel(registration: PlayerRegistration): Promise<void> {

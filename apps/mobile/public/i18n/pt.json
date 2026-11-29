@@ -919,6 +919,15 @@
     "browse": "Ver torneios com inscrições abertas",
     "cancel": "Anular o meu pedido",
     "reason": "Motivo",
+    "filters": {
+      "label": "Filtrar inscrições",
+      "PENDING": "Pendentes",
+      "CONFIRMED": "Confirmadas",
+      "WAITLIST": "Lista de espera",
+      "REJECTED": "Recusadas",
+      "ALL": "Todas",
+      "empty": "Nenhuma inscrição com este estado."
+    },
     "status": {
       "PENDING": "A aguardar validação",
       "CONFIRMED": "Confirmada",

@@ -192,8 +192,25 @@
 
       <section class="my-registrations-page__block">
         <h2>{{ 'myRegistrations.registrationsTitle' | transloco }}</h2>
+        <div
+          class="my-registrations-page__filters"
+          role="tablist"
+          [attr.aria-label]="'myRegistrations.filters.label' | transloco"
+        >
+          @for (f of filters; track f) {
+            <button
+              type="button"
+              role="tab"
+              class="my-registrations-page__filter"
+              [attr.aria-selected]="filter() === f"
+              (click)="filter.set(f)"
+            >
+              {{ 'myRegistrations.filters.' + f | transloco }} ({{ counts()[f] }})
+            </button>
+          }
+        </div>
         <ul class="my-registrations-page__list">
-          @for (r of registrations(); track r.id) {
+          @for (r of visibleRegistrations(); track r.id) {
             <li class="my-registrations-page__item">
               <div class="my-registrations-page__head">
                 <a [routerLink]="['/', r.tournament.slug]">
@@ -222,7 +239,10 @@
             </li>
           } @empty {
             <li class="my-registrations-page__empty">
-              {{ 'myRegistrations.empty' | transloco }}
+              {{
+                (filter() === 'ALL' ? 'myRegistrations.empty' : 'myRegistrations.filters.empty')
+                  | transloco
+              }}
             </li>
           }
         </ul>

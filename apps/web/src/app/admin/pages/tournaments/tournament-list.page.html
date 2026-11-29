@@ -1,4 +1,100 @@
 <main class="tournament-list-page">
+  @if (!loading() && featured(); as f) {
+    <section class="tournament-list-page__hero" data-theme="ink-signal" data-mode="dark">
+      <div class="tournament-list-page__hero-hello">
+        <span>{{ today() }}</span>
+        <h1>
+          {{ 'admin.tournamentList.hero.greeting' | transloco: { name: user()?.firstName ?? '' } }}
+        </h1>
+      </div>
+      <h2 class="tournament-list-page__hero-title">
+        {{
+          (featuredUpcoming()
+            ? 'admin.tournamentList.hero.upcomingTitle'
+            : 'admin.tournamentList.hero.allTitle'
+          ) | transloco
+        }}
+      </h2>
+      <button type="button" class="tournament-list-page__featured" (click)="editTournament(f)">
+        <span class="tournament-list-page__featured-top">
+          <span
+            class="tournament-list-page__hero-pill"
+            [class.tournament-list-page__hero-pill--live]="playsToday(f)"
+          >
+            {{
+              (playsToday(f)
+                ? 'admin.tournamentList.hero.today'
+                : 'admin.tournamentList.hero.upcoming'
+              ) | transloco
+            }}
+          </span>
+          <span class="tournament-list-page__hero-sport">{{ f.sportName }}</span>
+        </span>
+        <span class="tournament-list-page__featured-name">{{ f.name }}</span>
+        @if (f.venueName) {
+          <span class="tournament-list-page__hero-venue">{{ f.venueName }}</span>
+        }
+        <span class="tournament-list-page__hero-kpis">
+          <span
+            ><b>{{ shortDate(f) }}</b
+            ><small>{{ 'admin.tournamentList.hero.date' | transloco }}</small></span
+          >
+          <span
+            ><b>{{ f.categoryNames?.length || '–' }}</b
+            ><small>{{ 'admin.tournamentList.hero.categories' | transloco }}</small></span
+          >
+          <span
+            ><b class="tournament-list-page__hero-kpi-gold">{{ f.pendingRegistrations ?? 0 }}</b
+            ><small>{{ 'admin.tournamentList.hero.toValidate' | transloco }}</small></span
+          >
+        </span>
+      </button>
+      @if (featuredList().length > 1) {
+        <div class="tournament-list-page__hero-pager">
+          <button
+            type="button"
+            [attr.aria-label]="'admin.tournamentList.hero.previous' | transloco"
+            (click)="stepFeatured(-1)"
+          >
+            ‹
+          </button>
+          <span class="tournament-list-page__hero-dots" aria-hidden="true">
+            @for (t of featuredList(); track t.id) {
+              <i [class.tournament-list-page__hero-dot--on]="t.id === f.id"></i>
+            }
+          </span>
+          <span class="tournament-list-page__hero-count"
+            >{{ featuredList().indexOf(f) + 1 }} / {{ featuredList().length }}</span
+          >
+          <button
+            type="button"
+            [attr.aria-label]="'admin.tournamentList.hero.next' | transloco"
+            (click)="stepFeatured(1)"
+          >
+            ›
+          </button>
+        </div>
+      }
+      <nav
+        class="tournament-list-page__hero-quick"
+        [attr.aria-label]="'admin.tournamentList.hero.quickActions' | transloco"
+      >
+        <button type="button" (click)="openScores(f)">
+          <i aria-hidden="true">⚡</i>{{ 'admin.tournamentList.hero.scores' | transloco }}
+        </button>
+        <button type="button" (click)="openStructure(f)">
+          <i aria-hidden="true">🧩</i>{{ 'admin.tournamentList.hero.structure' | transloco }}
+        </button>
+        <button type="button" (click)="openStandings(f)">
+          <i aria-hidden="true">🏆</i>{{ 'admin.tournamentList.hero.standings' | transloco }}
+        </button>
+        <button type="button" (click)="openRegistrations(f)">
+          <i aria-hidden="true">📝</i>{{ 'admin.tournamentList.hero.registrations' | transloco }}
+        </button>
+      </nav>
+    </section>
+  }
+
   <div class="tournament-list-page__header">
     <div class="tournament-list-page__create">
       <ap-button type="button" (click)="goToCreatePlateau()">{{
@@ -71,6 +167,23 @@
                       <span>{{ tournament.name }}</span>
                       @if (metaLine(tournament); as meta) {
                         <span class="tournament-list-page__meta">{{ meta }}</span>
+                      }
+                      @if ((tournament.registeredPlaces ?? 0) > 0 || tournament.maxPlaces != null) {
+                        <span class="tournament-list-page__places-badge">
+                          @if (tournament.maxPlaces != null) {
+                            {{
+                              'admin.tournamentList.placesRatio'
+                                | transloco
+                                  : {
+                                      count: tournament.registeredPlaces ?? 0,
+                                      max: tournament.maxPlaces,
+                                    }
+                            }}
+                          } @else {
+                            {{ tournament.registeredPlaces ?? 0 }}
+                            {{ 'admin.tournamentList.registeredTeams' | transloco }}
+                          }
+                        </span>
                       }
                       @if (detailChips(tournament); as chips) {
                         <span class="tournament-list-page__chips">

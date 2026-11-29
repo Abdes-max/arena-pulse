@@ -919,6 +919,15 @@
     "browse": "Turniere mit offener Anmeldung ansehen",
     "cancel": "Anfrage zurückziehen",
     "reason": "Grund",
+    "filters": {
+      "label": "Anmeldungen filtern",
+      "PENDING": "Ausstehend",
+      "CONFIRMED": "Bestätigt",
+      "WAITLIST": "Warteliste",
+      "REJECTED": "Abgelehnt",
+      "ALL": "Alle",
+      "empty": "Keine Anmeldungen mit diesem Status."
+    },
     "status": {
       "PENDING": "Wartet auf Bestätigung",
       "CONFIRMED": "Bestätigt",
