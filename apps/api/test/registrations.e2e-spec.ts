@@ -671,7 +671,7 @@ describe('Registrations & payments (e2e)', () => {
       .expect(400);
   });
 
-  it('rejects a registration for a team name already used in the tournament', async () => {
+  it('increments a registration name already used in the tournament', async () => {
     const { slug, categoryId } = await setupPublishedTournament(app);
     const { accessToken: playerToken } = await registerPlayer(app);
     const { accessToken: otherPlayerToken } = await registerPlayer(
@@ -693,7 +693,17 @@ describe('Registrations & payments (e2e)', () => {
       )
       .set('Authorization', `Bearer ${otherPlayerToken}`)
       .send(roster)
-      .expect(409);
+      .expect(201);
+
+    const mine = await request(app.getHttpServer())
+      .get('/api/v1/public/registrations/me')
+      .set('Authorization', `Bearer ${otherPlayerToken}`)
+      .expect(200);
+    expect(
+      (mine.body as { teamName: string }[]).map(
+        (registration) => registration.teamName,
+      ),
+    ).toContain('Les Aigles 2');
   });
 
   it('lets a team manager account (no organization) start organizing', async () => {

@@ -153,9 +153,7 @@ export class PublicApiService {
     );
   }
 
-  confirmGuestRegistration(
-    token: string,
-  ): Promise<{
+  confirmGuestRegistration(token: string): Promise<{
     registrationId: string;
     email: string;
     passwordSetupToken: string;
