@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -195,15 +194,31 @@ describe('TeamsService', () => {
       expect(prisma.team.create).not.toHaveBeenCalled();
     });
 
-    it('rejects a duplicate team name within the tournament', async () => {
-      prisma.team.findFirst.mockResolvedValue({ id: 'existing-team' });
+    it('increments a duplicate team name to the next available suffix', async () => {
+      prisma.team.findFirst
+        .mockResolvedValueOnce({ id: 'existing-team' })
+        .mockResolvedValueOnce({ id: 'existing-team-2' })
+        .mockResolvedValueOnce(null);
+      prisma.team.create.mockResolvedValue({
+        id: 'team-new',
+        tournamentId: 'tournament-1',
+        categoryId: 'category-1',
+        divisionId: null,
+        groupId: null,
+        logoUrl: null,
+        name: 'Les Aigles 3',
+        position: 0,
+      });
 
-      await expect(
-        service.create('org-1', 'tournament-1', {
-          name: 'Les Aigles',
-          categoryId: 'category-1',
-        }),
-      ).rejects.toBeInstanceOf(ConflictException);
+      await service.create('org-1', 'tournament-1', {
+        name: 'Les Aigles',
+        categoryId: 'category-1',
+      });
+
+      expect(prisma.team.create).toHaveBeenCalled();
+      expect(prisma.team.findFirst).toHaveBeenNthCalledWith(3, {
+        where: { tournamentId: 'tournament-1', name: 'Les Aigles 3' },
+      });
     });
 
     describe('with a club picked from the FFF directory', () => {

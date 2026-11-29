@@ -119,7 +119,7 @@ describe('Teams (e2e)', () => {
     await app.close();
   });
 
-  it('creates, lists, updates and deletes a team, rejecting a duplicate name and writes on an archived tournament', async () => {
+  it('creates, lists, updates and deletes teams with incremented duplicate names and rejects writes on an archived tournament', async () => {
     const { accessToken, organizationId } = await registerOrganizer(app);
     const sportId = await firstSportId(app, accessToken);
     const auth = (req: request.Test) =>
@@ -153,9 +153,13 @@ describe('Teams (e2e)', () => {
     expect(team.categoryName).toBe('U10');
     expect(team.divisionName).toBe('Poule A');
 
-    await auth(request(app.getHttpServer()).post(teamsBase))
+    const duplicateRes = await auth(
+      request(app.getHttpServer()).post(teamsBase),
+    )
       .send({ name: 'Les Aigles', categoryId })
-      .expect(409);
+      .expect(201);
+    const duplicateTeam = duplicateRes.body as TeamResponseBody;
+    expect(duplicateTeam.name).toBe('Les Aigles 2');
 
     const listRes = await auth(
       request(app.getHttpServer()).get(teamsBase),
@@ -183,6 +187,9 @@ describe('Teams (e2e)', () => {
     ).expect(200);
     await auth(
       request(app.getHttpServer()).delete(`${teamsBase}/${team.id}`),
+    ).expect(204);
+    await auth(
+      request(app.getHttpServer()).delete(`${teamsBase}/${duplicateTeam.id}`),
     ).expect(204);
     const listAfterRemoveRes = await auth(
       request(app.getHttpServer()).get(teamsBase),
