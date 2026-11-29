@@ -1511,6 +1511,7 @@
       "loading": "Loading…",
       "addCategoryFirst": "Add a category first on the tournament page.",
       "categoryLabel": "Category",
+      "categoryDivisionLabel": "Category / division",
       "phaseLabel": "Phase",
       "addPhaseFirst": "Add a phase first on this category’s Structure page.",
       "allOption": "All",

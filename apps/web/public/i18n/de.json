@@ -1409,6 +1409,7 @@
       "loading": "Wird geladen…",
       "addCategoryFirst": "Fügen Sie zuerst eine Kategorie auf der Turnierseite hinzu.",
       "categoryLabel": "Kategorie",
+      "categoryDivisionLabel": "Kategorie / Division",
       "phaseLabel": "Phase",
       "addPhaseFirst": "Fügen Sie zuerst eine Phase auf der Strukturseite dieser Kategorie hinzu.",
       "allOption": "Alle",

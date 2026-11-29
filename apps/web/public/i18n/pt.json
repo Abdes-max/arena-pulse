@@ -1409,6 +1409,7 @@
       "loading": "A carregar…",
       "addCategoryFirst": "Adicione primeiro uma categoria na página do torneio.",
       "categoryLabel": "Categoria",
+      "categoryDivisionLabel": "Categoria / divis?o",
       "phaseLabel": "Fase",
       "addPhaseFirst": "Adicione primeiro uma fase na página Estrutura desta categoria.",
       "allOption": "Todas",
