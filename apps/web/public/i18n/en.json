@@ -2062,6 +2062,17 @@
     "failed": "Failed"
   },
   "registerForm": {
+    "alreadyAccount": "Already have an account?",
+    "login": "Sign in",
+    "checkEmailTitle": "Check your email",
+    "checkEmailBody": "Your pre-registration will reach the organizer after you verify your email address.",
+    "understood": "Got it",
+    "confirming": "Confirming your pre-registration…",
+    "confirmedTitle": "Pre-registration confirmed",
+    "confirmedBody": "Your email is verified and your pre-registration has been sent to the organizer. Your account has been created.",
+    "setPassword": "Set a password to access my account",
+    "confirmFailedTitle": "Confirmation failed",
+    "confirmFailedBody": "This link has expired or the pre-registration is no longer available. Please try again from the tournament page.",
     "title": "Pre-register a team",
     "titleIndividual": "Pre-registration",
     "closed": "Registrations are not open for this tournament.",

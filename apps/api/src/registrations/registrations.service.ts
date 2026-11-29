@@ -541,6 +541,7 @@ export class RegistrationsService {
     return registrations.map((registration) => ({
       id: registration.id,
       teamName: registration.teamName,
+      managerPhone: registration.managerPhone,
       status: registration.status,
       paymentStatus: registration.paymentStatus,
       rejectionReason: registration.rejectionReason,

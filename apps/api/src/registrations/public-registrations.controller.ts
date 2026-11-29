@@ -12,6 +12,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { ClubDirectoryService } from '../club-directory/club-directory.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Public } from '../auth/decorators/public.decorator';
 import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
 import { ConfirmRegistrationPaymentDto } from './dto/confirm-registration-payment.dto';
 import { CreateRegistrationDto } from './dto/create-registration.dto';
@@ -59,6 +60,7 @@ export class PublicRegistrationsController {
   // The registration form's club search -- same directory and limit as the
   // organizer's (ClubDirectoryController), for signed-in team managers only.
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Public()
   @Get('registrations/club-search')
   searchClubs(@Query('q') q?: string, @Query('sport') sport?: string) {
     return this.clubDirectoryService.search(q ?? '', sport ?? 'football');

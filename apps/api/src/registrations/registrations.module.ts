@@ -11,10 +11,14 @@ import { PublicRegistrationInfoController } from './public-registration-info.con
 import { PublicRegistrationsController } from './public-registrations.controller';
 import { RegistrationsController } from './registrations.controller';
 import { RegistrationsService } from './registrations.service';
+import { AuthModule } from '../auth/auth.module';
+import { GuestRegistrationController } from './guest-registration.controller';
+import { GuestRegistrationService } from './guest-registration.service';
 
 @Module({
   imports: [
     ClubDirectoryModule,
+    AuthModule,
     MailModule,
     OrganizationsModule,
     TournamentsModule,
@@ -25,9 +29,10 @@ import { RegistrationsService } from './registrations.service';
   controllers: [
     RegistrationsController,
     PublicRegistrationsController,
+    GuestRegistrationController,
     PublicRegistrationInfoController,
     PaymentsWebhookController,
   ],
-  providers: [RegistrationsService],
+  providers: [RegistrationsService, GuestRegistrationService],
 })
 export class RegistrationsModule {}

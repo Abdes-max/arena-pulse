@@ -1960,6 +1960,17 @@
     "failed": "Falhou"
   },
   "registerForm": {
+    "alreadyAccount": "Já tem uma conta?",
+    "login": "Inicie sessão",
+    "checkEmailTitle": "Verifique o seu email",
+    "checkEmailBody": "A pré-inscrição será enviada ao organizador após a verificação do seu email.",
+    "understood": "Entendido",
+    "confirming": "A confirmar a pré-inscrição…",
+    "confirmedTitle": "Pré-inscrição confirmada",
+    "confirmedBody": "O seu email foi verificado e a pré-inscrição foi enviada ao organizador. A sua conta foi criada.",
+    "setPassword": "Definir uma palavra-passe para a minha conta",
+    "confirmFailedTitle": "Não foi possível confirmar",
+    "confirmFailedBody": "Este link expirou ou a pré-inscrição já não está disponível. Tente novamente no torneio.",
     "title": "Pré-inscrever uma equipe",
     "titleIndividual": "Pré-inscrição",
     "closed": "As inscrições não estão abertas para este torneio.",

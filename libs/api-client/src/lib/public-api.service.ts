@@ -140,6 +140,30 @@ export class PublicApiService {
     );
   }
 
+  requestGuestRegistration(
+    slug: string,
+    categoryId: string,
+    payload: CreateRegistrationPayload,
+  ): Promise<void> {
+    return firstValueFrom(
+      this.http.post<void>(
+        `${this.base(slug)}/categories/${categoryId}/guest-registrations`,
+        payload,
+      ),
+    );
+  }
+
+  confirmGuestRegistration(
+    token: string,
+  ): Promise<{ registrationId: string; email: string; passwordSetupToken: string }> {
+    return firstValueFrom(
+      this.http.post<{ registrationId: string; email: string; passwordSetupToken: string }>(
+        `${this.config.apiUrl}/public/guest-registrations/confirm/${encodeURIComponent(token)}`,
+        {},
+      ),
+    );
+  }
+
   /** Withdraws a request that isn't confirmed yet; returns the player's updated list. */
   cancelRegistration(registrationId: string): Promise<PlayerRegistration[]> {
     return firstValueFrom(

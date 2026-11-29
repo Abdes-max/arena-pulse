@@ -47,6 +47,13 @@ export const routes: Routes = [
       import('./admin/pages/verify-email/verify-email.page').then((m) => m.VerifyEmailPage),
   },
   {
+    path: 'confirmer-pre-inscription/:token',
+    loadComponent: () =>
+      import('./pages/confirm-guest-registration/confirm-guest-registration.page').then(
+        (m) => m.ConfirmGuestRegistrationPage,
+      ),
+  },
+  {
     // Top-level, before the ':slug' catch-all below -- otherwise it would
     // swallow '/contact', '/terms' and '/privacy' as tournament slugs.
     path: 'contact',
@@ -347,7 +354,6 @@ export const routes: Routes = [
       },
       {
         path: 'register',
-        canActivate: [authGuard],
         loadComponent: () => import('./pages/register/register.page').then((m) => m.RegisterPage),
       },
       {

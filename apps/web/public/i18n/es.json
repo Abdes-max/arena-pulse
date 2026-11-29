@@ -1960,6 +1960,17 @@
     "failed": "Error"
   },
   "registerForm": {
+    "alreadyAccount": "¿Ya tienes una cuenta?",
+    "login": "Inicia sesión",
+    "checkEmailTitle": "Revisa tu correo",
+    "checkEmailBody": "Tu preinscripción se enviará al organizador después de verificar tu correo electrónico.",
+    "understood": "Entendido",
+    "confirming": "Confirmando tu preinscripción…",
+    "confirmedTitle": "Preinscripción confirmada",
+    "confirmedBody": "Tu correo está verificado y tu preinscripción se ha enviado al organizador. Tu cuenta ha sido creada.",
+    "setPassword": "Establecer una contraseña para mi cuenta",
+    "confirmFailedTitle": "No se pudo confirmar",
+    "confirmFailedBody": "Este enlace ha caducado o la preinscripción ya no está disponible. Vuelve a intentarlo.",
     "title": "Preinscribir un equipo",
     "titleIndividual": "Preinscripción",
     "closed": "Las inscripciones no están abiertas para este torneo.",
