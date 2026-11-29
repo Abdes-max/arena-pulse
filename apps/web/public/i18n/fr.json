@@ -1412,6 +1412,8 @@
         "add": "Ajouter la phase"
       },
       "phase": {
+        "nameLabel": "Nom de la phase",
+        "savingName": "Enregistrement…",
         "removePhase": "Supprimer la phase",
         "confirmRemoveQuestion": "Supprimer cette phase supprimera aussi ses poules, matchs et résultats. Confirmer ?",
         "confirmRemove": "Confirmer la suppression",
@@ -1463,6 +1465,7 @@
         "loadCategories": "Impossible de charger les catégories.",
         "loadStructure": "Impossible de charger la structure de cette catégorie.",
         "addPhase": "Impossible d'ajouter cette phase (nom déjà utilisé ?).",
+        "renamePhase": "Impossible de renommer cette phase (nom déjà utilisé ?).",
         "toggleSetting": "Impossible de modifier ce réglage.",
         "removePhase": "Impossible de supprimer cette phase.",
         "addGroup": "Impossible d'ajouter cette poule (nom déjà utilisé ?).",
