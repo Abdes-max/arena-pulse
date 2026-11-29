@@ -11,6 +11,7 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { ClubDirectoryService } from '../club-directory/club-directory.service';
+import { Public } from '../auth/decorators/public.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
 import { ConfirmRegistrationPaymentDto } from './dto/confirm-registration-payment.dto';
@@ -42,6 +43,30 @@ export class PublicRegistrationsController {
     );
   }
 
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('tournaments/:slug/categories/:categoryId/guest-registrations')
+  createAsGuest(
+    @Param('slug') slug: string,
+    @Param('categoryId') categoryId: string,
+    @Body() dto: CreateRegistrationDto,
+  ) {
+    return this.registrationsService.createForPlayer(
+      slug,
+      categoryId,
+      null,
+      dto,
+    );
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('registrations/claims/:token')
+  claim(@Param('token') token: string) {
+    return this.registrationsService.claim(token);
+  }
+
   @HttpCode(HttpStatus.OK)
   @Post('registrations/:registrationId/cancel')
   cancel(
@@ -57,8 +82,9 @@ export class PublicRegistrationsController {
   }
 
   // The registration form's club search -- same directory and limit as the
-  // organizer's (ClubDirectoryController), for signed-in team managers only.
+  // organizer's (ClubDirectoryController), including guest managers.
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Public()
   @Get('registrations/club-search')
   searchClubs(@Query('q') q?: string, @Query('sport') sport?: string) {
     return this.clubDirectoryService.search(q ?? '', sport ?? 'football');

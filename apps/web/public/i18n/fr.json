@@ -548,6 +548,7 @@
     },
     "auth": {
       "login": {
+        "passwordHelp": "Activer mon compte ou réinitialiser mon mot de passe",
         "title": "Connectez-vous",
         "emailLabel": "Email",
         "passwordLabel": "Mot de passe",
@@ -2062,6 +2063,18 @@
     "failed": "Échec"
   },
   "registerForm": {
+    "guestReceived": "Pré-inscription enregistrée",
+    "guestAccount": "Consultez votre boîte mail pour activer votre compte ou y rattacher cette demande. Vous pourrez ensuite la retrouver dans votre espace responsable.",
+    "closeReceipt": "Fermer",
+    "individualLogin": "Se connecter pour inscrire un joueur",
+    "claimTitle": "Rattacher ma pré-inscription",
+    "claimSuccess": "La demande est disponible dans votre espace responsable.",
+    "claimError": "Ce lien est expiré, a déjà été utilisé ou votre compte reste à activer.",
+    "claimAction": "Rattacher la demande",
+    "unverifiedEmail": "E-mail non vérifié",
+    "updateEmail": "Corriger l’e-mail ou renvoyer le lien",
+    "sendEmail": "Enregistrer et envoyer le lien",
+    "verifyContact": "Vérifiez l’adresse auprès du responsable avant de la modifier.",
     "title": "Pré-inscrire une équipe",
     "titleIndividual": "Pré-inscription",
     "closed": "Les inscriptions ne sont pas ouvertes pour ce tournoi.",

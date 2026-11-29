@@ -1,3 +1,4 @@
+import { isEmailTokenUrl } from './email-token-url';
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -93,13 +94,16 @@ export class PageMetaService {
   // distinct page.
   private setCanonical(url: string): void {
     const path = url.split(/[?#]/)[0] || '/';
-    const href = `${this.document.location.origin}${path}`;
     let link = this.document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (isEmailTokenUrl(path)) {
+      link?.remove();
+      return;
+    }
     if (!link) {
       link = this.document.createElement('link');
       link.rel = 'canonical';
       this.document.head.appendChild(link);
     }
-    link.href = href;
+    link.href = `${this.document.location.origin}${path}`;
   }
 }

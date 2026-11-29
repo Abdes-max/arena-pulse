@@ -446,6 +446,7 @@
     },
     "auth": {
       "login": {
+        "passwordHelp": "Attiva il mio account o reimposta la password",
         "title": "Accedi",
         "emailLabel": "Email",
         "passwordLabel": "Password",
@@ -1960,6 +1961,18 @@
     "failed": "Non riuscito"
   },
   "registerForm": {
+    "guestReceived": "Preiscrizione ricevuta",
+    "guestAccount": "Controlla la posta per attivare il tuo account o collegarvi la richiesta. Potrai poi trovarla nell’area responsabili.",
+    "closeReceipt": "Chiudi",
+    "individualLogin": "Accedi per iscrivere un giocatore",
+    "claimTitle": "Collega la mia preiscrizione",
+    "claimSuccess": "La richiesta è disponibile nell’area responsabili.",
+    "claimError": "Il link è scaduto, è già stato usato oppure il tuo account deve ancora essere attivato.",
+    "claimAction": "Collega la richiesta",
+    "unverifiedEmail": "Email non verificata",
+    "updateEmail": "Correggi l’email o invia di nuovo il link",
+    "sendEmail": "Salva e invia il link",
+    "verifyContact": "Verifica l’indirizzo con il responsabile prima di modificarlo.",
     "title": "Preiscrivi una squadra",
     "titleIndividual": "Preiscrizione",
     "closed": "Le iscrizioni non sono aperte per questo torneo.",

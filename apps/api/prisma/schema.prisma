@@ -43,6 +43,7 @@ model User {
   // does not issue a session until then (see AuthService.verifyEmail()).
   // The token itself is never stored in clear text, same pattern as
   // Invitation.tokenHash below: only its SHA-256 hash is persisted.
+  needsFirstPassword         Boolean   @default(false)
   emailVerifiedAt            DateTime?
   emailVerificationTokenHash String?   @unique
   emailVerificationExpiresAt DateTime?
@@ -927,7 +928,9 @@ model Registration {
   categoryId              String
   // The TournArena account that sent the request (one account for team
   // managers and organizers; former PlayerAccounts were merged by email).
-  userId                  String
+  userId                  String?
+  guestClaimTokenHash     String?
+  guestClaimExpiresAt     DateTime?
   teamName                String
   // Club picked from the club directory on the form (same link as
   // Team.externalClubId) -- copied to the team on confirmation, crest included.
@@ -948,13 +951,15 @@ model Registration {
 
   tournament    Tournament           @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   category      Category             @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User?                @relation(fields: [userId], references: [id], onDelete: Cascade)
   team          Team?                @relation(fields: [teamId], references: [id], onDelete: SetNull)
   players       RegistrationPlayer[]
 
   @@index([tournamentId])
   @@index([categoryId])
   @@index([userId])
+  @@index([managerEmail])
+  @@index([guestClaimTokenHash])
 }
 
 // The roster submitted at registration time -- copied into real Player rows

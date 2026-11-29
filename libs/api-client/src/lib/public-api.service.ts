@@ -131,11 +131,21 @@ export class PublicApiService {
     slug: string,
     categoryId: string,
     payload: CreateRegistrationPayload,
+    guest = false,
   ): Promise<CreateRegistrationResult> {
     return firstValueFrom(
       this.http.post<CreateRegistrationResult>(
-        `${this.base(slug)}/categories/${categoryId}/registrations`,
+        `${this.base(slug)}/categories/${categoryId}/${guest ? 'guest-registrations' : 'registrations'}`,
         payload,
+      ),
+    );
+  }
+
+  claimRegistration(token: string): Promise<void> {
+    return firstValueFrom(
+      this.http.post<void>(
+        `${this.config.apiUrl}/public/registrations/claims/${encodeURIComponent(token)}`,
+        {},
       ),
     );
   }

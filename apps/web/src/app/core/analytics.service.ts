@@ -3,6 +3,7 @@ import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
+import { isEmailTokenUrl } from './email-token-url';
 import { environment } from '../../environments/environment';
 
 type Gtag = (...args: unknown[]) => void;
@@ -42,6 +43,12 @@ export class AnalyticsService {
     if (this.started || !measurementId || !window) {
       return;
     }
+    const sensitivePage = [window.location.pathname, this.document.referrer].some((url) =>
+      url ? isEmailTokenUrl(new URL(url, window.location.origin).pathname) : false,
+    );
+    if (sensitivePage) {
+      return;
+    }
     this.started = true;
 
     window.dataLayer = window.dataLayer ?? [];
@@ -77,6 +84,7 @@ export class AnalyticsService {
   private trackPage(url: string): void {
     const path = url.split(/[?#]/)[0];
     if (
+      isEmailTokenUrl(path) ||
       UNTRACKED_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
     ) {
       return;

@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type Stripe from 'stripe';
 import { App } from 'supertest/types';
+import { MailService } from '../src/mail/mail.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { StripeService } from '../src/payments/stripe.service';
 import { createTestApp } from './utils/bootstrap-app';
@@ -721,6 +723,168 @@ describe('Registrations & payments (e2e)', () => {
       .set('Authorization', `Bearer ${accessToken}`)
       .send({ name: 'Encore une' })
       .expect(409);
+  });
+
+  it('accepts a guest team before email verification, then links it on activation', async () => {
+    const { slug, categoryId, auth, base, tournamentId } =
+      await setupPublishedTournament(app);
+    const email = 'new-coach@example.com';
+    const password = 'a-very-strong-password';
+    const url = `/api/v1/public/tournaments/${slug}/categories/${categoryId}/guest-registrations`;
+    const payload = { ...roster, managerEmail: email.toUpperCase() };
+    const mail = jest
+      .spyOn(app.get(MailService), 'sendInfoEmail')
+      .mockResolvedValue(undefined);
+
+    await request(app.getHttpServer())
+      .post(url)
+      .send({ ...payload, managerPhone: '' })
+      .expect(400);
+    const response = await request(app.getHttpServer())
+      .post(url)
+      .send(payload)
+      .expect(201);
+    const { registrationId } = response.body as RegistrationResponseBody;
+    await request(app.getHttpServer()).post(url).send(payload).expect(409);
+    const organizer = await auth(
+      request(app.getHttpServer()).get(`${base}/${tournamentId}/registrations`),
+    ).expect(200);
+    expect(organizer.body).toEqual([
+      expect.objectContaining({
+        id: registrationId,
+        managerEmail: email,
+        managerEmailVerified: false,
+        status: 'PENDING',
+      }),
+    ]);
+    const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+    expect(user.emailVerifiedAt).toBeNull();
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email, password })
+      .expect(401);
+
+    // Expire the original email link and use the same recovery flow as the login page.
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordResetExpiresAt: new Date(0) },
+    });
+    mail.mockClear();
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/request-password-reset')
+      .send({ email: payload.managerEmail })
+      .expect(204);
+    const activation = mail.mock.calls.find(
+      ([recipient]) => recipient === email,
+    )?.[1];
+    const path = new URL(activation!.link!.url).pathname;
+    expect(path).toMatch(/^\/reset-password\/[^/]+$/);
+    const token = path.split('/').at(-1);
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/reset-password')
+      .send({ token, newPassword: password })
+      .expect(204);
+    const login = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: payload.managerEmail, password })
+      .expect(200);
+    const { accessToken } = login.body as OrganizerAuthResponseBody;
+    const mine = await request(app.getHttpServer())
+      .get('/api/v1/public/registrations/me')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+    expect(mine.body).toEqual([
+      expect.objectContaining({ id: registrationId }),
+    ]);
+  });
+
+  it('keeps a guest request private until the existing account claims it', async () => {
+    const { slug, categoryId, auth, base, tournamentId } =
+      await setupPublishedTournament(app);
+    const email = 'existing-coach@example.com';
+    const { accessToken } = await registerPlayer(app, email);
+    const guestUrl = `/api/v1/public/tournaments/${slug}/categories/${categoryId}/guest-registrations`;
+    const { body } = await request(app.getHttpServer())
+      .post(guestUrl)
+      .send({ ...roster, managerEmail: email })
+      .expect(201);
+    const { registrationId } = body as RegistrationResponseBody;
+    const mine = () =>
+      request(app.getHttpServer())
+        .get('/api/v1/public/registrations/me')
+        .set('Authorization', `Bearer ${accessToken}`);
+    expect((await mine().expect(200)).body).toEqual([]);
+
+    const token = 'claim-test-token';
+    const claimUrl = `/api/v1/public/registrations/claims/${token}`;
+    await prisma.registration.update({
+      where: { id: registrationId },
+      data: {
+        guestClaimTokenHash: createHash('sha256').update(token).digest('hex'),
+        guestClaimExpiresAt: new Date(Date.now() - 1),
+      },
+    });
+    await request(app.getHttpServer()).post(claimUrl).expect(404);
+    await prisma.registration.update({
+      where: { id: registrationId },
+      data: { guestClaimExpiresAt: new Date(Date.now() + 60_000) },
+    });
+    await request(app.getHttpServer()).post(claimUrl).expect(204);
+    await request(app.getHttpServer()).post(claimUrl).expect(404);
+    expect((await mine().expect(200)).body).toEqual([
+      expect.objectContaining({ id: registrationId }),
+    ]);
+    await auth(
+      request(app.getHttpServer()).patch(
+        `${base}/${tournamentId}/registrations/${registrationId}/contact`,
+      ),
+    )
+      .send({ email: 'different-coach@example.com' })
+      .expect(409);
+  });
+
+  it('lets an organizer correct an unclaimed email and invalidates the previous link', async () => {
+    const { slug, categoryId, auth, base, tournamentId } =
+      await setupPublishedTournament(app);
+    const guestUrl = `/api/v1/public/tournaments/${slug}/categories/${categoryId}/guest-registrations`;
+    const { body } = await request(app.getHttpServer())
+      .post(guestUrl)
+      .send(roster)
+      .expect(201);
+    const { registrationId } = body as RegistrationResponseBody;
+    await auth(
+      request(app.getHttpServer()).post(
+        `${base}/${tournamentId}/registrations/${registrationId}/confirm`,
+      ),
+    ).expect(200);
+    const before = await prisma.registration.findUniqueOrThrow({
+      where: { id: registrationId },
+    });
+    const email = 'corrected-coach@example.com';
+    const correction = await auth(
+      request(app.getHttpServer()).patch(
+        `${base}/${tournamentId}/registrations/${registrationId}/contact`,
+      ),
+    )
+      .send({ email })
+      .expect(200);
+    expect(correction.body).toEqual([
+      expect.objectContaining({
+        id: registrationId,
+        managerEmail: email,
+        managerEmailVerified: false,
+      }),
+    ]);
+    const updated = await prisma.registration.findUniqueOrThrow({
+      where: { id: registrationId },
+    });
+    expect(updated.guestClaimTokenHash).not.toBe(before.guestClaimTokenHash);
+    expect(
+      await prisma.team.findUniqueOrThrow({ where: { id: updated.teamId! } }),
+    ).toMatchObject({ managerEmail: email });
+    expect(await prisma.user.findUnique({ where: { email } })).toMatchObject({
+      needsFirstPassword: true,
+    });
   });
 
   it('requires a signed-in account to submit a registration', async () => {

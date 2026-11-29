@@ -559,6 +559,8 @@ export interface OrganizerRegistration {
   teamId: string | null;
   createdAt: string;
   paidAt: string | null;
+  managerEmailVerified?: boolean;
+  guestContactEditable?: boolean;
   registrant: { firstName: string; lastName: string; email: string };
   players: RegistrationPlayerInput[];
 }

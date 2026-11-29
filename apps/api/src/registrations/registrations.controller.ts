@@ -9,6 +9,8 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { RequestPasswordResetDto } from '../auth/dto/request-password-reset.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { OrganizationRole } from '../../generated/prisma/client';
 import { RequireOrgRole } from '../organizations/decorators/require-org-role.decorator';
@@ -119,6 +121,24 @@ export class RegistrationsController {
       organizationId,
       tournamentId,
       registrationId,
+    );
+  }
+
+  @RequireOrgRole(OrganizationRole.ORG_MEMBER)
+  @RequireTournamentPermission('MANAGE_PARTICIPANTS')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Patch(':registrationId/contact')
+  updateGuestContact(
+    @Param('organizationId') organizationId: string,
+    @Param('tournamentId') tournamentId: string,
+    @Param('registrationId') registrationId: string,
+    @Body() dto: RequestPasswordResetDto,
+  ) {
+    return this.registrationsService.updateGuestContact(
+      organizationId,
+      tournamentId,
+      registrationId,
+      dto.email.toLowerCase(),
     );
   }
 

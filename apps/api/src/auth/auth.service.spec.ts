@@ -18,8 +18,10 @@ import { TokenService } from './token.service';
 type PrismaMock = {
   user: {
     findUnique: jest.Mock;
+    findFirst: jest.Mock;
     create: jest.Mock;
     update: jest.Mock;
+    updateMany: jest.Mock;
     findUniqueOrThrow: jest.Mock;
     delete: jest.Mock;
   };
@@ -39,8 +41,10 @@ function createPrismaMock(): PrismaMock {
   const prisma: PrismaMock = {
     user: {
       findUnique: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       findUniqueOrThrow: jest.fn(),
       delete: jest.fn(),
     },
@@ -405,13 +409,13 @@ describe('AuthService', () => {
         email: registerDto.email,
         passwordResetExpiresAt: new Date(Date.now() + 1000 * 60 * 60),
       });
-      prisma.user.update.mockResolvedValue({});
+      prisma.user.updateMany.mockResolvedValue({ count: 1 });
       prisma.refreshToken.updateMany.mockResolvedValue({ count: 2 });
 
       await service.resetPassword('some-raw-token', 'a-new-strong-password');
 
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: expect.objectContaining({ id: 'user-1' }) as unknown,
         data: expect.objectContaining({
           passwordHash: expect.any(String) as unknown,
           passwordResetTokenHash: null,

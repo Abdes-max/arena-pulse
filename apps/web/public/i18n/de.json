@@ -446,6 +446,7 @@
     },
     "auth": {
       "login": {
+        "passwordHelp": "Konto aktivieren oder Passwort zurücksetzen",
         "title": "Anmelden",
         "emailLabel": "E-Mail",
         "passwordLabel": "Passwort",
@@ -1960,6 +1961,18 @@
     "failed": "Fehlgeschlagen"
   },
   "registerForm": {
+    "guestReceived": "Voranmeldung erhalten",
+    "guestAccount": "Prüfe deine E-Mails, um dein Konto zu aktivieren oder die Anfrage damit zu verknüpfen. Danach findest du sie im Teamleiterbereich.",
+    "closeReceipt": "Schließen",
+    "individualLogin": "Anmelden, um einen Spieler zu registrieren",
+    "claimTitle": "Meine Voranmeldung verknüpfen",
+    "claimSuccess": "Die Anfrage ist im Teamleiterbereich verfügbar.",
+    "claimError": "Der Link ist abgelaufen, wurde bereits verwendet oder dein Konto muss noch aktiviert werden.",
+    "claimAction": "Anfrage verknüpfen",
+    "unverifiedEmail": "E-Mail nicht bestätigt",
+    "updateEmail": "E-Mail korrigieren oder Link erneut senden",
+    "sendEmail": "Speichern und Link senden",
+    "verifyContact": "Bestätige die Adresse mit der zuständigen Person, bevor du sie änderst.",
     "title": "Team vormelden",
     "titleIndividual": "Voranmeldung",
     "closed": "Für dieses Turnier sind keine Anmeldungen offen.",

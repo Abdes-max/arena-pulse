@@ -1,3 +1,4 @@
+import { AuthModule } from '../auth/auth.module';
 import { Module } from '@nestjs/common';
 import { ClubDirectoryModule } from '../club-directory/club-directory.module';
 import { MailModule } from '../mail/mail.module';
@@ -14,6 +15,7 @@ import { RegistrationsService } from './registrations.service';
 
 @Module({
   imports: [
+    AuthModule,
     ClubDirectoryModule,
     MailModule,
     OrganizationsModule,

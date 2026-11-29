@@ -30,6 +30,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'rattacher-inscription/:token',
+    loadComponent: () =>
+      import('./pages/register/claim-registration.page').then((m) => m.ClaimRegistrationPage),
+  },
+  {
     path: 'reset-password/:token',
     loadComponent: () =>
       import('./admin/pages/reset-password/reset-password.page').then((m) => m.ResetPasswordPage),
@@ -347,7 +352,6 @@ export const routes: Routes = [
       },
       {
         path: 'register',
-        canActivate: [authGuard],
         loadComponent: () => import('./pages/register/register.page').then((m) => m.RegisterPage),
       },
       {

@@ -64,9 +64,8 @@ export class AuthService {
     status: 'PENDING_EMAIL_VERIFICATION';
     email: string;
   }> {
-    const existing = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
+    const email = dto.email.toLowerCase();
+    const existing = await this.findUserByEmail(email);
     if (existing) {
       throw new ConflictException('Un compte existe déjà avec cet email.');
     }
@@ -78,7 +77,7 @@ export class AuthService {
       async (tx) => {
         const createdUser = await tx.user.create({
           data: {
-            email: dto.email,
+            email,
             passwordHash,
             firstName: dto.firstName,
             lastName: dto.lastName,
@@ -153,11 +152,10 @@ export class AuthService {
   }
 
   async login(dto: LoginDto): Promise<TokenPair & { user: UserSummary }> {
-    const user = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
+    const user = await this.findUserByEmail(dto.email);
     if (
       !user ||
+      user.needsFirstPassword ||
       !(await this.passwordService.verify(user.passwordHash, dto.password))
     ) {
       throw new UnauthorizedException('Identifiants invalides.');
@@ -218,7 +216,7 @@ export class AuthService {
     lang: MailLanguage = DEFAULT_MAIL_LANGUAGE,
   ): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { email } });
-    if (!user || user.emailVerifiedAt) {
+    if (!user || user.emailVerifiedAt || user.needsFirstPassword) {
       return;
     }
 
@@ -256,21 +254,73 @@ export class AuthService {
     email: string,
     lang: MailLanguage = DEFAULT_MAIL_LANGUAGE,
   ): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const user = await this.findUserByEmail(email);
     if (!user) {
       return;
     }
 
+    await this.sendPasswordLink(user, lang);
+  }
+
+  async sendFirstPasswordLink(email: string, resend: boolean): Promise<void> {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (user?.needsFirstPassword) {
+      await this.sendPasswordLink(user, DEFAULT_MAIL_LANGUAGE, resend);
+    }
+  }
+
+  private async sendPasswordLink(
+    user: {
+      id: string;
+      email: string;
+      firstName: string;
+      needsFirstPassword: boolean;
+    },
+    lang: MailLanguage,
+    resend = true,
+  ): Promise<void> {
     const resetToken = randomBytes(32).toString('base64url');
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: {
-        passwordResetTokenHash: this.hashToken(resetToken),
-        passwordResetExpiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
-      },
-    });
+    const now = new Date();
+    const data = {
+      passwordResetTokenHash: this.hashToken(resetToken),
+      passwordResetExpiresAt: new Date(now.getTime() + PASSWORD_RESET_TTL_MS),
+    };
+    if (user.needsFirstPassword) {
+      const updated = await this.prisma.user.updateMany({
+        where: {
+          id: user.id,
+          needsFirstPassword: true,
+          ...(!resend
+            ? {
+                OR: [
+                  { passwordResetExpiresAt: null },
+                  { passwordResetExpiresAt: { lte: now } },
+                ],
+              }
+            : {}),
+        },
+        data,
+      });
+      if (!updated.count) {
+        return;
+      }
+    } else {
+      await this.prisma.user.update({ where: { id: user.id }, data });
+    }
 
     try {
+      if (user.needsFirstPassword) {
+        await this.mailService.sendInfoEmail(user.email, {
+          subject: 'Activez votre compte TournArena',
+          title: 'Confirmez votre adresse e-mail et créez votre mot de passe.',
+          rows: [],
+          link: {
+            url: this.buildResetPasswordUrl(resetToken),
+            label: 'Créer mon mot de passe',
+          },
+        });
+        return;
+      }
       await this.mailService.sendPasswordResetEmail(
         user.email,
         user.firstName,
@@ -282,6 +332,16 @@ export class AuthService {
         `Failed to send password reset email to ${user.email}: ${(error as Error).message}`,
       );
     }
+  }
+
+  private async findUserByEmail(email: string) {
+    const exact = await this.prisma.user.findUnique({ where: { email } });
+    if (exact || email === email.toLowerCase()) {
+      return exact;
+    }
+    return this.prisma.user.findUnique({
+      where: { email: email.toLowerCase() },
+    });
   }
 
   /**
@@ -310,20 +370,40 @@ export class AuthService {
     }
 
     const passwordHash = await this.passwordService.hash(newPassword);
-    await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id: user.id },
+    await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.updateMany({
+        where: {
+          id: user.id,
+          passwordResetTokenHash: this.hashToken(token),
+          passwordResetExpiresAt: { gt: new Date() },
+        },
         data: {
           passwordHash,
           passwordResetTokenHash: null,
           passwordResetExpiresAt: null,
+          ...(user.needsFirstPassword
+            ? { needsFirstPassword: false, emailVerifiedAt: new Date() }
+            : {}),
         },
-      }),
-      this.prisma.refreshToken.updateMany({
+      });
+      if (!updated.count) {
+        throw new NotFoundException('Lien expiré ou déjà utilisé.');
+      }
+      if (user.needsFirstPassword) {
+        await tx.registration.updateMany({
+          where: { userId: null, managerEmail: user.email },
+          data: {
+            userId: user.id,
+            guestClaimTokenHash: null,
+            guestClaimExpiresAt: null,
+          },
+        });
+      }
+      await tx.refreshToken.updateMany({
         where: { userId: user.id, revokedAt: null },
         data: { revokedAt: new Date() },
-      }),
-    ]);
+      });
+    });
   }
 
   async refresh(presentedToken: string): Promise<TokenPair> {

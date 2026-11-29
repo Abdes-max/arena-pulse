@@ -95,6 +95,20 @@ export class RegistrationsService {
     );
   }
 
+  updateGuestContact(
+    organizationId: string,
+    tournamentId: string,
+    id: string,
+    email: string,
+  ): Promise<OrganizerRegistration[]> {
+    return firstValueFrom(
+      this.http.patch<OrganizerRegistration[]>(
+        `${this.base(organizationId, tournamentId)}/${id}/contact`,
+        { email },
+      ),
+    );
+  }
+
   setPayment(
     organizationId: string,
     tournamentId: string,

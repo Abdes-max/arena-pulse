@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -5,6 +6,7 @@ import {
   Logger,
   NotFoundException,
   Optional,
+  UnauthorizedException,
 } from '@nestjs/common';
 import Stripe from 'stripe';
 import { ConfigService } from '@nestjs/config';
@@ -16,6 +18,7 @@ import {
 import { CategoriesService } from '../tournaments/categories.service';
 import { TournamentsService } from '../tournaments/tournaments.service';
 import { StripeService } from '../payments/stripe.service';
+import { AuthService } from '../auth/auth.service';
 import { MailService } from '../mail/mail.service';
 import { TeamsService } from '../tournaments/teams.service';
 import { CreateRegistrationDto } from './dto/create-registration.dto';
@@ -61,6 +64,7 @@ export class RegistrationsService {
     private readonly stripeService: StripeService,
     private readonly configService: ConfigService,
     private readonly teamsService: TeamsService,
+    private readonly authService: AuthService,
     @Optional() private readonly mailService?: MailService,
     @Optional()
     private readonly superAdminNotifications?: SuperAdminNotificationService,
@@ -107,7 +111,7 @@ export class RegistrationsService {
   async createForPlayer(
     slug: string,
     categoryId: string,
-    userId: string,
+    userId: string | null,
     dto: CreateRegistrationDto,
   ): Promise<CreateRegistrationResult> {
     const published = await this.tournamentsService.getPublicBySlug(slug);
@@ -134,6 +138,11 @@ export class RegistrationsService {
     // Individual sport: one player, the "team" is named after them.
     const individual =
       tournament.sport.participantType === ParticipantType.INDIVIDUAL;
+    if (individual && !userId) {
+      throw new UnauthorizedException(
+        'Connectez-vous pour inscrire un joueur.',
+      );
+    }
     if (
       !individual &&
       tournament.registrationClubDirectoryOnly &&
@@ -159,52 +168,89 @@ export class RegistrationsService {
     // Several teams of the same club at once, numbered -- within the
     // organizer's per-manager limit, counting this manager's live requests.
     const teamCount = individual ? 1 : (dto.teamCount ?? 1);
-    const alreadyRegistered = await this.prisma.registration.count({
-      where: {
-        tournamentId: tournament.id,
-        userId,
-        status: {
-          notIn: [RegistrationStatus.REJECTED, RegistrationStatus.CANCELLED],
-        },
-      },
-    });
-    const max = tournament.maxTeamsPerRegistrant;
-    if (alreadyRegistered + teamCount > max) {
-      throw new ConflictException(
-        alreadyRegistered >= max
-          ? `Ce tournoi limite à ${max} équipe(s) par responsable : vous avez déjà atteint la limite.`
-          : `Ce tournoi limite à ${max} équipe(s) par responsable : vous pouvez encore en inscrire ${max - alreadyRegistered}.`,
-      );
-    }
     const names =
       teamCount === 1
         ? [teamName]
         : Array.from({ length: teamCount }, (_, i) => `${teamName} ${i + 1}`);
-    for (const name of names) {
-      await this.assertTeamNameAvailable(tournament.id, name);
-    }
-
-    let taken = (await this.placesTaken(tournament.id)).get(category.id) ?? 0;
-    const created: { id: string; status: RegistrationStatus }[] = [];
-    for (const name of names) {
-      const full = category.maxTeams !== null && taken >= category.maxTeams;
-      const status = full
-        ? RegistrationStatus.WAITLIST
-        : RegistrationStatus.PENDING;
-      if (!full) {
-        taken += 1;
-      }
-      const registration = await this.createOne(
-        tournament.id,
-        category,
-        userId,
-        name,
-        status,
-        individual,
-        players,
-        dto,
-      );
-      created.push({ id: registration.id, status });
+    const claimToken = userId ? null : randomBytes(32).toString('base64url');
+    const guestClaim = claimToken
+      ? {
+          guestClaimTokenHash: this.hashClaimToken(claimToken),
+          guestClaimExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        }
+      : {};
+    const { created, needsFirstPassword, email } =
+      await this.prisma.$transaction(async (tx) => {
+        // Serialize submissions for this tournament so duplicate names, manager
+        // limits and a multi-team submission are checked and written together.
+        await tx.$queryRaw`SELECT id FROM "Tournament" WHERE id = ${tournament.id} FOR UPDATE`;
+        const account = userId
+          ? await tx.user.findUniqueOrThrow({ where: { id: userId } })
+          : await this.ensureGuestAccount(tx, dto.managerEmail);
+        const alreadyRegistered = await tx.registration.count({
+          where: {
+            tournamentId: tournament.id,
+            // Unclaimed requests cannot consume an authenticated manager's limit.
+            ...(userId
+              ? { userId }
+              : {
+                  OR: [
+                    { userId: account.id },
+                    { userId: null, managerEmail: account.email },
+                  ],
+                }),
+            status: {
+              notIn: [
+                RegistrationStatus.REJECTED,
+                RegistrationStatus.CANCELLED,
+              ],
+            },
+          },
+        });
+        const max = tournament.maxTeamsPerRegistrant;
+        if (alreadyRegistered + teamCount > max) {
+          throw new ConflictException(
+            alreadyRegistered >= max
+              ? `Ce tournoi limite à ${max} équipe(s) par responsable : vous avez déjà atteint la limite.`
+              : `Ce tournoi limite à ${max} équipe(s) par responsable : vous pouvez encore en inscrire ${max - alreadyRegistered}.`,
+          );
+        }
+        for (const name of names) {
+          await this.assertTeamNameAvailable(tournament.id, name, true, tx);
+        }
+        let taken =
+          (await this.placesTaken(tournament.id, tx)).get(category.id) ?? 0;
+        const created: { id: string; status: RegistrationStatus }[] = [];
+        for (const name of names) {
+          const full = category.maxTeams !== null && taken >= category.maxTeams;
+          const status = full
+            ? RegistrationStatus.WAITLIST
+            : RegistrationStatus.PENDING;
+          if (!full) {
+            taken += 1;
+          }
+          const registration = await this.createOne(
+            tx,
+            tournament.id,
+            category,
+            userId,
+            name,
+            status,
+            individual,
+            players,
+            userId ? dto : { ...dto, managerEmail: account.email },
+            guestClaim,
+          );
+          created.push({ id: registration.id, status });
+        }
+        return {
+          created,
+          needsFirstPassword: account.needsFirstPassword,
+          email: account.email,
+        };
+      });
+    if (claimToken && needsFirstPassword) {
+      void this.sendActivation(email);
     }
     const status = created[0].status;
     const teamLabel = names.join(', ');
@@ -215,6 +261,14 @@ export class RegistrationsService {
         status === RegistrationStatus.WAITLIST
           ? "Votre pré-inscription est sur liste d'attente (catégorie complète)."
           : "Votre pré-inscription est bien reçue. L'organisateur va la valider.",
+      ...(claimToken && !needsFirstPassword
+        ? {
+            link: {
+              url: `${this.webUrl()}/rattacher-inscription/${claimToken}`,
+              label: 'Rattacher la pré-inscription à mon compte',
+            },
+          }
+        : {}),
       rows: [
         { label: 'Tournoi', value: tournament.name },
         { label: 'Catégorie', value: category.name },
@@ -261,25 +315,189 @@ export class RegistrationsService {
     };
   }
 
+  private async ensureGuestAccount(
+    tx: Prisma.TransactionClient,
+    email: string,
+  ) {
+    const exact = await tx.user.findUnique({
+      where: { email },
+      select: { email: true },
+    });
+    const legacy =
+      exact ??
+      (await tx.user.findFirst({
+        where: { email: { equals: email, mode: 'insensitive' } },
+        orderBy: { id: 'asc' },
+        select: { email: true },
+      }));
+    const accountEmail = legacy?.email ?? email;
+    return tx.user.upsert({
+      where: { email: accountEmail },
+      update: { email: accountEmail },
+      create: {
+        email: accountEmail,
+        firstName: '',
+        lastName: '',
+        // Login rejects provisional accounts before checking the hash.
+        passwordHash: '',
+        needsFirstPassword: true,
+      },
+    });
+  }
+
+  async updateGuestContact(
+    organizationId: string,
+    tournamentId: string,
+    registrationId: string,
+    email: string,
+  ) {
+    const registration = await this.getForOrganizer(
+      organizationId,
+      tournamentId,
+      registrationId,
+    );
+    const token = randomBytes(32).toString('base64url');
+    const account = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Tournament" WHERE id = ${tournamentId} FOR UPDATE`;
+      const account = await this.ensureGuestAccount(tx, email);
+      if (registration.managerEmail !== account.email) {
+        const tournament = await tx.tournament.findUniqueOrThrow({
+          where: { id: tournamentId },
+          select: { maxTeamsPerRegistrant: true },
+        });
+        const existing = await tx.registration.count({
+          where: {
+            tournamentId,
+            OR: [
+              { userId: account.id },
+              { userId: null, managerEmail: account.email },
+            ],
+            status: {
+              notIn: [
+                RegistrationStatus.REJECTED,
+                RegistrationStatus.CANCELLED,
+              ],
+            },
+            id: { not: registrationId },
+          },
+        });
+        if (existing >= tournament.maxTeamsPerRegistrant) {
+          throw new ConflictException(
+            'Ce responsable a atteint le nombre maximal d’équipes.',
+          );
+        }
+      }
+      const [updated] = await tx.registration.updateManyAndReturn({
+        where: { id: registrationId, tournamentId, userId: null },
+        data: {
+          managerEmail: account.email,
+          guestClaimTokenHash: this.hashClaimToken(token),
+          guestClaimExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        },
+        select: { teamId: true },
+      });
+      if (!updated) {
+        throw new ConflictException(
+          'Cette pré-inscription est déjà rattachée à un compte.',
+        );
+      }
+      if (updated.teamId) {
+        await tx.team.update({
+          where: { id: updated.teamId },
+          data: { managerEmail: account.email },
+        });
+      }
+      return account;
+    });
+
+    if (account.needsFirstPassword) {
+      await this.sendActivation(account.email, true);
+    } else {
+      await this.mail(email, {
+        subject: 'Rattacher votre pré-inscription',
+        title: 'Retrouvez votre pré-inscription dans votre espace responsable.',
+        rows: [],
+        link: {
+          url: `${this.webUrl()}/rattacher-inscription/${token}`,
+          label: 'Rattacher la pré-inscription à mon compte',
+        },
+      });
+    }
+    return this.listForOrganizer(organizationId, tournamentId);
+  }
+
+  private async sendActivation(email: string, resend = false): Promise<void> {
+    try {
+      await this.authService.sendFirstPasswordLink(email, resend);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to prepare account activation: ${String(error)}`,
+      );
+    }
+  }
+
+  async claim(token: string): Promise<void> {
+    const guestClaimTokenHash = this.hashClaimToken(token);
+    const request = await this.prisma.registration.findFirst({
+      where: {
+        guestClaimTokenHash,
+        guestClaimExpiresAt: { gt: new Date() },
+        userId: null,
+      },
+      select: { managerEmail: true },
+    });
+    const account =
+      request &&
+      (await this.prisma.user.findUnique({
+        where: { email: request.managerEmail },
+      }));
+    if (!account) {
+      throw new NotFoundException('Lien expiré ou déjà utilisé.');
+    }
+    const claimed = await this.prisma.registration.updateMany({
+      where: {
+        guestClaimTokenHash,
+        guestClaimExpiresAt: { gt: new Date() },
+        managerEmail: account.email,
+        userId: null,
+      },
+      data: {
+        userId: account.id,
+        guestClaimTokenHash: null,
+        guestClaimExpiresAt: null,
+      },
+    });
+    if (!claimed.count) {
+      throw new NotFoundException('Lien expiré ou déjà utilisé.');
+    }
+  }
+
+  private hashClaimToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
+  }
+
   private createOne(
+    tx: Prisma.TransactionClient,
     tournamentId: string,
     category: {
       id: string;
       registrationFeeCents: number | null;
       registrationFeeCurrency: string | null;
     },
-    userId: string,
+    userId: string | null,
     teamName: string,
     status: RegistrationStatus,
     individual: boolean,
     players: { firstName: string; lastName: string; jerseyNumber?: number }[],
     dto: CreateRegistrationDto,
+    guestClaim: { guestClaimTokenHash?: string; guestClaimExpiresAt?: Date },
   ) {
-    return this.prisma.registration.create({
+    return tx.registration.create({
       data: {
         tournamentId,
         categoryId: category.id,
         userId,
+        ...guestClaim,
         teamName,
         externalClubId: individual ? null : (dto.externalClubId ?? null),
         managerEmail: dto.managerEmail,
@@ -392,6 +610,10 @@ export class RegistrationsService {
       categoryName: registration.category.name,
       managerEmail: registration.managerEmail,
       managerPhone: registration.managerPhone,
+      guestContactEditable: registration.userId === null,
+      managerEmailVerified:
+        !!registration.user?.emailVerifiedAt &&
+        registration.user.email === registration.managerEmail,
       status: registration.status,
       paymentStatus: registration.paymentStatus,
       rejectionReason: registration.rejectionReason,
@@ -402,9 +624,9 @@ export class RegistrationsService {
       decidedAt: registration.decidedAt,
       paidAt: registration.paidAt,
       registrant: {
-        firstName: registration.user.firstName,
-        lastName: registration.user.lastName,
-        email: registration.user.email,
+        firstName: registration.user?.firstName ?? '',
+        lastName: registration.user?.lastName ?? '',
+        email: registration.user?.email ?? registration.managerEmail,
       },
       players: registration.players.map((player) => ({
         firstName: player.firstName,
@@ -775,10 +997,11 @@ export class RegistrationsService {
    */
   private async placesTaken(
     tournamentId: string,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<Map<string, number>> {
     // The quick plateau's « Équipe N » slots hold no place: they are there
     // to be taken by the teams that register (see materialize).
-    const teams = await this.prisma.team.findMany({
+    const teams = await db.team.findMany({
       where: { tournamentId },
       select: { categoryId: true, name: true },
     });
@@ -934,59 +1157,63 @@ export class RegistrationsService {
     status: RegistrationStatus,
     stripePaymentIntentId: string | null = null,
   ): Promise<void> {
-    const registration = await this.prisma.registration.findUniqueOrThrow({
-      where: { id: registrationId },
-      include: {
-        players: true,
-        tournament: { include: { organization: true } },
+    const { teamId, registration } = await this.prisma.$transaction(
+      async (tx) => {
+        // Contact correction also writes the registration row. Read the current
+        // contact while holding its lock so the linked team gets the same value.
+        await tx.$queryRaw`SELECT id FROM "Registration" WHERE id = ${registrationId} FOR UPDATE`;
+        const registration = await tx.registration.findUniqueOrThrow({
+          where: { id: registrationId },
+          include: {
+            players: true,
+            tournament: { include: { organization: true } },
+          },
+        });
+        const details = {
+          name: registration.teamName,
+          externalClubId: registration.externalClubId,
+          managerEmail: registration.managerEmail,
+          managerPhone: registration.managerPhone,
+          players: {
+            create: registration.players.map((player) => ({
+              firstName: player.firstName,
+              lastName: player.lastName,
+              jerseyNumber: player.jerseyNumber,
+            })),
+          },
+        };
+        // A quick plateau's « Équipe N » slot is taken over: the team keeps its
+        // pool and its matches. Otherwise, a new team.
+        const slot = await this.freePlaceholderTeam(
+          tx,
+          registration.tournamentId,
+          registration.categoryId,
+        );
+        const team = slot
+          ? await tx.team.update({ where: { id: slot.id }, data: details })
+          : await tx.team.create({
+              data: {
+                tournamentId: registration.tournamentId,
+                categoryId: registration.categoryId,
+                ...details,
+              },
+            });
+        await tx.registration.update({
+          where: { id: registration.id },
+          data: {
+            status,
+            teamId: team.id,
+            decidedAt: new Date(),
+            ...(status === RegistrationStatus.PAID && {
+              paidAt: new Date(),
+              paymentStatus: RegistrationPaymentStatus.PAID,
+              stripePaymentIntentId,
+            }),
+          },
+        });
+        return { teamId: team.id, registration };
       },
-    });
-
-    const teamId = await this.prisma.$transaction(async (tx) => {
-      const details = {
-        name: registration.teamName,
-        externalClubId: registration.externalClubId,
-        managerEmail: registration.managerEmail,
-        managerPhone: registration.managerPhone,
-        players: {
-          create: registration.players.map((player) => ({
-            firstName: player.firstName,
-            lastName: player.lastName,
-            jerseyNumber: player.jerseyNumber,
-          })),
-        },
-      };
-      // A quick plateau's « Équipe N » slot is taken over: the team keeps its
-      // pool and its matches. Otherwise, a new team.
-      const slot = await this.freePlaceholderTeam(
-        tx,
-        registration.tournamentId,
-        registration.categoryId,
-      );
-      const team = slot
-        ? await tx.team.update({ where: { id: slot.id }, data: details })
-        : await tx.team.create({
-            data: {
-              tournamentId: registration.tournamentId,
-              categoryId: registration.categoryId,
-              ...details,
-            },
-          });
-      await tx.registration.update({
-        where: { id: registration.id },
-        data: {
-          status,
-          teamId: team.id,
-          decidedAt: new Date(),
-          ...(status === RegistrationStatus.PAID && {
-            paidAt: new Date(),
-            paymentStatus: RegistrationPaymentStatus.PAID,
-            stripePaymentIntentId,
-          }),
-        },
-      });
-      return team.id;
-    });
+    );
     // The club picked on the form brings its crest, as when the organizer
     // adds the team from the club search (best effort, never blocks).
     if (registration.externalClubId) {
@@ -1083,15 +1310,16 @@ export class RegistrationsService {
     tournamentId: string,
     name: string,
     includeRequests = true,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<void> {
-    const existing = await this.prisma.team.findFirst({
+    const existing = await db.team.findFirst({
       where: { tournamentId, name },
     });
     // A request still being processed holds its name too (its team only
     // exists once confirmed).
     const requested =
       includeRequests &&
-      (await this.prisma.registration.findFirst({
+      (await db.registration.findFirst({
         where: {
           tournamentId,
           teamName: name,

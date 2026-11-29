@@ -244,6 +244,31 @@ export class RegistrationListPage {
     this.rejectingId.set(null);
   }
 
+  protected readonly editingContactId = signal<string | null>(null);
+  protected readonly contactEmail = signal('');
+
+  protected editContact(registration: OrganizerRegistration): void {
+    this.contactEmail.set(registration.managerEmail);
+    this.editingContactId.set(registration.id);
+  }
+
+  protected async updateContact(registration: OrganizerRegistration): Promise<void> {
+    const organizationId = this.organization()?.id;
+    if (!organizationId) {
+      return;
+    }
+    await this.run(async () => {
+      const updated = await this.registrationsService.updateGuestContact(
+        organizationId,
+        this.tournamentId,
+        registration.id,
+        this.contactEmail().trim(),
+      );
+      this.registrations.set(updated);
+      this.editingContactId.set(null);
+    });
+  }
+
   protected async setPayment(registration: OrganizerRegistration, event: Event): Promise<void> {
     const paymentStatus = (event.target as HTMLSelectElement).value as RegistrationPaymentStatus;
     await this.decide((org) =>

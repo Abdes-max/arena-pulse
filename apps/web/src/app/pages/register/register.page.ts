@@ -2,11 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -62,6 +64,10 @@ export class RegisterPage {
   private readonly authService = inject(AuthService);
   private readonly assetUrl = inject(AssetUrlService);
 
+  protected readonly guest = computed(() => !this.authService.currentUser());
+  protected readonly loginReturnUrl = computed(() => `/${this.context.slug()}/register`);
+  private readonly receipt = viewChild.required<ElementRef<HTMLDialogElement>>('receipt');
+  protected readonly guestReceipt = signal<'PENDING' | 'WAITLIST' | null>(null);
   protected readonly loading = signal(true);
   protected readonly submitting = signal(false);
   private readonly transloco = inject(TranslocoService);
@@ -226,7 +232,7 @@ export class RegisterPage {
       ]);
       this.categories.set(categories);
       this.info.set(info);
-      const mine = await this.api.listMyRegistrations().catch(() => []);
+      const mine = this.guest() ? [] : await this.api.listMyRegistrations().catch(() => []);
       this.alreadyMine.set(
         mine.filter(
           (r) => r.tournament.slug === slug && r.status !== 'REJECTED' && r.status !== 'CANCELLED',
@@ -257,25 +263,39 @@ export class RegisterPage {
     if (!slug || !categoryId || this.form.invalid || this.submitting()) {
       return;
     }
+    const guest = this.guest();
+    if (guest && this.individual()) {
+      return;
+    }
     this.submitting.set(true);
     this.errorMessage.set(null);
     try {
       const { teamName, playerFirstName, playerLastName, managerEmail, managerPhone } =
         this.form.getRawValue();
-      const result = await this.api.createRegistration(slug, categoryId, {
-        teamName: this.individual() ? undefined : teamName,
-        externalClubId: (!this.individual() && this.externalClubId()) || undefined,
-        teamCount: this.individual() ? undefined : Number(this.teamCount()),
-        managerEmail,
-        managerPhone,
-        players: this.individual()
-          ? [{ firstName: playerFirstName, lastName: playerLastName }]
-          : undefined,
-      });
+      const result = await this.api.createRegistration(
+        slug,
+        categoryId,
+        {
+          teamName: this.individual() ? undefined : teamName,
+          externalClubId: (!this.individual() && this.externalClubId()) || undefined,
+          teamCount: this.individual() ? undefined : Number(this.teamCount()),
+          managerEmail,
+          managerPhone,
+          players: this.individual()
+            ? [{ firstName: playerFirstName, lastName: playerLastName }]
+            : undefined,
+        },
+        guest,
+      );
       // Sent: pre-fill this phone next time (also before a payment redirect).
       rememberManagerPhone(this.selectedCategory()?.name, managerPhone);
       if (result.checkoutUrl) {
         window.location.href = result.checkoutUrl;
+        return;
+      }
+      if (guest) {
+        this.guestReceipt.set(result.status === 'WAITLIST' ? 'WAITLIST' : 'PENDING');
+        this.receipt().nativeElement.showModal();
         return;
       }
       await this.router.navigate(['/', slug, 'register', 'success']);

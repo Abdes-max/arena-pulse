@@ -104,12 +104,56 @@
               />
             </div>
             <p class="registration-list-page__contact">
-              {{ registration.registrant.firstName }} {{ registration.registrant.lastName }} ·
+              @if (registration.registrant.firstName || registration.registrant.lastName) {
+                {{ registration.registrant.firstName }} {{ registration.registrant.lastName }} ·
+              }
               <a [href]="'mailto:' + registration.managerEmail">{{ registration.managerEmail }}</a>
+              @if (registration.managerEmailVerified === false) {
+                · {{ 'registerForm.unverifiedEmail' | transloco }}
+              }
               @if (registration.managerPhone) {
                 · <a [href]="'tel:' + registration.managerPhone">{{ registration.managerPhone }}</a>
               }
             </p>
+            @if (registration.guestContactEditable) {
+              @if (editingContactId() === registration.id) {
+                <p class="registration-list-page__hint">
+                  {{ 'registerForm.verifyContact' | transloco }}
+                </p>
+                <ap-text-field
+                  type="email"
+                  [label]="'registerForm.email' | transloco"
+                  [value]="contactEmail()"
+                  (valueChange)="contactEmail.set($event)"
+                />
+                <ap-button
+                  type="button"
+                  size="sm"
+                  [disabled]="busy() || !contactEmail().trim()"
+                  (click)="updateContact(registration)"
+                >
+                  {{ 'registerForm.sendEmail' | transloco }}
+                </ap-button>
+                <ap-button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  (click)="editingContactId.set(null)"
+                >
+                  {{ 'registerForm.closeReceipt' | transloco }}
+                </ap-button>
+              } @else {
+                <ap-button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  [disabled]="busy()"
+                  (click)="editContact(registration)"
+                >
+                  {{ 'registerForm.updateEmail' | transloco }}
+                </ap-button>
+              }
+            }
             @if (!individual() && registration.players.length > 0) {
               <p class="registration-list-page__players">
                 @for (player of registration.players; track $index) {

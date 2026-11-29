@@ -93,3 +93,18 @@
   font-weight: 700;
   color: var(--ap-color-primary);
 }
+
+.register-page__receipt {
+  width: min(28rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 1rem;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 55%);
+  }
+
+  form {
+    margin-top: 1rem;
+  }
+}

@@ -548,6 +548,7 @@
     },
     "auth": {
       "login": {
+        "passwordHelp": "Activate my account or reset my password",
         "title": "Sign in",
         "emailLabel": "Email",
         "passwordLabel": "Password",
@@ -2062,6 +2063,18 @@
     "failed": "Failed"
   },
   "registerForm": {
+    "guestReceived": "Pre-registration received",
+    "guestAccount": "Check your email to activate your account or link this request to it. You can then find the request in your manager area.",
+    "closeReceipt": "Close",
+    "individualLogin": "Sign in to register a player",
+    "claimTitle": "Link my pre-registration",
+    "claimSuccess": "The request is available in your manager area.",
+    "claimError": "This link has expired, has already been used, or your account still needs activation.",
+    "claimAction": "Link the request",
+    "unverifiedEmail": "Unverified email",
+    "updateEmail": "Correct the email or resend the link",
+    "sendEmail": "Save and send the link",
+    "verifyContact": "Confirm the address with the manager before changing it.",
     "title": "Pre-register a team",
     "titleIndividual": "Pre-registration",
     "closed": "Registrations are not open for this tournament.",

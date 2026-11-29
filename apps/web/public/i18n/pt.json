@@ -446,6 +446,7 @@
     },
     "auth": {
       "login": {
+        "passwordHelp": "Ativar a minha conta ou redefinir a palavra-passe",
         "title": "Inicie sessão",
         "emailLabel": "Email",
         "passwordLabel": "Palavra-passe",
@@ -1960,6 +1961,18 @@
     "failed": "Falhou"
   },
   "registerForm": {
+    "guestReceived": "Pré-inscrição recebida",
+    "guestAccount": "Verifica o teu e-mail para ativar a conta ou associar-lhe o pedido. Depois poderás consultá-lo na tua área de responsável.",
+    "closeReceipt": "Fechar",
+    "individualLogin": "Iniciar sessão para inscrever um jogador",
+    "claimTitle": "Associar a minha pré-inscrição",
+    "claimSuccess": "O pedido está disponível na tua área de responsável.",
+    "claimError": "A ligação expirou, já foi utilizada ou a tua conta ainda precisa de ser ativada.",
+    "claimAction": "Associar o pedido",
+    "unverifiedEmail": "E-mail não verificado",
+    "updateEmail": "Corrigir o e-mail ou reenviar a ligação",
+    "sendEmail": "Guardar e enviar a ligação",
+    "verifyContact": "Confirma o endereço com o responsável antes de o alterar.",
     "title": "Pré-inscrever uma equipe",
     "titleIndividual": "Pré-inscrição",
     "closed": "As inscrições não estão abertas para este torneio.",

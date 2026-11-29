@@ -22,7 +22,15 @@
         }
       }
 
-      @if (info()?.open && remainingAllowed() <= 0) {
+      @if (info()?.open && individual() && guest()) {
+        <a
+          class="register-page__space"
+          routerLink="/login"
+          [queryParams]="{ returnUrl: loginReturnUrl() }"
+        >
+          {{ 'registerForm.individualLogin' | transloco }}
+        </a>
+      } @else if (info()?.open && remainingAllowed() <= 0) {
         <p class="register-page__note">
           {{ 'registerForm.limitReached' | transloco: { count: alreadyMine() } }}
         </p>
@@ -140,3 +148,21 @@
     }
   </section>
 </main>
+
+<dialog #receipt class="register-page__receipt" aria-labelledby="guest-receipt-title">
+  <h2 id="guest-receipt-title">
+    {{
+      (guestReceipt() === 'WAITLIST'
+        ? 'registerSuccess.waitlistTitle'
+        : 'registerForm.guestReceived'
+      ) | transloco
+    }}
+  </h2>
+  <p>{{ 'registerForm.guestAccount' | transloco }}</p>
+  <a class="register-page__space" [routerLink]="['/', context.slug()]">
+    {{ 'registerSuccess.backToTournament' | transloco }}
+  </a>
+  <form method="dialog">
+    <ap-button type="submit">{{ 'registerForm.closeReceipt' | transloco }}</ap-button>
+  </form>
+</dialog>
