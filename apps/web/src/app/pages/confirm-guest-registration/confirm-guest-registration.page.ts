@@ -13,9 +13,11 @@ import { TranslocoPipe } from '@jsverse/transloco';
       } @else if (state() === 'success') {
         <h1>{{ 'registerForm.confirmedTitle' | transloco }}</h1>
         <p>{{ 'registerForm.confirmedBody' | transloco }}</p>
-        <a [routerLink]="['/reset-password', passwordSetupToken()]">{{
-          'registerForm.setPassword' | transloco
-        }}</a>
+        <a
+          [routerLink]="['/reset-password', passwordSetupToken()]"
+          [queryParams]="{ returnUrl: '/' + tournamentSlug() }"
+          >{{ 'registerForm.setPassword' | transloco }}</a
+        >
       } @else {
         <h1>{{ 'registerForm.confirmFailedTitle' | transloco }}</h1>
         <p>{{ 'registerForm.confirmFailedBody' | transloco }}</p>
@@ -38,6 +40,7 @@ export class ConfirmGuestRegistrationPage {
   private readonly api = inject(PublicApiService);
   protected readonly state = signal<'loading' | 'success' | 'error'>('loading');
   protected readonly passwordSetupToken = signal('');
+  protected readonly tournamentSlug = signal('');
 
   constructor() {
     void this.confirm();
@@ -52,6 +55,7 @@ export class ConfirmGuestRegistrationPage {
     try {
       const result = await this.api.confirmGuestRegistration(token);
       this.passwordSetupToken.set(result.passwordSetupToken);
+      this.tournamentSlug.set(result.tournamentSlug);
       this.state.set('success');
     } catch {
       this.state.set('error');

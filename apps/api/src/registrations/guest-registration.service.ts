@@ -154,6 +154,7 @@ export class GuestRegistrationService implements OnModuleInit, OnModuleDestroy {
     registrationId: string;
     email: string;
     passwordSetupToken: string;
+    tournamentSlug: string;
   }> {
     const tokenHash = createHash('sha256').update(token).digest('hex');
     const pending = await this.prisma.pendingGuestRegistration.findUnique({
@@ -205,6 +206,7 @@ export class GuestRegistrationService implements OnModuleInit, OnModuleDestroy {
         registrationId: result.registrationId,
         email: pending.email,
         passwordSetupToken,
+        tournamentSlug: pending.slug,
       };
     } catch (error) {
       await this.prisma.user.delete({ where: { id: user.id } });

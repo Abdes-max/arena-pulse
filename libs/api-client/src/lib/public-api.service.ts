@@ -155,9 +155,19 @@ export class PublicApiService {
 
   confirmGuestRegistration(
     token: string,
-  ): Promise<{ registrationId: string; email: string; passwordSetupToken: string }> {
+  ): Promise<{
+    registrationId: string;
+    email: string;
+    passwordSetupToken: string;
+    tournamentSlug: string;
+  }> {
     return firstValueFrom(
-      this.http.post<{ registrationId: string; email: string; passwordSetupToken: string }>(
+      this.http.post<{
+        registrationId: string;
+        email: string;
+        passwordSetupToken: string;
+        tournamentSlug: string;
+      }>(
         `${this.config.apiUrl}/public/guest-registrations/confirm/${encodeURIComponent(token)}`,
         {},
       ),

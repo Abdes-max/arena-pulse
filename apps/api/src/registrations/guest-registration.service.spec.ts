@@ -66,7 +66,8 @@ describe('GuestRegistrationService', () => {
     });
     expect(prisma.pendingGuestRegistration.create).toHaveBeenCalled();
     expect(registrations.createForPlayer).not.toHaveBeenCalled();
-    await service.confirm('token');
+    const confirmed = await service.confirm('token');
+    expect(confirmed.tournamentSlug).toBe('cup');
     expect(prisma.user.create).toHaveBeenCalledTimes(1);
     expect(registrations.createForPlayer).toHaveBeenCalledWith(
       'cup',
