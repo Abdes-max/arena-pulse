@@ -10,9 +10,14 @@
       <div class="schedule-page__selects-row">
         <ap-select
           class="schedule-page__select"
-          [label]="'admin.schedule.categoryLabel' | transloco"
+          [label]="
+            (divisionsSeparated()
+              ? 'admin.schedule.categoryDivisionLabel'
+              : 'admin.schedule.categoryLabel'
+            ) | transloco
+          "
           [options]="categoryOptions()"
-          [value]="selectedCategoryId()"
+          [value]="selectedCategoryOption()"
           (valueChange)="onCategoryChange($event)"
         />
         @if (phaseTypeOptions().length > 0) {

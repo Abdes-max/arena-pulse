@@ -91,6 +91,10 @@ export class SchedulePage {
   protected readonly tournament = signal<TournamentDetail | null>(null);
   protected readonly categories = signal<Category[]>([]);
   protected readonly selectedCategoryId = signal('');
+  protected readonly selectedDivisionId = signal<string | null>(null);
+  protected readonly divisionsSeparated = computed(
+    () => this.tournament()?.divisionsAsSeparateCompetitions ?? false,
+  );
   protected readonly phases = signal<CompetitionPhase[]>([]);
   // Poules, Élimination directe, or Tous (both together, view-only -- the
   // generation form always targets one specific type, never "Tous"). Never
@@ -153,7 +157,28 @@ export class SchedulePage {
   );
 
   protected readonly categoryOptions = computed<SelectOption[]>(() =>
-    this.categories().map((category) => ({ value: category.id, label: category.name })),
+    this.categories().flatMap((category) => {
+      if (!this.divisionsSeparated()) {
+        return [{ value: `${category.id}|`, label: category.name }];
+      }
+      if (category.divisions.length === 0) {
+        return [{ value: `${category.id}|none`, label: category.name }];
+      }
+      return [
+        ...category.divisions.map((division) => ({
+          value: `${category.id}|${division.id}`,
+          label: `${category.name} – ${division.name}`,
+        })),
+        {
+          value: `${category.id}|none`,
+          label: `${category.name} – ${this.transloco.translate('admin.structure.noDivision')}`,
+        },
+      ];
+    }),
+  );
+  protected readonly selectedCategoryOption = computed(
+    () =>
+      `${this.selectedCategoryId()}|${this.divisionsSeparated() ? (this.selectedDivisionId() ?? 'none') : ''}`,
   );
   protected readonly phaseTypeOptions = computed<SelectOption[]>(() => {
     const lang = this.languageService.language();
@@ -248,7 +273,10 @@ export class SchedulePage {
       }
       await this.loadTimeSlots();
       if (categories.length > 0) {
-        this.selectedCategoryId.set(categories[0].id);
+        const firstOption = this.categoryOptions()[0]?.value;
+        if (firstOption) {
+          this.setCategorySelection(firstOption);
+        }
         await this.loadTeams();
         await this.loadPhases();
       }
@@ -276,10 +304,16 @@ export class SchedulePage {
     this.timeSlotsByField.set(new Map(entries));
   }
 
-  protected async onCategoryChange(categoryId: string): Promise<void> {
-    this.selectedCategoryId.set(categoryId);
+  protected async onCategoryChange(value: string): Promise<void> {
+    this.setCategorySelection(value);
     await this.loadTeams();
     await this.loadPhases();
+  }
+
+  private setCategorySelection(value: string): void {
+    const [categoryId, divisionId] = value.split('|');
+    this.selectedCategoryId.set(categoryId);
+    this.selectedDivisionId.set(divisionId === 'none' ? null : divisionId || null);
   }
 
   private async loadTeams(): Promise<void> {
@@ -290,7 +324,12 @@ export class SchedulePage {
     }
     try {
       this.teams.set(
-        await this.teamsService.listTeams(organizationId, this.tournamentId, categoryId),
+        await this.teamsService.listTeams(
+          organizationId,
+          this.tournamentId,
+          categoryId,
+          this.divisionsSeparated() ? this.selectedDivisionId() : undefined,
+        ),
       );
     } catch {
       this.errorMessage.set('admin.schedule.errors.loadTeams');
@@ -309,6 +348,7 @@ export class SchedulePage {
         organizationId,
         this.tournamentId,
         categoryId,
+        this.divisionsSeparated() ? this.selectedDivisionId() : undefined,
       );
       this.phases.set(phases);
       this.selectedPhaseType.set(this.groupStagePhase() ? 'GROUP_STAGE' : 'KNOCKOUT');
