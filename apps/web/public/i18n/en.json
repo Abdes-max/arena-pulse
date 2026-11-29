@@ -817,6 +817,25 @@
       "format": "Game format"
     },
     "tournamentList": {
+      "hero": {
+        "greeting": "Hello {{name}} 👋",
+        "upcomingTitle": "Your upcoming tournaments",
+        "allTitle": "Your tournaments",
+        "today": "Today",
+        "upcoming": "Upcoming",
+        "date": "Date",
+        "categories": "Categories",
+        "toValidate": "To review",
+        "previous": "Previous tournament",
+        "next": "Next tournament",
+        "quickActions": "Tournament shortcuts",
+        "scores": "Scores",
+        "structure": "Structure",
+        "standings": "Standings",
+        "registrations": "Registrations"
+      },
+      "registeredTeams": "teams registered",
+      "placesRatio": "{{count}} / {{max}} teams",
       "createPlateau": "Create an event (quick)",
       "title": "Tournaments",
       "create": "Create a tournament",
@@ -1937,6 +1956,15 @@
     "browse": "See tournaments open for registration",
     "cancel": "Withdraw my request",
     "reason": "Reason",
+    "filters": {
+      "label": "Filter registrations",
+      "PENDING": "Pending",
+      "CONFIRMED": "Confirmed",
+      "WAITLIST": "Waiting list",
+      "REJECTED": "Refused",
+      "ALL": "All",
+      "empty": "No registrations with this status."
+    },
     "status": {
       "PENDING": "Waiting for approval",
       "CONFIRMED": "Confirmed",

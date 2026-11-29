@@ -817,6 +817,25 @@
       "format": "Format de jeu"
     },
     "tournamentList": {
+      "hero": {
+        "greeting": "Bonjour {{name}} 👋",
+        "upcomingTitle": "Vos tournois à venir",
+        "allTitle": "Vos tournois",
+        "today": "Aujourd’hui",
+        "upcoming": "À venir",
+        "date": "Date",
+        "categories": "Catégories",
+        "toValidate": "À valider",
+        "previous": "Tournoi précédent",
+        "next": "Tournoi suivant",
+        "quickActions": "Raccourcis du tournoi",
+        "scores": "Scores",
+        "structure": "Structure",
+        "standings": "Classement",
+        "registrations": "Inscriptions"
+      },
+      "registeredTeams": "équipes inscrites",
+      "placesRatio": "{{count}} / {{max}} équipes",
       "createPlateau": "Créer un événement (rapide)",
       "title": "Tournois",
       "create": "Créer un tournoi",
@@ -1937,6 +1956,15 @@
     "browse": "Voir les tournois ouverts aux inscriptions",
     "cancel": "Annuler ma demande",
     "reason": "Motif",
+    "filters": {
+      "label": "Filtrer les inscriptions",
+      "PENDING": "En attente",
+      "CONFIRMED": "Confirmées",
+      "WAITLIST": "Liste d'attente",
+      "REJECTED": "Refusées",
+      "ALL": "Toutes",
+      "empty": "Aucune inscription avec ce statut."
+    },
     "status": {
       "PENDING": "En attente de validation",
       "CONFIRMED": "Confirmée",

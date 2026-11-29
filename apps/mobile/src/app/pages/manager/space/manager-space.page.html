@@ -129,8 +129,25 @@
 
       <section class="manager-space__block">
         <h2>{{ 'myRegistrations.registrationsTitle' | transloco }}</h2>
+        <div
+          class="manager-space__filters"
+          role="tablist"
+          [attr.aria-label]="'myRegistrations.filters.label' | transloco"
+        >
+          @for (f of filters; track f) {
+            <button
+              type="button"
+              role="tab"
+              class="manager-space__filter"
+              [attr.aria-selected]="filter() === f"
+              (click)="filter.set(f)"
+            >
+              {{ 'myRegistrations.filters.' + f | transloco }} ({{ counts()[f] }})
+            </button>
+          }
+        </div>
         <ul class="manager-space__list">
-          @for (r of registrations(); track r.id) {
+          @for (r of visibleRegistrations(); track r.id) {
             <li class="manager-space__item">
               <div class="manager-space__head">
                 <a [routerLink]="['/', r.tournament.slug]">
@@ -158,7 +175,12 @@
               }
             </li>
           } @empty {
-            <li class="manager-space__muted">{{ 'myRegistrations.empty' | transloco }}</li>
+            <li class="manager-space__muted">
+              {{
+                (filter() === 'ALL' ? 'myRegistrations.empty' : 'myRegistrations.filters.empty')
+                  | transloco
+              }}
+            </li>
           }
         </ul>
       </section>

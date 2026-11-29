@@ -47,6 +47,7 @@ import { CreateTournamentDto } from './dto/create-tournament.dto';
 import { DuplicateTournamentDto } from './dto/duplicate-tournament.dto';
 import { UpdateTournamentDto } from './dto/update-tournament.dto';
 import { generateSlug } from './slug.util';
+import { placeholderTeamNumber } from './placeholder-team.util';
 
 type TournamentWithSport = Tournament & { sport: Sport };
 type TournamentWithSportAndVenue = TournamentWithSport & {
@@ -158,7 +159,11 @@ export class TournamentsService {
             orderBy: { position: 'asc' },
             take: 1,
           },
-          categories: { select: { name: true }, orderBy: { position: 'asc' } },
+          categories: {
+            select: { name: true, maxTeams: true },
+            orderBy: { position: 'asc' },
+          },
+          teams: { select: { name: true } },
           // Same rule as hasPremiumFeatures, for the whole list in one query.
           // pendingRegistrations: requests waiting for the organizer's
           // decision -- the app's "to validate" badge.
@@ -195,6 +200,17 @@ export class TournamentsService {
         (category) => category.name,
       ),
       pendingRegistrations: tournament._count?.registrations ?? 0,
+      registeredPlaces: (tournament.teams ?? []).filter(
+        (team) => placeholderTeamNumber(team.name) === null,
+      ).length,
+      maxPlaces:
+        (tournament.categories ?? []).length > 0 &&
+        tournament.categories.every((category) => category.maxTeams !== null)
+          ? tournament.categories.reduce(
+              (total, category) => total + (category.maxTeams ?? 0),
+              0,
+            )
+          : null,
       premiumUnlocked:
         hasActiveSubscription ||
         (tournament._count?.teams ?? 0) > this.freeMaxTeams() ||

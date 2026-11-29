@@ -715,6 +715,25 @@
       "format": "Formato di gioco"
     },
     "tournamentList": {
+      "hero": {
+        "greeting": "Ciao {{name}} 👋",
+        "upcomingTitle": "I tuoi prossimi tornei",
+        "allTitle": "I tuoi tornei",
+        "today": "Oggi",
+        "upcoming": "In arrivo",
+        "date": "Data",
+        "categories": "Categorie",
+        "toValidate": "Da approvare",
+        "previous": "Torneo precedente",
+        "next": "Torneo successivo",
+        "quickActions": "Scorciatoie del torneo",
+        "scores": "Punteggi",
+        "structure": "Struttura",
+        "standings": "Classifica",
+        "registrations": "Iscrizioni"
+      },
+      "registeredTeams": "squadre iscritte",
+      "placesRatio": "{{count}} / {{max}} squadre",
       "createPlateau": "Create an event (quick)",
       "title": "Tornei",
       "create": "Crea un torneo",
@@ -1835,6 +1854,15 @@
     "browse": "Vedi i tornei con iscrizioni aperte",
     "cancel": "Annulla la mia richiesta",
     "reason": "Motivo",
+    "filters": {
+      "label": "Filtra le iscrizioni",
+      "PENDING": "In attesa",
+      "CONFIRMED": "Confermate",
+      "WAITLIST": "Lista d'attesa",
+      "REJECTED": "Rifiutate",
+      "ALL": "Tutte",
+      "empty": "Nessuna iscrizione con questo stato."
+    },
     "status": {
       "PENDING": "In attesa di convalida",
       "CONFIRMED": "Confermata",

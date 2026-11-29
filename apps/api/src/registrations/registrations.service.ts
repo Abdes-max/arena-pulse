@@ -12,7 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   PLACEHOLDER_TEAM_NAME_PREFIX,
   placeholderTeamNumber,
-} from '../tournaments/quick-plateau.service';
+} from '../tournaments/placeholder-team.util';
 import { CategoriesService } from '../tournaments/categories.service';
 import { TournamentsService } from '../tournaments/tournaments.service';
 import { StripeService } from '../payments/stripe.service';

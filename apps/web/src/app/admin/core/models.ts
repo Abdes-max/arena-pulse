@@ -156,6 +156,11 @@ export interface Tournament {
   venueName?: string | null;
   // List endpoint only: shown on the cards ("U11", "8 vs 8").
   categoryNames?: string[];
+  // List endpoint only: pre-registrations waiting for an organizer decision.
+  pendingRegistrations?: number;
+  // List endpoint only: teams occupying places and the summed category capacity.
+  registeredPlaces?: number;
+  maxPlaces?: number | null;
   format?: string | null;
   level?: string | null;
   // List endpoint only: QR code / export PDF unlocked for this tournament.

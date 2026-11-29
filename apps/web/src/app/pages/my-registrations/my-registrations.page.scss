@@ -235,6 +235,33 @@
   gap: var(--ap-space-3);
 }
 
+.my-registrations-page__filters {
+  display: flex;
+  gap: var(--ap-space-2);
+  overflow-x: auto;
+  padding-bottom: var(--ap-space-1);
+  scrollbar-width: thin;
+}
+
+.my-registrations-page__filter {
+  flex: 0 0 auto;
+  padding: var(--ap-space-2) var(--ap-space-3);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ap-color-fg);
+  background: transparent;
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: 999px;
+  cursor: pointer;
+
+  &[aria-selected='true'] {
+    color: var(--ap-color-on-signal);
+    background: var(--ap-color-signal);
+    border-color: var(--ap-color-signal);
+  }
+}
+
 .my-registrations-page__item {
   display: flex;
   flex-direction: column;
