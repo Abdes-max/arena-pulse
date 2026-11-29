@@ -25,6 +25,18 @@
   gap: var(--ap-space-4);
 }
 
+.register-page__login-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ap-space-3);
+  padding: var(--ap-space-3) var(--ap-space-4);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: var(--ap-radius-md);
+  background: var(--ap-color-surface);
+}
+
 .register-page__confirmation {
   position: fixed;
   inset: 0;

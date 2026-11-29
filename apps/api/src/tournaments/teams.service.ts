@@ -145,14 +145,14 @@ export class TeamsService {
           dto.divisionId,
         )
       : null;
-    await this.assertNameAvailable(tournamentId, dto.name);
+    const name = await this.nextAvailableName(tournamentId, dto.name);
 
     const team = await this.prisma.team.create({
       data: {
         tournamentId,
         categoryId: category.id,
         divisionId: division?.id,
-        name: dto.name,
+        name,
         managerName: dto.managerName,
         managerEmail: dto.managerEmail,
         managerPhone: dto.managerPhone,
@@ -808,6 +808,26 @@ export class TeamsService {
         'Une équipe porte déjà ce nom pour ce tournoi.',
       );
     }
+  }
+
+  private async nextAvailableName(
+    tournamentId: string,
+    requestedName: string,
+  ): Promise<string> {
+    const base = requestedName.trim();
+    if (!(await this.nameExists(tournamentId, base))) return base;
+    let suffix = 2;
+    while (await this.nameExists(tournamentId, `${base} ${suffix}`)) suffix++;
+    return `${base} ${suffix}`;
+  }
+
+  private async nameExists(
+    tournamentId: string,
+    name: string,
+  ): Promise<boolean> {
+    return !!(await this.prisma.team.findFirst({
+      where: { tournamentId, name },
+    }));
   }
 
   private toSummary(team: TeamWithRelations) {

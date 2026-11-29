@@ -176,12 +176,21 @@ export class RegistrationsService {
           : `Ce tournoi limite à ${max} équipe(s) par responsable : vous pouvez encore en inscrire ${max - alreadyRegistered}.`,
       );
     }
-    const names =
+    const requestedNames =
       teamCount === 1
         ? [teamName]
         : Array.from({ length: teamCount }, (_, i) => `${teamName} ${i + 1}`);
-    for (const name of names) {
-      await this.assertTeamNameAvailable(tournament.id, name);
+    const names: string[] = [];
+    for (const requestedName of requestedNames) {
+      let name = requestedName;
+      let suffix = 2;
+      while (
+        names.includes(name) ||
+        (await this.teamNameExists(tournament.id, name))
+      ) {
+        name = `${requestedName} ${suffix++}`;
+      }
+      names.push(name);
     }
 
     let taken = (await this.placesTaken(tournament.id)).get(category.id) ?? 0;
@@ -1080,11 +1089,11 @@ export class RegistrationsService {
     );
   }
 
-  private async assertTeamNameAvailable(
+  private async teamNameExists(
     tournamentId: string,
     name: string,
     includeRequests = true,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const existing = await this.prisma.team.findFirst({
       where: { tournamentId, name },
     });
@@ -1105,7 +1114,15 @@ export class RegistrationsService {
           },
         },
       }));
-    if (existing || requested) {
+    return !!(existing || requested);
+  }
+
+  private async assertTeamNameAvailable(
+    tournamentId: string,
+    name: string,
+    includeRequests = true,
+  ): Promise<void> {
+    if (await this.teamNameExists(tournamentId, name, includeRequests)) {
       throw new ConflictException(
         'Une équipe porte déjà ce nom pour ce tournoi.',
       );
