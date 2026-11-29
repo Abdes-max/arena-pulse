@@ -804,11 +804,11 @@ describe('Registrations & payments (e2e)', () => {
     const email = 'existing-coach@example.com';
     const { accessToken } = await registerPlayer(app, email);
     const guestUrl = `/api/v1/public/tournaments/${slug}/categories/${categoryId}/guest-registrations`;
-    const { body } = await request(app.getHttpServer())
+    const response = await request(app.getHttpServer())
       .post(guestUrl)
       .send({ ...roster, managerEmail: email })
       .expect(201);
-    const { registrationId } = body as RegistrationResponseBody;
+    const { registrationId } = response.body as RegistrationResponseBody;
     const mine = () =>
       request(app.getHttpServer())
         .get('/api/v1/public/registrations/me')
@@ -847,11 +847,11 @@ describe('Registrations & payments (e2e)', () => {
     const { slug, categoryId, auth, base, tournamentId } =
       await setupPublishedTournament(app);
     const guestUrl = `/api/v1/public/tournaments/${slug}/categories/${categoryId}/guest-registrations`;
-    const { body } = await request(app.getHttpServer())
+    const response = await request(app.getHttpServer())
       .post(guestUrl)
       .send(roster)
       .expect(201);
-    const { registrationId } = body as RegistrationResponseBody;
+    const { registrationId } = response.body as RegistrationResponseBody;
     await auth(
       request(app.getHttpServer()).post(
         `${base}/${tournamentId}/registrations/${registrationId}/confirm`,
