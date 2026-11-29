@@ -304,4 +304,11 @@ export class RegisterPage {
       this.submitting.set(false);
     }
   }
+
+  protected async acknowledgeEmailNotice(): Promise<void> {
+    const slug = this.context.slug();
+    if (slug && (await this.router.navigate(['/', slug]))) {
+      this.awaitingEmail.set(false);
+    }
+  }
 }
