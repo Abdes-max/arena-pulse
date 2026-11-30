@@ -61,9 +61,7 @@ export class TournamentCreationService {
       this.http.get<OrganizerPhase[]>(
         `${this.tournamentBase(organizationId, tournamentId)}/categories/${categoryId}/phases`,
         {
-          ...(divisionId !== undefined
-            ? { params: { divisionId: divisionId ?? 'none' } }
-            : {}),
+          ...(divisionId !== undefined ? { params: { divisionId: divisionId ?? 'none' } } : {}),
         },
       ),
     );

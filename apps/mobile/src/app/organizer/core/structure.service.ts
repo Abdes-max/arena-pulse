@@ -65,9 +65,7 @@ export class OrganizerStructureService {
       this.http.get<CompetitionPhase[]>(
         `${this.base(organizationId, tournamentId)}/categories/${categoryId}/phases`,
         {
-          ...(divisionId !== undefined
-            ? { params: { divisionId: divisionId ?? 'none' } }
-            : {}),
+          ...(divisionId !== undefined ? { params: { divisionId: divisionId ?? 'none' } } : {}),
         },
       ),
     );
@@ -77,7 +75,12 @@ export class OrganizerStructureService {
     organizationId: string,
     tournamentId: string,
     categoryId: string,
-    payload: { name: string; type: 'GROUP_STAGE' | 'KNOCKOUT'; position: number; divisionId?: string | null },
+    payload: {
+      name: string;
+      type: 'GROUP_STAGE' | 'KNOCKOUT';
+      position: number;
+      divisionId?: string | null;
+    },
   ) {
     return firstValueFrom(
       this.http.post<CompetitionPhase>(

@@ -121,7 +121,7 @@ export class OrganizerStructurePage {
           ? `${category?.name ?? ''} · ${division.name}`
           : this.divisionsAsSeparateCompetitions() && (category?.divisions.length ?? 0) > 0
             ? `${category?.name ?? ''} · ${this.t('noDivision')}`
-            : category?.name ?? '',
+            : (category?.name ?? ''),
       };
     }),
   );
