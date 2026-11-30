@@ -104,7 +104,10 @@ interface WizardTeam {
   divisionId?: string | null;
 }
 
-interface WizardDivisionDraft extends Partial<OrganizerDivision> { localKey: string; name: string; }
+interface WizardDivisionDraft extends Partial<OrganizerDivision> {
+  localKey: string;
+  name: string;
+}
 interface WizardCategoryDraft extends Partial<OrganizerCategory> {
   localKey: string;
   name: string;
@@ -233,11 +236,19 @@ export class OrganizerTournamentWizardPage {
   // summary instead of re-offering the format picker.
   protected readonly structureSummary = signal<string | null>(null);
   private readonly structureSummariesByScope = new Map<string, string | null>();
-  private readonly structureDraftsByScope = new Map<string, {
-    format: WizardStructureFormat; poolCount: string; qualifiersPerPool: string;
-    multiTier: boolean; tiers: PresetTierDraft[]; bestOfPositionEnabled: boolean;
-    bestPosition: string; bestCount: string;
-  }>();
+  private readonly structureDraftsByScope = new Map<
+    string,
+    {
+      format: WizardStructureFormat;
+      poolCount: string;
+      qualifiersPerPool: string;
+      multiTier: boolean;
+      tiers: PresetTierDraft[];
+      bestOfPositionEnabled: boolean;
+      bestPosition: string;
+      bestCount: string;
+    }
+  >();
   private readonly groupPhaseIdsByScope = new Map<string, string | null>();
 
   protected readonly step = signal<WizardStep>(1);
@@ -270,8 +281,14 @@ export class OrganizerTournamentWizardPage {
     const options: SelectOption[] = [];
     for (const category of this.categoryDrafts()) {
       if (this.divisionsAsSeparateCompetitions() && category.divisions.length) {
-        if (category.id) options.push({ value: `${category.id}|none`, label: `${category.name} · —` });
-        for (const division of category.divisions) if (category.id && division.id) options.push({ value: `${category.id}|${division.id}`, label: `${category.name} · ${division.name}` });
+        if (category.id)
+          options.push({ value: `${category.id}|none`, label: `${category.name} · —` });
+        for (const division of category.divisions)
+          if (category.id && division.id)
+            options.push({
+              value: `${category.id}|${division.id}`,
+              label: `${category.name} · ${division.name}`,
+            });
       } else if (category.id) options.push({ value: `${category.id}|none`, label: category.name });
     }
     return options;
@@ -284,7 +301,13 @@ export class OrganizerTournamentWizardPage {
   });
   protected readonly teamDivisionOptions = computed<SelectOption[]>(() => [
     { value: '', label: '—' },
-    ...(this.categoryDrafts().find((category) => category.id === this.selectedCompetition()?.categoryId)?.divisions ?? []).filter((division) => division.id).map((division) => ({ value: division.id!, label: division.name })),
+    ...(
+      this.categoryDrafts().find(
+        (category) => category.id === this.selectedCompetition()?.categoryId,
+      )?.divisions ?? []
+    )
+      .filter((division) => division.id)
+      .map((division) => ({ value: division.id!, label: division.name })),
   ]);
   protected readonly newTeamDivisionId = signal('');
   protected readonly venueName = signal('');
@@ -605,9 +628,11 @@ export class OrganizerTournamentWizardPage {
           .map((field) => ({ id: field.id, name: field.name })),
       );
       const selectedDivisionId = this.selectedCompetition()?.divisionId ?? null;
-      const realPhases = phases.filter((phase) =>
-        !phase.isSeedPhase && phase.type === 'GROUP_STAGE' &&
-        (!this.divisionsAsSeparateCompetitions() || phase.divisionId === selectedDivisionId),
+      const realPhases = phases.filter(
+        (phase) =>
+          !phase.isSeedPhase &&
+          phase.type === 'GROUP_STAGE' &&
+          (!this.divisionsAsSeparateCompetitions() || phase.divisionId === selectedDivisionId),
       );
       const [slotLists, matchLists] = await Promise.all([
         Promise.all(
@@ -946,7 +971,12 @@ export class OrganizerTournamentWizardPage {
     this.organizationId = organizationId ?? null;
     void this.publicApi.listSports().then((sports) => {
       this.sports.set(sports);
-      if (this.categoryDrafts().length === 0) this.categoryDrafts.set([this.newCategory(sports.find((s) => s.id === this.sportId())?.name ?? sports[0]?.name ?? '')]);
+      if (this.categoryDrafts().length === 0)
+        this.categoryDrafts.set([
+          this.newCategory(
+            sports.find((s) => s.id === this.sportId())?.name ?? sports[0]?.name ?? '',
+          ),
+        ]);
     });
     if (organizationId) {
       void this.organizationsApi
@@ -1006,29 +1036,58 @@ export class OrganizerTournamentWizardPage {
         // the normal create flow from here.
         return;
       }
-      this.categoryDrafts.set(categories.map((category) => ({
-        ...category, localKey: `saved-${category.id}`,
-        divisions: (category.divisions ?? []).map((division) => ({ ...division, localKey: `saved-${division.id}` })),
-      })));
-      this.selectedCompetitionKey.set(this.divisionsAsSeparateCompetitions() && categories[0].divisions[0]?.id
-        ? `${categories[0].id}|${categories[0].divisions[0].id}`
-        : `${categories[0].id}|none`);
+      this.categoryDrafts.set(
+        categories.map((category) => ({
+          ...category,
+          localKey: `saved-${category.id}`,
+          divisions: (category.divisions ?? []).map((division) => ({
+            ...division,
+            localKey: `saved-${division.id}`,
+          })),
+        })),
+      );
+      this.selectedCompetitionKey.set(
+        this.divisionsAsSeparateCompetitions() && categories[0].divisions[0]?.id
+          ? `${categories[0].id}|${categories[0].divisions[0].id}`
+          : `${categories[0].id}|none`,
+      );
       const category = categories[0];
       this.categoryId = category.id;
 
       const [teams] = await Promise.all([
-        this.teamsApi.listTeams(organizationId, tournamentId, category.id, this.divisionsAsSeparateCompetitions() ? (category.divisions[0]?.id ?? 'none') : undefined),
+        this.teamsApi.listTeams(
+          organizationId,
+          tournamentId,
+          category.id,
+          this.divisionsAsSeparateCompetitions()
+            ? (category.divisions[0]?.id ?? 'none')
+            : undefined,
+        ),
       ]);
       this.teams.set(
-        teams.map((team) => ({ id: team.id, name: team.name, logoUrl: team.logoUrl, categoryId: team.categoryId, divisionId: team.divisionId })),
+        teams.map((team) => ({
+          id: team.id,
+          name: team.name,
+          logoUrl: team.logoUrl,
+          categoryId: team.categoryId,
+          divisionId: team.divisionId,
+        })),
       );
 
       for (const option of this.competitionOptions()) {
         const [scopeCategoryId, scopeDivisionId] = option.value.split('|');
-        await this.loadStructureForScope(scopeCategoryId, scopeDivisionId === 'none' ? null : scopeDivisionId, option.value);
+        await this.loadStructureForScope(
+          scopeCategoryId,
+          scopeDivisionId === 'none' ? null : scopeDivisionId,
+          option.value,
+        );
       }
-      this.structureSummary.set(this.structureSummariesByScope.get(this.selectedCompetitionKey()) ?? null);
-      this.structureSummary.set(this.structureSummariesByScope.get(this.selectedCompetitionKey()) ?? null);
+      this.structureSummary.set(
+        this.structureSummariesByScope.get(this.selectedCompetitionKey()) ?? null,
+      );
+      this.structureSummary.set(
+        this.structureSummariesByScope.get(this.selectedCompetitionKey()) ?? null,
+      );
       await this.loadCalendarForScope(this.selectedCompetitionKey());
     } catch {
       this.errorMessage.set('organizer.wizard.errorGeneric');
@@ -1044,33 +1103,88 @@ export class OrganizerTournamentWizardPage {
   }
 
   private newCategory(name = ''): WizardCategoryDraft {
-    return { localKey: `draft-${++this.localDraftKey}`, name, divisions: [], registrationFeeCents: null, registrationFeeCurrency: null, maxTeams: null };
+    return {
+      localKey: `draft-${++this.localDraftKey}`,
+      name,
+      divisions: [],
+      registrationFeeCents: null,
+      registrationFeeCurrency: null,
+      maxTeams: null,
+    };
   }
-  protected addCategory(): void { this.categoryDrafts.update((items) => [...items, this.newCategory()]); }
-  protected readonly categoryDraftsValid = computed(() =>
-    this.categoryDrafts().length > 0 && this.categoryDrafts().every((category) =>
-      category.name.trim().length > 0 && category.divisions.every((division) => division.name.trim().length > 0),
-    ),
+  protected addCategory(): void {
+    this.categoryDrafts.update((items) => [...items, this.newCategory()]);
+  }
+  protected readonly categoryDraftsValid = computed(
+    () =>
+      this.categoryDrafts().length > 0 &&
+      this.categoryDrafts().every(
+        (category) =>
+          category.name.trim().length > 0 &&
+          category.divisions.every((division) => division.name.trim().length > 0),
+      ),
   );
   protected async removeCategory(index: number): Promise<void> {
     const item = this.categoryDrafts()[index];
     if (!item) return;
     try {
-      if (item.id && this.organizationId && this.tournamentId) await this.creationApi.removeCategory(this.organizationId, this.tournamentId, item.id);
+      if (item.id && this.organizationId && this.tournamentId)
+        await this.creationApi.removeCategory(this.organizationId, this.tournamentId, item.id);
       this.categoryDrafts.update((items) => items.filter((_, i) => i !== index));
-    } catch (error) { this.errorMessage.set(this.boardApiMessage(error) ?? 'organizer.wizard.errorGeneric'); }
+    } catch (error) {
+      this.errorMessage.set(this.boardApiMessage(error) ?? 'organizer.wizard.errorGeneric');
+    }
   }
-  protected updateCategoryDraft(index: number, name: string): void { this.categoryDrafts.update((items) => items.map((item, i) => i === index ? { ...item, name } : item)); }
-  protected addDivision(index: number): void { this.categoryDrafts.update((items) => items.map((item, i) => i === index ? { ...item, divisions: [...item.divisions, { localKey: `draft-${++this.localDraftKey}`, name: '' }] } : item)); }
+  protected updateCategoryDraft(index: number, name: string): void {
+    this.categoryDrafts.update((items) =>
+      items.map((item, i) => (i === index ? { ...item, name } : item)),
+    );
+  }
+  protected addDivision(index: number): void {
+    this.categoryDrafts.update((items) =>
+      items.map((item, i) =>
+        i === index
+          ? {
+              ...item,
+              divisions: [
+                ...item.divisions,
+                { localKey: `draft-${++this.localDraftKey}`, name: '' },
+              ],
+            }
+          : item,
+      ),
+    );
+  }
   protected async removeDivision(categoryIndex: number, divisionIndex: number): Promise<void> {
-    const item = this.categoryDrafts()[categoryIndex]; const division = item?.divisions[divisionIndex];
+    const item = this.categoryDrafts()[categoryIndex];
+    const division = item?.divisions[divisionIndex];
     if (!item || !division) return;
     try {
-      if (division.id && this.organizationId && this.tournamentId) await this.creationApi.removeDivision(this.organizationId, this.tournamentId, division.id);
-      this.categoryDrafts.update((items) => items.map((row, i) => i === categoryIndex ? { ...row, divisions: row.divisions.filter((_, j) => j !== divisionIndex) } : row));
-    } catch (error) { this.errorMessage.set(this.boardApiMessage(error) ?? 'organizer.wizard.errorGeneric'); }
+      if (division.id && this.organizationId && this.tournamentId)
+        await this.creationApi.removeDivision(this.organizationId, this.tournamentId, division.id);
+      this.categoryDrafts.update((items) =>
+        items.map((row, i) =>
+          i === categoryIndex
+            ? { ...row, divisions: row.divisions.filter((_, j) => j !== divisionIndex) }
+            : row,
+        ),
+      );
+    } catch (error) {
+      this.errorMessage.set(this.boardApiMessage(error) ?? 'organizer.wizard.errorGeneric');
+    }
   }
-  protected updateDivisionDraft(categoryIndex: number, divisionIndex: number, name: string): void { this.categoryDrafts.update((items) => items.map((item, i) => i === categoryIndex ? { ...item, divisions: item.divisions.map((d, j) => j === divisionIndex ? { ...d, name } : d) } : item)); }
+  protected updateDivisionDraft(categoryIndex: number, divisionIndex: number, name: string): void {
+    this.categoryDrafts.update((items) =>
+      items.map((item, i) =>
+        i === categoryIndex
+          ? {
+              ...item,
+              divisions: item.divisions.map((d, j) => (j === divisionIndex ? { ...d, name } : d)),
+            }
+          : item,
+      ),
+    );
+  }
 
   /** One-line, best-effort description of an already-generated structure for the read-only Structure step -- not trying to reproduce the full admin-web Structure page, just enough context that "you already have one" reads as more than a bare fact. */
   private summarizeStructure(realPhases: OrganizerPhase[]): string {
@@ -1098,30 +1212,56 @@ export class OrganizerTournamentWizardPage {
   private saveStructureDraft(key: string): void {
     if (!key) return;
     this.structureDraftsByScope.set(key, {
-      format: this.format(), poolCount: this.poolCount(), qualifiersPerPool: this.qualifiersPerPool(),
-      multiTier: this.multiTier(), tiers: this.tiers().map((tier) => ({ ...tier })),
-      bestOfPositionEnabled: this.bestOfPositionEnabled(), bestPosition: this.bestPosition(), bestCount: this.bestCount(),
+      format: this.format(),
+      poolCount: this.poolCount(),
+      qualifiersPerPool: this.qualifiersPerPool(),
+      multiTier: this.multiTier(),
+      tiers: this.tiers().map((tier) => ({ ...tier })),
+      bestOfPositionEnabled: this.bestOfPositionEnabled(),
+      bestPosition: this.bestPosition(),
+      bestCount: this.bestCount(),
     });
   }
 
   private restoreStructureDraft(key: string): void {
     const draft = this.structureDraftsByScope.get(key);
     if (!draft) {
-      this.format.set('pools-knockout'); this.poolCount.set('4'); this.qualifiersPerPool.set('2');
-      this.multiTier.set(false); this.tiers.set([]); this.bestOfPositionEnabled.set(false);
-      this.bestPosition.set(''); this.bestCount.set('');
+      this.format.set('pools-knockout');
+      this.poolCount.set('4');
+      this.qualifiersPerPool.set('2');
+      this.multiTier.set(false);
+      this.tiers.set([]);
+      this.bestOfPositionEnabled.set(false);
+      this.bestPosition.set('');
+      this.bestCount.set('');
       return;
     }
-    this.format.set(draft.format); this.poolCount.set(draft.poolCount); this.qualifiersPerPool.set(draft.qualifiersPerPool);
-    this.multiTier.set(draft.multiTier); this.tiers.set(draft.tiers.map((tier) => ({ ...tier })));
-    this.bestOfPositionEnabled.set(draft.bestOfPositionEnabled); this.bestPosition.set(draft.bestPosition); this.bestCount.set(draft.bestCount);
+    this.format.set(draft.format);
+    this.poolCount.set(draft.poolCount);
+    this.qualifiersPerPool.set(draft.qualifiersPerPool);
+    this.multiTier.set(draft.multiTier);
+    this.tiers.set(draft.tiers.map((tier) => ({ ...tier })));
+    this.bestOfPositionEnabled.set(draft.bestOfPositionEnabled);
+    this.bestPosition.set(draft.bestPosition);
+    this.bestCount.set(draft.bestCount);
   }
 
-  private async loadStructureForScope(categoryId: string, divisionId: string | null, key: string): Promise<void> {
+  private async loadStructureForScope(
+    categoryId: string,
+    divisionId: string | null,
+    key: string,
+  ): Promise<void> {
     if (!this.organizationId || !this.tournamentId) return;
-    const phases = await this.creationApi.listPhases(this.organizationId, this.tournamentId, categoryId);
-    const realPhases = phases.filter((phase) => !phase.isSeedPhase &&
-      (!this.divisionsAsSeparateCompetitions() || phase.divisionId === divisionId));
+    const phases = await this.creationApi.listPhases(
+      this.organizationId,
+      this.tournamentId,
+      categoryId,
+    );
+    const realPhases = phases.filter(
+      (phase) =>
+        !phase.isSeedPhase &&
+        (!this.divisionsAsSeparateCompetitions() || phase.divisionId === divisionId),
+    );
     const summary = realPhases.length ? this.summarizeStructure(realPhases) : null;
     const groupPhaseId = realPhases.find((phase) => phase.type === 'GROUP_STAGE')?.id ?? null;
     this.structureSummariesByScope.set(key, summary);
@@ -1148,20 +1288,33 @@ export class OrganizerTournamentWizardPage {
     const [categoryId, divisionKey] = key.split('|');
     if (!categoryId || !this.organizationId || !this.tournamentId) return;
     if (!this.groupPhaseIdsByScope.has(key)) {
-      await this.loadStructureForScope(categoryId, divisionKey === 'none' ? null : divisionKey, key);
+      await this.loadStructureForScope(
+        categoryId,
+        divisionKey === 'none' ? null : divisionKey,
+        key,
+      );
     }
     if (key !== this.selectedCompetitionKey()) return;
     this.groupPhaseId = this.groupPhaseIdsByScope.get(key) ?? null;
     if (!this.groupPhaseId) return;
-    const matches = await this.creationApi.listMatches(this.organizationId, this.tournamentId, this.groupPhaseId);
+    const matches = await this.creationApi.listMatches(
+      this.organizationId,
+      this.tournamentId,
+      this.groupPhaseId,
+    );
     if (key !== this.selectedCompetitionKey()) return;
     if (matches.length === 0) return;
     this.matches.set(matches);
-    const starts = matches.map((match) => match.timeSlot?.startTime).filter((start): start is string => !!start).sort();
+    const starts = matches
+      .map((match) => match.timeSlot?.startTime)
+      .filter((start): start is string => !!start)
+      .sort();
     if (starts[0]) {
       const first = new Date(starts[0]);
       this.scheduleDate.set(toIsoDate(first));
-      this.scheduleTime.set(`${String(first.getHours()).padStart(2, '0')}:${String(first.getMinutes()).padStart(2, '0')}`);
+      this.scheduleTime.set(
+        `${String(first.getHours()).padStart(2, '0')}:${String(first.getMinutes()).padStart(2, '0')}`,
+      );
     }
     const fieldNames = new Set(matches.map((match) => match.timeSlot?.field.name));
     fieldNames.delete(undefined);
@@ -1324,7 +1477,13 @@ export class OrganizerTournamentWizardPage {
           this.divisionsAsSeparateCompetitions() ? (scope?.divisionId ?? 'none') : undefined,
         );
         this.teams.set(
-          teams.map((team) => ({ id: team.id, name: team.name, logoUrl: team.logoUrl, categoryId: team.categoryId, divisionId: team.divisionId })),
+          teams.map((team) => ({
+            id: team.id,
+            name: team.name,
+            logoUrl: team.logoUrl,
+            categoryId: team.categoryId,
+            divisionId: team.divisionId,
+          })),
         );
       }
     } catch {
@@ -1437,7 +1596,19 @@ export class OrganizerTournamentWizardPage {
     if (this.mode() === 'create') {
       const logoUrl = this.teamClubLogo();
       const scope = this.selectedCompetition();
-      this.teams.update((teams) => [...teams, { id: null, name, externalClubId, logoUrl, categoryId: scope?.categoryId, divisionId: this.divisionsAsSeparateCompetitions() ? scope?.divisionId : (this.newTeamDivisionId() || null) }]);
+      this.teams.update((teams) => [
+        ...teams,
+        {
+          id: null,
+          name,
+          externalClubId,
+          logoUrl,
+          categoryId: scope?.categoryId,
+          divisionId: this.divisionsAsSeparateCompetitions()
+            ? scope?.divisionId
+            : this.newTeamDivisionId() || null,
+        },
+      ]);
       this.resetTeamInput();
       return;
     }
@@ -1453,12 +1624,21 @@ export class OrganizerTournamentWizardPage {
       const team = await this.teamsApi.createTeam(organizationId, tournamentId, {
         name,
         categoryId,
-        divisionId: this.divisionsAsSeparateCompetitions() ? (this.selectedCompetition()?.divisionId ?? undefined) : (this.newTeamDivisionId() || undefined),
+        divisionId: this.divisionsAsSeparateCompetitions()
+          ? (this.selectedCompetition()?.divisionId ?? undefined)
+          : this.newTeamDivisionId() || undefined,
         externalClubId: externalClubId ?? undefined,
       });
       this.teams.update((teams) => [
         ...teams,
-        { id: team.id, name: team.name, externalClubId, logoUrl: team.logoUrl, categoryId: team.categoryId, divisionId: team.divisionId },
+        {
+          id: team.id,
+          name: team.name,
+          externalClubId,
+          logoUrl: team.logoUrl,
+          categoryId: team.categoryId,
+          divisionId: team.divisionId,
+        },
       ]);
       this.resetTeamInput();
     } catch {
@@ -1472,16 +1652,24 @@ export class OrganizerTournamentWizardPage {
     if (!key || key === this.selectedCompetitionKey()) return;
     const requestGeneration = ++this.teamScopeRequestGeneration;
     const isCurrentTeamScopeRequest = () =>
-      requestGeneration === this.teamScopeRequestGeneration && key === this.selectedCompetitionKey();
+      requestGeneration === this.teamScopeRequestGeneration &&
+      key === this.selectedCompetitionKey();
     const previousKey = this.selectedCompetitionKey();
     if (this.step() === 3) this.saveStructureDraft(previousKey);
-    if (this.mode() === 'create' && previousKey) this.queuedTeamsByScope.set(previousKey, this.teams());
+    if (this.mode() === 'create' && previousKey)
+      this.queuedTeamsByScope.set(previousKey, this.teams());
     this.selectedCompetitionKey.set(key);
     if (this.step() === 3) {
       this.restoreStructureDraft(key);
       this.structureSummary.set(this.structureSummariesByScope.get(key) ?? null);
       const scope = this.selectedCompetition();
-      if (this.mode() === 'edit' && scope && !this.structureSummariesByScope.has(key) && this.organizationId && this.tournamentId) {
+      if (
+        this.mode() === 'edit' &&
+        scope &&
+        !this.structureSummariesByScope.has(key) &&
+        this.organizationId &&
+        this.tournamentId
+      ) {
         await this.loadStructureForScope(scope.categoryId, scope.divisionId, key);
         this.structureSummary.set(this.structureSummariesByScope.get(key) ?? null);
       }
@@ -1507,9 +1695,22 @@ export class OrganizerTournamentWizardPage {
     if (!this.organizationId || !this.tournamentId) return;
     if (!isCurrentTeamScopeRequest()) return;
     try {
-      const loaded = await this.teamsApi.listTeams(this.organizationId, this.tournamentId, scope.categoryId, this.divisionsAsSeparateCompetitions() ? (scope.divisionId ?? 'none') : undefined);
+      const loaded = await this.teamsApi.listTeams(
+        this.organizationId,
+        this.tournamentId,
+        scope.categoryId,
+        this.divisionsAsSeparateCompetitions() ? (scope.divisionId ?? 'none') : undefined,
+      );
       if (!isCurrentTeamScopeRequest()) return;
-      this.teams.set(loaded.map((team) => ({ id: team.id, name: team.name, logoUrl: team.logoUrl, divisionId: team.divisionId, categoryId: team.categoryId })));
+      this.teams.set(
+        loaded.map((team) => ({
+          id: team.id,
+          name: team.name,
+          logoUrl: team.logoUrl,
+          divisionId: team.divisionId,
+          categoryId: team.categoryId,
+        })),
+      );
     } catch {
       if (!isCurrentTeamScopeRequest()) return;
       this.teams.set([]);
@@ -1524,13 +1725,20 @@ export class OrganizerTournamentWizardPage {
     const nextDivisionId = divisionId || null;
     if (this.mode() === 'edit' && team.id && this.organizationId && this.tournamentId) {
       try {
-        await this.teamsApi.updateTeamDivision(this.organizationId, this.tournamentId, team.id, nextDivisionId);
+        await this.teamsApi.updateTeamDivision(
+          this.organizationId,
+          this.tournamentId,
+          team.id,
+          nextDivisionId,
+        );
       } catch {
         this.errorMessage.set('organizer.wizard.teams.errorRename');
         return;
       }
     }
-    this.teams.update((rows) => rows.map((row, i) => i === index ? { ...row, divisionId: nextDivisionId } : row));
+    this.teams.update((rows) =>
+      rows.map((row, i) => (i === index ? { ...row, divisionId: nextDivisionId } : row)),
+    );
     if (this.mode() === 'create') this.newTeamDivisionId.set(nextDivisionId ?? '');
   }
 
@@ -1555,7 +1763,17 @@ export class OrganizerTournamentWizardPage {
     }
     if (this.mode() === 'create') {
       const scope = this.selectedCompetition();
-      this.teams.update((teams) => [...teams, ...names.map((name) => ({ id: null, name, categoryId: scope?.categoryId, divisionId: this.divisionsAsSeparateCompetitions() ? scope?.divisionId : (this.newTeamDivisionId() || null) }))]);
+      this.teams.update((teams) => [
+        ...teams,
+        ...names.map((name) => ({
+          id: null,
+          name,
+          categoryId: scope?.categoryId,
+          divisionId: this.divisionsAsSeparateCompetitions()
+            ? scope?.divisionId
+            : this.newTeamDivisionId() || null,
+        })),
+      ]);
       this.pastedNames.set('');
       return;
     }
@@ -1597,11 +1815,19 @@ export class OrganizerTournamentWizardPage {
         const team = await this.teamsApi.createTeam(organizationId, tournamentId, {
           name,
           categoryId,
-          divisionId: this.divisionsAsSeparateCompetitions() ? (this.selectedCompetition()?.divisionId ?? undefined) : (this.newTeamDivisionId() || undefined),
+          divisionId: this.divisionsAsSeparateCompetitions()
+            ? (this.selectedCompetition()?.divisionId ?? undefined)
+            : this.newTeamDivisionId() || undefined,
         });
         this.teams.update((teams) => [
           ...teams,
-          { id: team.id, name: team.name, logoUrl: team.logoUrl, categoryId: team.categoryId, divisionId: team.divisionId },
+          {
+            id: team.id,
+            name: team.name,
+            logoUrl: team.logoUrl,
+            categoryId: team.categoryId,
+            divisionId: team.divisionId,
+          },
         ]);
       }
       this.pastedNames.set('');
@@ -1828,8 +2054,11 @@ export class OrganizerTournamentWizardPage {
     let tournamentId = this.tournamentId;
     if (!tournamentId) {
       const tournament = await this.tournamentsApi.createTournament(organizationId, {
-        name: this.name().trim(), sportId: this.sportId(), isOnline: this.isOnline(),
-        startDate: this.startDate(), organizerClubId: this.organizerClubToSave() || undefined,
+        name: this.name().trim(),
+        sportId: this.sportId(),
+        isOnline: this.isOnline(),
+        startDate: this.startDate(),
+        organizerClubId: this.organizerClubToSave() || undefined,
         format: this.gameFormat(),
       });
       tournamentId = tournament.id;
@@ -1869,39 +2098,89 @@ export class OrganizerTournamentWizardPage {
       let category = drafts[i];
       const categoryName = category.name.trim();
       if (category.id) {
-        const saved = await this.creationApi.updateCategory(organizationId, tournamentId, category.id, { name: categoryName, position: i });
-        category = { ...category, ...saved, localKey: category.localKey, divisions: category.divisions };
+        const saved = await this.creationApi.updateCategory(
+          organizationId,
+          tournamentId,
+          category.id,
+          { name: categoryName, position: i },
+        );
+        category = {
+          ...category,
+          ...saved,
+          localKey: category.localKey,
+          divisions: category.divisions,
+        };
       } else {
-        const saved = await this.creationApi.createCategory(organizationId, tournamentId, categoryName, {
-          registrationFeeCents: category.registrationFeeCents ?? undefined,
-          registrationFeeCurrency: category.registrationFeeCurrency ?? undefined,
-        });
-        category = { ...category, ...saved, localKey: category.localKey, divisions: category.divisions };
-        this.categoryDrafts.update((items) => items.map((item) => item.localKey === category.localKey ? category : item));
+        const saved = await this.creationApi.createCategory(
+          organizationId,
+          tournamentId,
+          categoryName,
+          {
+            registrationFeeCents: category.registrationFeeCents ?? undefined,
+            registrationFeeCurrency: category.registrationFeeCurrency ?? undefined,
+          },
+        );
+        category = {
+          ...category,
+          ...saved,
+          localKey: category.localKey,
+          divisions: category.divisions,
+        };
+        this.categoryDrafts.update((items) =>
+          items.map((item) => (item.localKey === category.localKey ? category : item)),
+        );
       }
       const savedDivisions = [...category.divisions];
       for (let j = 0; j < savedDivisions.length; j++) {
         let division = savedDivisions[j];
         if (division.id) {
-          const saved = await this.creationApi.updateDivision(organizationId, tournamentId, division.id, { name: division.name.trim(), position: j });
+          const saved = await this.creationApi.updateDivision(
+            organizationId,
+            tournamentId,
+            division.id,
+            { name: division.name.trim(), position: j },
+          );
           division = { ...division, ...saved, localKey: division.localKey };
           savedDivisions[j] = division;
         } else {
-          const saved = await this.creationApi.createDivision(organizationId, tournamentId, category.id!, { name: division.name.trim(), position: j });
+          const saved = await this.creationApi.createDivision(
+            organizationId,
+            tournamentId,
+            category.id!,
+            { name: division.name.trim(), position: j },
+          );
           division = { ...division, ...saved, localKey: division.localKey };
           savedDivisions[j] = division;
           const key = category.localKey;
-          this.categoryDrafts.update((items) => items.map((item) => item.localKey === key ? { ...item, divisions: item.divisions.map((d) => d.localKey === division.localKey ? division : d) } : item));
+          this.categoryDrafts.update((items) =>
+            items.map((item) =>
+              item.localKey === key
+                ? {
+                    ...item,
+                    divisions: item.divisions.map((d) =>
+                      d.localKey === division.localKey ? division : d,
+                    ),
+                  }
+                : item,
+            ),
+          );
         }
       }
       category = { ...category, divisions: savedDivisions };
-      this.categoryDrafts.update((items) => items.map((item) => item.localKey === category.localKey ? category : item));
+      this.categoryDrafts.update((items) =>
+        items.map((item) => (item.localKey === category.localKey ? category : item)),
+      );
     }
     const first = this.categoryDrafts().find((item) => item.id);
     this.categoryId = first?.id ?? null;
-    const selectedExists = this.competitionOptions().some((option) => option.value === this.selectedCompetitionKey());
-    if (!selectedExists && this.competitionOptions()[0]) this.selectedCompetitionKey.set(this.competitionOptions()[0].value);
-    await this.tournamentsApi.updateTournament(organizationId, tournamentId, { divisionsAsSeparateCompetitions: this.divisionsAsSeparateCompetitions() });
+    const selectedExists = this.competitionOptions().some(
+      (option) => option.value === this.selectedCompetitionKey(),
+    );
+    if (!selectedExists && this.competitionOptions()[0])
+      this.selectedCompetitionKey.set(this.competitionOptions()[0].value);
+    await this.tournamentsApi.updateTournament(organizationId, tournamentId, {
+      divisionsAsSeparateCompetitions: this.divisionsAsSeparateCompetitions(),
+    });
   }
 
   /** Edit mode's Infos step -- PATCH instead of POST, no category to (re-)create, logo upload replaces the existing one (already idempotent server-side). */
@@ -1966,7 +2245,12 @@ export class OrganizerTournamentWizardPage {
       throw new Error('Wizard state not initialized');
     }
     const queued = [...this.queuedTeamsByScope.values()].flat().concat(this.teams());
-    for (const team of new Map(queued.map((team) => [`${team.categoryId ?? categoryId}|${team.divisionId ?? 'none'}|${team.name}|${team.externalClubId ?? ''}`, team])).values()) {
+    for (const team of new Map(
+      queued.map((team) => [
+        `${team.categoryId ?? categoryId}|${team.divisionId ?? 'none'}|${team.name}|${team.externalClubId ?? ''}`,
+        team,
+      ]),
+    ).values()) {
       const scopeCategoryId = team.categoryId ?? categoryId;
       if (!scopeCategoryId) continue;
       await this.teamsApi.createTeam(organizationId, tournamentId, {
@@ -2013,11 +2297,17 @@ export class OrganizerTournamentWizardPage {
     this.groupPhaseId = result.groupPhaseId;
     const key = this.selectedCompetitionKey();
     this.groupPhaseIdsByScope.set(key, result.groupPhaseId);
-    const summaryKey = this.format() === 'knockout-only'
-      ? 'organizer.wizard.structure.summary.knockoutOnly'
-      : this.format() === 'league' ? 'organizer.wizard.structure.summary.pools'
-        : 'organizer.wizard.structure.summary.poolsKnockout';
-    const summary = this.transloco.translate(summaryKey, { count: this.format() === 'league' ? 1 : this.poolCount() }, this.transloco.getActiveLang());
+    const summaryKey =
+      this.format() === 'knockout-only'
+        ? 'organizer.wizard.structure.summary.knockoutOnly'
+        : this.format() === 'league'
+          ? 'organizer.wizard.structure.summary.pools'
+          : 'organizer.wizard.structure.summary.poolsKnockout';
+    const summary = this.transloco.translate(
+      summaryKey,
+      { count: this.format() === 'league' ? 1 : this.poolCount() },
+      this.transloco.getActiveLang(),
+    );
     this.structureSummariesByScope.set(key, summary);
     this.structureSummary.set(summary);
     this.saveStructureDraft(key);
@@ -2081,7 +2371,12 @@ export class OrganizerTournamentWizardPage {
     this.shiftingSchedule.set(true);
     this.errorMessage.set(null);
     try {
-      const matches = await this.creationApi.shiftSchedule(organizationId, tournamentId, groupPhaseId, minutes);
+      const matches = await this.creationApi.shiftSchedule(
+        organizationId,
+        tournamentId,
+        groupPhaseId,
+        minutes,
+      );
       if (scopeKey === this.selectedCompetitionKey()) {
         this.matches.set(matches);
       }
