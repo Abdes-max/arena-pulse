@@ -370,6 +370,7 @@
       "wrapped": "Statistics"
     },
     "scope": {
+      "loadError": "Competitions could not be loaded.",
       "label": "Competition",
       "all": "All",
       "noDivision": "No division"

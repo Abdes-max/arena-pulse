@@ -310,17 +310,18 @@
       }
     }
 
-    @if (selectedTab() === 'final' && !loadError()) {
+    @if (selectedTab() === 'final') {
       @let ranking = finalRanking();
       @if (ranking.status === 'loading') {
         <p>{{ 'shell.loading' | transloco }}</p>
-      } @else if (ranking.status === 'error') {
+      } @else if (ranking.status === 'error' && !loadError()) {
         <p role="alert">{{ 'feedback.error' | transloco }}</p>
-      } @else if (ranking.value.length === 0) {
+      }
+      @if (ranking.status === 'ready' && ranking.value.length === 0) {
         <p class="standings-page__empty">
           {{ 'standings.finalRankingEmpty' | transloco }}
         </p>
-      } @else {
+      } @else if (ranking.value?.length) {
         @if (podium(); as p) {
           <div class="standings-page__podium">
             <div class="standings-page__podium-step standings-page__podium-step--2">

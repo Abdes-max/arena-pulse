@@ -127,4 +127,3 @@
 
 - [ ] Review the diff to confirm all three public pages use the same context and no standings are aggregated across scopes.
 - [ ] Open the PR against `master`; let the repository’s configured CI run, fix any reported failure, and merge only after required checks are green.
-

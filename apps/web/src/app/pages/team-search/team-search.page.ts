@@ -92,20 +92,32 @@ export class TeamSearchPage {
   constructor() {
     // A visitor following a favorite team lands straight on its page; the
     // page's "Toutes les équipes" link sets showTeamListOnce() to stay here.
-    const favorite = this.favorites.favoriteToOpen(this.context.slug());
-    if (favorite) {
-      void this.router.navigate(['../team', favorite.teamId], {
-        relativeTo: this.route,
-        replaceUrl: true,
-        queryParamsHandling: 'preserve',
-      });
-      return;
+    const initialScope = this.context.selectedScope();
+    if (initialScope !== null) {
+      const favorite = this.favorites.favoriteToOpen(this.context.slug());
+      const params = this.route.snapshot.queryParamMap;
+      const explicitCategory =
+        initialScope !== 'all' && params.has('categoryId') && !params.has('scope');
+      if (favorite && !explicitCategory) {
+        void this.router.navigate(['../team', favorite.teamId], {
+          relativeTo: this.route,
+          replaceUrl: true,
+          queryParamsHandling: 'preserve',
+        });
+        return;
+      }
     }
 
     effect((onCleanup) => {
       const slug = this.context.slug();
       const scope = this.context.selectedScope();
       this.loadStatus.set('loading');
+      if (scope === null) return;
+      if (this.context.categories().length === 0) {
+        this.teams.set([]);
+        this.loadStatus.set('ready');
+        return;
+      }
 
       let active = true;
       onCleanup(() => {

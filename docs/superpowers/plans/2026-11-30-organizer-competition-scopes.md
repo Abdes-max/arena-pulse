@@ -164,4 +164,3 @@
 
 - [ ] Review the Web and mobile flows against the same scope rules, confirming that Structure/Classement are filtered, final scheduling stays scoped, and Scores show all matches grouped.
 - [ ] Open the PR against `master`; let the repository’s configured CI run, fix any reported failure, and merge only after required checks are green.
-

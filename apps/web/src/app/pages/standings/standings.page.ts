@@ -132,6 +132,9 @@ class StandingsScope {
   private readonly standingsByGroup = signal(new Map<string, Resource<Standings>>());
   private readonly qualificationsByGroup = signal(new Map<string, Resource<Qualification[]>>());
   private readonly matchesByBracket = signal(new Map<string, Resource<Match[]>>());
+  private readonly completeBrackets = signal<{ phase: BracketPhase; matches: Match[] }[] | null>(
+    null,
+  );
   protected readonly selectedTab = signal<string>('');
 
   protected readonly selectedGroups = computed<GroupStandings[]>(() => {
@@ -176,24 +179,18 @@ class StandingsScope {
   });
 
   protected readonly finalRanking = computed<Resource<FinalRankingRow[]>>(() => {
-    if (this.loadError()) {
-      return { status: 'error' };
-    }
-    const brackets: { phase: CompetitionPhase; matches: Match[] }[] = [];
-    for (const phase of this.knockoutPhases()) {
-      const result = this.matchesByBracket().get(phase.knockoutBracket.id);
-      if (result?.status === 'error') {
-        return { status: 'error' };
-      }
-      if (result?.status === 'ready') {
-        brackets.push({ phase, matches: result.value });
-      }
-    }
-    if (brackets.length !== this.knockoutPhases().length) {
-      return { status: 'loading' };
-    }
+    const statuses = this.knockoutPhases().map(
+      (phase) => this.matchesByBracket().get(phase.knockoutBracket.id)?.status,
+    );
+    const failed = this.loadError() || statuses.includes('error');
+    const brackets = this.completeBrackets();
+    if (!brackets) return { status: failed ? 'error' : 'loading' };
     return {
-      status: 'ready',
+      status: failed
+        ? 'error'
+        : statuses.every((status) => status === 'ready')
+          ? 'ready'
+          : 'loading',
       value: computeFinalRanking(brackets, this.language() as RoundLabelLang),
     };
   });
@@ -416,13 +413,7 @@ class StandingsScope {
       this.loadError.set(true);
     }
 
-    const detailLoads: Promise<void>[] = [];
-    for (const phase of this.knockoutPhases()) {
-      const { id } = phase.knockoutBracket;
-      detailLoads.push(
-        this.loadDetail(this.matchesByBracket, id, () => this.api.listBracketMatches(slug, id)),
-      );
-    }
+    const detailLoads = [this.loadBracketSnapshot(slug, this.knockoutPhases())];
     for (const phase of this.groupStagePhases()) {
       for (const group of phase.groups) {
         detailLoads.push(
@@ -436,6 +427,36 @@ class StandingsScope {
       }
     }
     await Promise.all(detailLoads);
+  }
+
+  private async loadBracketSnapshot(slug: string, phases: BracketPhase[]): Promise<void> {
+    const ids = new Set(phases.map((phase) => phase.knockoutBracket.id));
+    const previous = this.completeBrackets();
+    if (
+      previous &&
+      (previous.length !== ids.size ||
+        previous.some(({ phase }) => !ids.has(phase.knockoutBracket.id)))
+    ) {
+      this.completeBrackets.set(null);
+    }
+    await Promise.all(
+      phases.map((phase) => {
+        const { id } = phase.knockoutBracket;
+        return this.loadDetail(this.matchesByBracket, id, () =>
+          this.api.listBracketMatches(slug, id),
+        );
+      }),
+    );
+    if (this.destroyRef.destroyed || this.loadError()) return;
+
+    // Publish a complete snapshot together so mixed generations never determine the podium.
+    const snapshot: { phase: BracketPhase; matches: Match[] }[] = [];
+    for (const phase of phases) {
+      const resource = this.matchesByBracket().get(phase.knockoutBracket.id);
+      if (resource?.status !== 'ready') return;
+      snapshot.push({ phase, matches: resource.value });
+    }
+    this.completeBrackets.set(snapshot);
   }
 
   private async loadDetail<T>(
@@ -713,10 +734,11 @@ export class StandingsPage {
   private readonly language = inject(LanguageService).language;
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly loading = this.context.loading;
+  protected readonly loading = computed(() => this.context.selectedScope() === null);
   protected readonly sections = computed(() => {
     const slug = this.context.slug();
     const selection = this.context.selectedScope();
+    if (selection === null) return [];
     // Changing between Toutes and a single scope recreates the scope views,
     // including their selected phase, focused round and mobile bracket pager.
     if (selection !== 'all') {

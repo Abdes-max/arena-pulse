@@ -370,6 +370,7 @@
       "wrapped": "Statistiques"
     },
     "scope": {
+      "loadError": "Impossible de charger les compétitions.",
       "label": "Compétition",
       "all": "Toutes",
       "noDivision": "Sans division"

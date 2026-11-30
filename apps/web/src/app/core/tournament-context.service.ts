@@ -7,6 +7,9 @@ import { Category, CompetitionScope, PublicTournament } from 'shared-models';
 import { environment } from '../../environments/environment';
 import { RobotsMetaService } from './robots-meta.service';
 
+type CategoryState =
+  { status: 'idle' | 'loading' | 'error' } | { status: 'ready'; categories: Category[] };
+
 /**
  * Provided per tournament shell so sibling pages under the same :slug share
  * the tournament and its categories. The standalone TV view loads only the
@@ -22,13 +25,17 @@ export class TournamentContextService implements OnDestroy {
   private readonly queryParams = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
-  private readonly loadedCategories = signal<Category[]>([]);
+  private readonly categoryState = signal<CategoryState>({ status: 'idle' });
   private loadId = 0;
 
   readonly slug = signal('');
   readonly tournament = signal<PublicTournament | null>(null);
   readonly loading = signal(true);
-  readonly categories = this.loadedCategories.asReadonly();
+  readonly categoryStatus = computed(() => this.categoryState().status);
+  readonly categories = computed(() => {
+    const state = this.categoryState();
+    return state.status === 'ready' ? state.categories : [];
+  });
   readonly competitionScopes = computed<CompetitionScope[]>(() => {
     const separateDivisions = this.tournament()?.divisionsAsSeparateCompetitions;
     return this.categories().flatMap((category) => {
@@ -42,7 +49,8 @@ export class TournamentContextService implements OnDestroy {
       }));
     });
   });
-  readonly selectedScope = computed<'all' | CompetitionScope>(() => {
+  readonly selectedScope = computed<'all' | CompetitionScope | null>(() => {
+    if (!this.tournament() || this.categoryStatus() !== 'ready') return null;
     const scopes = this.competitionScopes();
     if (scopes.length === 1) {
       return scopes[0];
@@ -111,7 +119,7 @@ export class TournamentContextService implements OnDestroy {
     this.slug.set(slug);
     this.loading.set(true);
     this.tournament.set(null);
-    this.loadedCategories.set([]);
+    this.categoryState.set({ status: 'idle' });
     this.errorMessage.set(null);
     this.stream.close();
     try {
@@ -119,12 +127,10 @@ export class TournamentContextService implements OnDestroy {
       if (loadId !== this.loadId) {
         return;
       }
-      // A failed category request should leave the tournament itself visible.
-      const categories = loadCategories ? await this.api.listCategories(slug).catch(() => []) : [];
-      if (loadId !== this.loadId) {
-        return;
+      if (loadCategories) {
+        await this.loadCategoryList(slug, loadId);
+        if (loadId !== this.loadId) return;
       }
-      this.loadedCategories.set(categories);
       this.tournament.set(tournament);
       this.robotsMeta.setNoIndex(false);
       this.stream.connect(`${environment.apiUrl}/public/tournaments/${slug}/events`);
@@ -141,6 +147,22 @@ export class TournamentContextService implements OnDestroy {
       if (loadId === this.loadId) {
         this.loading.set(false);
       }
+    }
+  }
+
+  retryCategories(): void {
+    if (this.categoryStatus() === 'error') {
+      void this.loadCategoryList(this.slug(), this.loadId);
+    }
+  }
+
+  private async loadCategoryList(slug: string, loadId: number): Promise<void> {
+    this.categoryState.set({ status: 'loading' });
+    try {
+      const categories = await this.api.listCategories(slug);
+      if (this.loadId === loadId) this.categoryState.set({ status: 'ready', categories });
+    } catch {
+      if (this.loadId === loadId) this.categoryState.set({ status: 'error' });
     }
   }
 

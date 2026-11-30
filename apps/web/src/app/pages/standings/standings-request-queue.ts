@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable } from '@angular/core';
+import { retryAfterMs } from '../../core/retry-after';
 
 const REQUEST_WINDOW_MS = 60_000;
 // All standings endpoints share this budget, leaving room for other pages and clients.
@@ -33,7 +34,7 @@ export class StandingsRequestQueue {
             if (error instanceof HttpErrorResponse && error.status === 429) {
               this.blockedUntil = Math.max(
                 this.blockedUntil,
-                performance.now() + this.retryAfterMs(error.headers.get('Retry-After')),
+                performance.now() + retryAfterMs(error.headers.get('Retry-After')),
               );
               if (!retried && !owner.destroyed) {
                 retried = true;
@@ -80,14 +81,5 @@ export class StandingsRequestQueue {
       this.inFlight++;
       void request.start();
     }
-  }
-
-  private retryAfterMs(header: string | null): number {
-    if (!header?.trim()) {
-      return REQUEST_WINDOW_MS;
-    }
-    const seconds = Number(header);
-    const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(header) - Date.now();
-    return Number.isFinite(delay) ? Math.max(1_000, delay) : REQUEST_WINDOW_MS;
   }
 }

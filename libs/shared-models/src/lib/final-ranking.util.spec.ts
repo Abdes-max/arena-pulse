@@ -27,6 +27,7 @@ function match(overrides: Partial<Match> & { id: string; round: number }): Match
 function phase(id: string, name: string, size = 4): CompetitionPhase {
   return {
     id,
+    divisionId: null,
     name,
     type: 'KNOCKOUT',
     position: 0,

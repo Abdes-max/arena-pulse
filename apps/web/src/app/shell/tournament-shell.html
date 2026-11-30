@@ -192,7 +192,16 @@
   </header>
 
   <main class="tournament-shell__content" id="main-content" tabindex="-1">
-    <router-outlet />
+    @if (showsCompetitionScope() && context.categoryStatus() === 'error') {
+      <p role="alert">{{ 'shell.scope.loadError' | transloco }}</p>
+      <ap-button variant="secondary" size="sm" (click)="context.retryCategories()">
+        {{ 'schedule.retry' | transloco }}
+      </ap-button>
+    } @else if (showsCompetitionScope() && context.categoryStatus() !== 'ready') {
+      <p>{{ 'shell.loading' | transloco }}</p>
+    } @else {
+      <router-outlet />
+    }
   </main>
 }
 

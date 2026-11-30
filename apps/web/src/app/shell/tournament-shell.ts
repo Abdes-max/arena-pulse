@@ -29,7 +29,7 @@ import {
 import { filter, map } from 'rxjs';
 import { AssetUrlService } from 'api-client';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ShareButton, ThemeModeToggle } from 'design-system';
+import { Button, ShareButton, ThemeModeToggle } from 'design-system';
 import { DEFAULT_THEME, LanguageService, ThemeMode, ThemeName, ThemeService } from 'design-tokens';
 import { PageMeta, PageMetaService } from '../core/page-meta.service';
 import { TournamentContextService } from '../core/tournament-context.service';
@@ -58,6 +58,7 @@ const THEME_MAP: Record<PublicTheme, ThemeName> = {
 @Component({
   selector: 'app-tournament-shell',
   imports: [
+    Button,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -115,11 +116,12 @@ export class TournamentShell {
   protected readonly competitionScopes = this.context.competitionScopes;
   protected readonly selectedScopeKey = computed(() => {
     const scope = this.context.selectedScope();
-    return scope === 'all' ? scope : scope.key;
+    return scope === 'all' ? scope : scope?.key;
   });
 
   protected selectScope(key: string): void {
-    const scope = key === 'all' ? key : this.competitionScopes().find((option) => option.key === key);
+    const scope =
+      key === 'all' ? key : this.competitionScopes().find((option) => option.key === key);
     if (scope) {
       this.context.selectScope(scope);
     }

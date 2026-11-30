@@ -125,4 +125,3 @@
 
 - [ ] Review create and edit paths for duplicate categories after retry and confirm the original single-category path keeps its defaults.
 - [ ] Open the PR against `master`; let the repository’s configured CI run, fix any reported failure, and merge only after required checks are green.
-
