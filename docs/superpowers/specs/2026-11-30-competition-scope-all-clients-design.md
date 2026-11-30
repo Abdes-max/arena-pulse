@@ -1,6 +1,6 @@
 # Category and division competition scopes across clients
 
-**Status:** Proposed; awaiting user review before implementation planning.
+**Status:** Approved by the user on 2026-11-30.
 
 ## Objective
 
