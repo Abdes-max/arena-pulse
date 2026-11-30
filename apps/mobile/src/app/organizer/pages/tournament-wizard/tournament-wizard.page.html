@@ -403,6 +403,14 @@
           <h3 class="wizard-page__section-title">
             {{ 'organizer.wizard.teams.title' | transloco }}
           </h3>
+          @if (competitionOptions().length > 1) {
+            <ap-select
+              [label]="'organizer.wizard.infos.categoriesTitle' | transloco"
+              [options]="competitionOptions()"
+              [value]="selectedCompetitionKey()"
+              (valueChange)="selectCompetition($event)"
+            />
+          }
           <p class="wizard-page__teamcount">
             {{
               (teams().length === 1
@@ -443,6 +451,14 @@
                 [value]="teamInput()"
                 (valueChange)="onTeamInput($event)"
                 [placeholder]="'organizer.wizard.teams.addPlaceholder' | transloco"
+              />
+            }
+            @if (!divisionsAsSeparateCompetitions() && teamDivisionOptions().length > 1) {
+              <ap-select
+                [label]="'organizer.wizard.infos.divisionName' | transloco"
+                [options]="teamDivisionOptions()"
+                [value]="newTeamDivisionId()"
+                (valueChange)="newTeamDivisionId.set($event)"
               />
             }
             <ap-button type="button" [disabled]="submitting()" (click)="addTeam()">
@@ -489,6 +505,14 @@
                           (keydown.enter)="saveEditTeam()"
                           (keydown.escape)="cancelEditTeam()"
                         />
+                        @if (!divisionsAsSeparateCompetitions() && teamDivisionOptions().length > 1) {
+                          <ap-select
+                            [label]="'organizer.wizard.infos.divisionName' | transloco"
+                            [options]="teamDivisionOptions()"
+                            [value]="team.divisionId ?? ''"
+                            (valueChange)="updateEditingTeamDivision($event)"
+                          />
+                        }
                       } @else {
                         {{ team.name }}
                       }

@@ -100,6 +100,8 @@ interface WizardTeam {
   name: string;
   externalClubId?: string | null;
   logoUrl?: string | null;
+  categoryId?: string;
+  divisionId?: string | null;
 }
 
 interface WizardDivisionDraft extends Partial<OrganizerDivision> { localKey: string; name: string; }
@@ -256,6 +258,27 @@ export class OrganizerTournamentWizardPage {
   protected readonly isOnline = signal(false);
   protected readonly divisionsAsSeparateCompetitions = signal(false);
   protected readonly categoryDrafts = signal<WizardCategoryDraft[]>([]);
+  protected readonly selectedCompetitionKey = signal('');
+  protected readonly competitionOptions = computed<SelectOption[]>(() => {
+    const options: SelectOption[] = [];
+    for (const category of this.categoryDrafts()) {
+      if (this.divisionsAsSeparateCompetitions() && category.divisions.length) {
+        for (const division of category.divisions) if (category.id && division.id) options.push({ value: `${category.id}|${division.id}`, label: `${category.name} · ${division.name}` });
+      } else if (category.id) options.push({ value: `${category.id}|none`, label: category.name });
+    }
+    return options;
+  });
+  protected readonly selectedCompetition = computed(() => {
+    const [categoryId, divisionKey] = this.selectedCompetitionKey().split('|');
+    const category = this.categoryDrafts().find((item) => item.id === categoryId);
+    const division = category?.divisions.find((item) => item.id === divisionKey);
+    return category ? { categoryId, divisionId: division?.id ?? null } : null;
+  });
+  protected readonly teamDivisionOptions = computed<SelectOption[]>(() => [
+    { value: '', label: '—' },
+    ...(this.categoryDrafts().find((category) => category.id === this.selectedCompetition()?.categoryId)?.divisions ?? []).filter((division) => division.id).map((division) => ({ value: division.id!, label: division.name })),
+  ]);
+  protected readonly newTeamDivisionId = signal('');
   protected readonly venueName = signal('');
   // Full address of the picked search suggestion (saved as Venue.address),
   // dropped as soon as the name is retyped by hand.
@@ -306,6 +329,7 @@ export class OrganizerTournamentWizardPage {
   private existingVenue: { id: string; name: string; address: string | null } | null = null;
   private organizationId: string | null = null;
   private categoryId: string | null = null;
+  private readonly queuedTeamsByScope = new Map<string, WizardTeam[]>();
   private localDraftKey = 0;
 
   // ---- Step 2: Équipes ----
@@ -973,15 +997,18 @@ export class OrganizerTournamentWizardPage {
         ...category, localKey: `saved-${category.id}`,
         divisions: (category.divisions ?? []).map((division) => ({ ...division, localKey: `saved-${division.id}` })),
       })));
+      this.selectedCompetitionKey.set(this.divisionsAsSeparateCompetitions() && categories[0].divisions[0]?.id
+        ? `${categories[0].id}|${categories[0].divisions[0].id}`
+        : `${categories[0].id}|none`);
       const category = categories[0];
       this.categoryId = category.id;
 
       const [teams, phases] = await Promise.all([
-        this.teamsApi.listTeams(organizationId, tournamentId, category.id),
+        this.teamsApi.listTeams(organizationId, tournamentId, category.id, this.divisionsAsSeparateCompetitions() ? (category.divisions[0]?.id ?? 'none') : undefined),
         this.creationApi.listPhases(organizationId, tournamentId, category.id),
       ]);
       this.teams.set(
-        teams.map((team) => ({ id: team.id, name: team.name, logoUrl: team.logoUrl })),
+        teams.map((team) => ({ id: team.id, name: team.name, logoUrl: team.logoUrl, categoryId: team.categoryId, divisionId: team.divisionId })),
       );
 
       const realPhases = phases.filter((phase) => !phase.isSeedPhase);
@@ -1346,7 +1373,8 @@ export class OrganizerTournamentWizardPage {
     const externalClubId = this.teamClubId() || null;
     if (this.mode() === 'create') {
       const logoUrl = this.teamClubLogo();
-      this.teams.update((teams) => [...teams, { id: null, name, externalClubId, logoUrl }]);
+      const scope = this.selectedCompetition();
+      this.teams.update((teams) => [...teams, { id: null, name, externalClubId, logoUrl, categoryId: scope?.categoryId, divisionId: this.divisionsAsSeparateCompetitions() ? scope?.divisionId : (this.newTeamDivisionId() || null) }]);
       this.resetTeamInput();
       return;
     }
@@ -1362,6 +1390,7 @@ export class OrganizerTournamentWizardPage {
       const team = await this.teamsApi.createTeam(organizationId, tournamentId, {
         name,
         categoryId,
+        divisionId: this.divisionsAsSeparateCompetitions() ? (this.selectedCompetition()?.divisionId ?? undefined) : (this.newTeamDivisionId() || undefined),
         externalClubId: externalClubId ?? undefined,
       });
       this.teams.update((teams) => [
@@ -1374,6 +1403,50 @@ export class OrganizerTournamentWizardPage {
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  protected async selectCompetition(key: string): Promise<void> {
+    if (!key || key === this.selectedCompetitionKey()) return;
+    const previousKey = this.selectedCompetitionKey();
+    if (this.mode() === 'create' && previousKey) this.queuedTeamsByScope.set(previousKey, this.teams());
+    this.selectedCompetitionKey.set(key);
+    this.editingTeamIndex.set(null);
+    this.editTeamName.set('');
+    this.resetTeamInput();
+    this.pastedNames.set('');
+    this.newTeamDivisionId.set('');
+    const scope = this.selectedCompetition();
+    if (!scope) return;
+    this.categoryId = scope.categoryId;
+    if (this.mode() === 'create') {
+      this.teams.set(this.queuedTeamsByScope.get(key) ?? []);
+      return;
+    }
+    if (!this.organizationId || !this.tournamentId) return;
+    try {
+      const loaded = await this.teamsApi.listTeams(this.organizationId, this.tournamentId, scope.categoryId, this.divisionsAsSeparateCompetitions() ? (scope.divisionId ?? 'none') : undefined);
+      this.teams.set(loaded.map((team) => ({ id: team.id, name: team.name, logoUrl: team.logoUrl, divisionId: team.divisionId, categoryId: team.categoryId })));
+    } catch {
+      this.teams.set([]);
+      this.errorMessage.set('organizer.wizard.teams.errorAdd');
+    }
+  }
+
+  protected async updateEditingTeamDivision(divisionId: string): Promise<void> {
+    const index = this.editingTeamIndex();
+    const team = index === null ? undefined : this.teams()[index];
+    if (!team) return;
+    const nextDivisionId = divisionId || null;
+    if (this.mode() === 'edit' && team.id && this.organizationId && this.tournamentId) {
+      try {
+        await this.teamsApi.updateTeamDivision(this.organizationId, this.tournamentId, team.id, nextDivisionId);
+      } catch {
+        this.errorMessage.set('organizer.wizard.teams.errorRename');
+        return;
+      }
+    }
+    this.teams.update((rows) => rows.map((row, i) => i === index ? { ...row, divisionId: nextDivisionId } : row));
+    if (this.mode() === 'create') this.newTeamDivisionId.set(nextDivisionId ?? '');
   }
 
   protected readonly pastedNames = signal('');
@@ -1396,7 +1469,8 @@ export class OrganizerTournamentWizardPage {
       return;
     }
     if (this.mode() === 'create') {
-      this.teams.update((teams) => [...teams, ...names.map((name) => ({ id: null, name }))]);
+      const scope = this.selectedCompetition();
+      this.teams.update((teams) => [...teams, ...names.map((name) => ({ id: null, name, categoryId: scope?.categoryId, divisionId: this.divisionsAsSeparateCompetitions() ? scope?.divisionId : (this.newTeamDivisionId() || null) }))]);
       this.pastedNames.set('');
       return;
     }
@@ -1438,6 +1512,7 @@ export class OrganizerTournamentWizardPage {
         const team = await this.teamsApi.createTeam(organizationId, tournamentId, {
           name,
           categoryId,
+          divisionId: this.divisionsAsSeparateCompetitions() ? (this.selectedCompetition()?.divisionId ?? undefined) : undefined,
         });
         this.teams.update((teams) => [
           ...teams,
@@ -1738,6 +1813,8 @@ export class OrganizerTournamentWizardPage {
     }
     const first = this.categoryDrafts().find((item) => item.id);
     this.categoryId = first?.id ?? null;
+    const selectedExists = this.competitionOptions().some((option) => option.value === this.selectedCompetitionKey());
+    if (!selectedExists && this.competitionOptions()[0]) this.selectedCompetitionKey.set(this.competitionOptions()[0].value);
     await this.tournamentsApi.updateTournament(organizationId, tournamentId, { divisionsAsSeparateCompetitions: this.divisionsAsSeparateCompetitions() });
   }
 
@@ -1802,10 +1879,14 @@ export class OrganizerTournamentWizardPage {
     if (!organizationId || !tournamentId || !categoryId) {
       throw new Error('Wizard state not initialized');
     }
-    for (const team of this.teams()) {
+    const queued = [...this.queuedTeamsByScope.values()].flat().concat(this.teams());
+    for (const team of new Map(queued.map((team) => [`${team.categoryId ?? categoryId}|${team.name}|${team.externalClubId ?? ''}`, team])).values()) {
+      const scopeCategoryId = team.categoryId ?? categoryId;
+      if (!scopeCategoryId) continue;
       await this.teamsApi.createTeam(organizationId, tournamentId, {
         name: team.name,
-        categoryId,
+        categoryId: scopeCategoryId,
+        divisionId: team.divisionId ?? undefined,
         externalClubId: team.externalClubId ?? undefined,
       });
     }

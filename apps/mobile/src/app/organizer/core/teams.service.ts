@@ -54,6 +54,19 @@ export class OrganizerTeamsService {
     );
   }
 
+  updateTeamDivision(
+    organizationId: string,
+    tournamentId: string,
+    teamId: string,
+    divisionId: string | null,
+  ): Promise<OrganizerTeam> {
+    return firstValueFrom(
+      this.http.patch<OrganizerTeam>(`${this.base(organizationId, tournamentId)}/${teamId}`, {
+        divisionId: divisionId ?? '',
+      }),
+    );
+  }
+
   removeTeam(organizationId: string, tournamentId: string, teamId: string): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${this.base(organizationId, tournamentId)}/${teamId}`),
