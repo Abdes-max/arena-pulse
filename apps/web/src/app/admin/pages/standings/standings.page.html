@@ -8,13 +8,15 @@
       <p>{{ 'admin.standings.addCategoryFirst' | transloco }}</p>
     } @else {
       <div class="standings-page__selects-row">
-        <ap-select
-          class="standings-page__select"
-          [label]="'admin.standings.categoryLabel' | transloco"
-          [options]="categoryOptions()"
-          [value]="selectedCategoryId()"
-          (valueChange)="onCategoryChange($event)"
-        />
+        @if (scopeOptions().length > 1) {
+          <ap-select
+            class="standings-page__select"
+            [label]="'admin.standings.scopeLabel' | transloco"
+            [options]="scopeOptions()"
+            [value]="selectedScopeKey()"
+            (valueChange)="onCategoryChange($event)"
+          />
+        }
         @if (phaseOptions().length > 0) {
           <ap-select
             class="standings-page__select"

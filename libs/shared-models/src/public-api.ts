@@ -3,6 +3,7 @@
  */
 
 export * from './lib/models';
+export * from './lib/competition-scopes';
 export * from './lib/asset-url.util';
 export * from './lib/round-label.util';
 export * from './lib/bracket-view.util';

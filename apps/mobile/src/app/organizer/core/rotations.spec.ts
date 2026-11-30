@@ -25,6 +25,27 @@ describe('groupRotations', () => {
 
     expect(rotations.map((r) => r.matches.map((m) => m.id))).toEqual([['a'], ['c', 'b']]);
   });
+
+  it('separates simultaneous competitions and puts unscheduled matches in one final group per scope', () => {
+    const unscheduled = { ...match('u1', T1, 'T'), timeSlot: null } as Match;
+    const unscheduled2 = { ...match('u2', T1, 'T'), timeSlot: null } as Match;
+    const rotations = groupRotations(
+      [match('a', T1, 'Terrain 1'), match('b', T1, 'Terrain 2'), unscheduled, unscheduled2],
+      (item) => (item.id === 'a' || item.id === 'u1' || item.id === 'u2' ? 'cat-a' : 'cat-b'),
+    );
+
+    expect(
+      rotations.map((rotation) => [
+        rotation.competitionKey,
+        rotation.matches.map((item) => item.id),
+      ]),
+    ).toEqual([
+      ['cat-a', ['a']],
+      ['cat-b', ['b']],
+      ['cat-a', ['u1', 'u2']],
+    ]);
+    expect(rotations.at(-1)?.isUnscheduled).toBe(true);
+  });
 });
 
 describe('pickCurrentAndNext', () => {
@@ -77,6 +98,16 @@ describe('pickCurrentAndNext', () => {
     const done = groupRotations([match('1', T1, 'T1', 'COMPLETED')]);
 
     expect(pickCurrentAndNext(done, new Date('2026-11-11T12:00:00.000Z'))).toEqual({
+      current: null,
+      next: null,
+    });
+  });
+
+  it('does not select an unscheduled rotation as current or next', () => {
+    const unscheduled = { ...match('u', T1, 'T'), timeSlot: null } as Match;
+    const rotations = groupRotations([unscheduled], () => 'cat');
+
+    expect(pickCurrentAndNext(rotations, new Date('2026-11-11T09:00:00.000Z'))).toEqual({
       current: null,
       next: null,
     });

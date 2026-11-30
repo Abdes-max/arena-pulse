@@ -23,6 +23,13 @@ interface DraftScore {
 
 const FINISHED = new Set(['COMPLETED', 'FORFEITED', 'CANCELLED']);
 
+interface MatchScope {
+  competitionKey: string;
+  categoryName: string;
+  divisionName: string | null;
+  categoryHasDivisions: boolean;
+}
+
 interface PoolErrorBody {
   message?: string;
   code?: string;
@@ -75,6 +82,7 @@ export class OrganizerLivePage {
   // of sets instead of a +/- counter; the API recomputes the sets won.
   private readonly tournament = signal<OrganizerTournament | null>(null);
   private readonly phases = signal<CompetitionPhase[]>([]);
+  private readonly matchScopes = signal<Map<string, MatchScope>>(new Map());
   protected readonly isSetsFormat = computed(() => this.tournament()?.scoreFormat === 'SETS');
   protected readonly setsDrafts = signal<Map<string, SetDraft[]>>(new Map());
   protected readonly setsLabels = computed(() => {
@@ -92,14 +100,50 @@ export class OrganizerLivePage {
   protected readonly openedStart = signal<string | null>(null);
   private groupPhaseIds: string[] = [];
 
-  protected readonly rotations = computed(() => groupRotations(this.matches()));
-  private readonly picked = computed(() => pickCurrentAndNext(this.rotations(), new Date()));
-  private readonly focusStart = computed(() => {
-    const { current, next } = this.picked();
-    return (current ?? next)?.startTime ?? null;
+  protected readonly rotations = computed(() => {
+    const scopes = this.matchScopes();
+    return groupRotations(this.matches(), (match) => scopes.get(match.id)?.competitionKey).map(
+      (rotation) => {
+        const scope = this.matchScopes().get(rotation.matches[0]?.id);
+        return {
+          ...rotation,
+          categoryName: scope?.categoryName ?? '',
+          divisionName: scope?.divisionName ?? null,
+          categoryHasDivisions: scope?.categoryHasDivisions ?? false,
+        };
+      },
+    );
   });
-  protected readonly focusIsCurrent = computed(() => this.picked().current !== null);
-  protected readonly openStart = computed(() => this.openedStart() ?? this.focusStart());
+  private readonly pickedByCompetition = computed(() => {
+    const groups = new Map<string, Rotation[]>();
+    for (const rotation of this.rotations()) {
+      const key = rotation.competitionKey ?? '';
+      groups.set(key, [...(groups.get(key) ?? []), rotation]);
+    }
+    return new Map(
+      [...groups].map(([key, rotations]) => [key, pickCurrentAndNext(rotations, new Date())]),
+    );
+  });
+  protected isFocus(rotation: Rotation): boolean {
+    const picked = this.pickedByCompetition().get(rotation.competitionKey ?? '');
+    return (picked?.current ?? picked?.next)?.key === rotation.key;
+  }
+  protected focusIsCurrent(rotation: Rotation): boolean {
+    return (
+      this.pickedByCompetition().get(rotation.competitionKey ?? '')?.current?.key === rotation.key
+    );
+  }
+  protected isOpen(rotation: Rotation): boolean {
+    return this.openedStart() === null
+      ? this.isFocus(rotation)
+      : this.openedStart() === rotation.key;
+  }
+  protected readonly openStart = computed(
+    () =>
+      this.openedStart() ??
+      this.rotations().find((rotation) => this.isFocus(rotation))?.key ??
+      null,
+  );
 
   constructor() {
     void this.load();
@@ -120,16 +164,32 @@ export class OrganizerLivePage {
         this.creationApi.listCategories(organizationId, this.tournamentId),
       ]);
       this.tournament.set(tournament);
-      const phases = (
-        await Promise.all(
-          categories.map((category) =>
-            this.creationApi.listPhases(organizationId, this.tournamentId, category.id),
-          ),
-        )
-      )
-        .flat()
+      const categoryPhases = await Promise.all(
+        categories.map(async (category) => ({
+          category,
+          phases: await this.creationApi.listPhases(organizationId, this.tournamentId, category.id),
+        })),
+      );
+      const phases = categoryPhases
+        .flatMap(({ phases }) => phases)
         .filter((phase) => !phase.isSeedPhase);
       this.phases.set(phases);
+      const phaseScopes = new Map<string, MatchScope>();
+      for (const { category, phases: categoryPhaseList } of categoryPhases) {
+        for (const phase of categoryPhaseList) {
+          const division = category.divisions.find((item) => item.id === phase.divisionId);
+          const scope: MatchScope = {
+            competitionKey: tournament.divisionsAsSeparateCompetitions
+              ? `${category.id}:${phase.divisionId ?? ''}`
+              : category.id,
+            categoryName: category.name,
+            divisionName: division?.name ?? null,
+            categoryHasDivisions: category.divisions.length > 0,
+          };
+          phase.groups.forEach((group) => phaseScopes.set(`group:${group.id}`, scope));
+          if (phase.knockoutBracket) phaseScopes.set(`bracket:${phase.knockoutBracket.id}`, scope);
+        }
+      }
       this.groupPhaseIds = phases
         .filter((phase) => phase.type === 'GROUP_STAGE')
         .map((phase) => phase.id);
@@ -140,6 +200,28 @@ export class OrganizerLivePage {
           ),
         )
       ).flat();
+      this.matchScopes.set(
+        new Map<string, MatchScope>(
+          matches.map((match): [string, MatchScope] => {
+            const groupScope = match.groupId
+              ? phaseScopes.get(`group:${match.groupId}`)
+              : undefined;
+            const bracketScope = match.knockoutBracketId
+              ? phaseScopes.get(`bracket:${match.knockoutBracketId}`)
+              : undefined;
+            return [
+              match.id,
+              groupScope ??
+                bracketScope ?? {
+                  competitionKey: 'unknown',
+                  categoryName: '',
+                  divisionName: null,
+                  categoryHasDivisions: false,
+                },
+            ];
+          }),
+        ),
+      );
       this.matches.set(matches);
       void this.loadShootoutRules(organizationId, phases);
       this.drafts.set(new Map());
@@ -149,10 +231,6 @@ export class OrganizerLivePage {
     } finally {
       this.loading.set(false);
     }
-  }
-
-  protected isFocus(rotation: Rotation): boolean {
-    return rotation.startTime === this.focusStart();
   }
 
   protected isDone(rotation: Rotation): boolean {
@@ -196,7 +274,10 @@ export class OrganizerLivePage {
   /** Validates this match alone (the rest of the rotation may still be playing). */
   protected async validateMatch(match: Match): Promise<void> {
     const opened = this.openStart();
-    await this.save({ startTime: match.timeSlot?.startTime ?? '', matches: [match] }, true);
+    await this.save(
+      { key: match.id, startTime: match.timeSlot?.startTime ?? '', matches: [match] },
+      true,
+    );
     this.openedStart.set(opened);
   }
 
@@ -374,7 +455,35 @@ export class OrganizerLivePage {
   }
 
   protected toggle(rotation: Rotation): void {
-    this.openedStart.set(this.openStart() === rotation.startTime ? '' : rotation.startTime);
+    this.openedStart.set(this.openStart() === rotation.key ? '' : rotation.key);
+  }
+
+  protected scopeLabel(rotation: Rotation): string {
+    if (!rotation.categoryName) return '';
+    if (!this.tournament()?.divisionsAsSeparateCompetitions) return rotation.categoryName;
+    const division =
+      rotation.divisionName ??
+      (rotation.categoryHasDivisions
+        ? this.transloco.translate(
+            'organizer.structure.noDivision',
+            {},
+            this.languageService.language(),
+          )
+        : null);
+    return division
+      ? this.transloco.translate(
+          'organizer.live.scope',
+          { category: rotation.categoryName, division },
+          this.languageService.language(),
+        )
+      : rotation.categoryName;
+  }
+
+  protected rotationNumber(rotation: Rotation): number {
+    const sameScope = this.rotations().filter(
+      (item) => item.competitionKey === rotation.competitionKey,
+    );
+    return sameScope.findIndex((item) => item.key === rotation.key) + 1;
   }
 
   protected scoreOf(match: Match): DraftScore {

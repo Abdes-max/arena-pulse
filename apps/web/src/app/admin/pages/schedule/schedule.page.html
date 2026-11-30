@@ -8,18 +8,30 @@
       <p>{{ 'admin.schedule.addCategoryFirst' | transloco }}</p>
     } @else {
       <div class="schedule-page__selects-row">
-        <ap-select
-          class="schedule-page__select"
-          [label]="
-            (divisionsSeparated()
-              ? 'admin.schedule.categoryDivisionLabel'
-              : 'admin.schedule.categoryLabel'
-            ) | transloco
-          "
-          [options]="categoryOptions()"
-          [value]="selectedCategoryOption()"
-          (valueChange)="onCategoryChange($event)"
-        />
+        @if (categoryOptions().length > 1) {
+          <ap-select
+            class="schedule-page__select"
+            [label]="
+              (divisionsSeparated()
+                ? 'admin.schedule.categoryDivisionLabel'
+                : 'admin.schedule.categoryLabel'
+              ) | transloco
+            "
+            [options]="categoryOptions()"
+            [value]="selectedCategoryOption()"
+            (valueChange)="onCategoryChange($event)"
+          />
+        } @else if (categoryOptions()[0]; as scope) {
+          <div class="schedule-page__select schedule-page__scope-static">
+            <span>{{
+              (divisionsSeparated()
+                ? 'admin.schedule.categoryDivisionLabel'
+                : 'admin.schedule.categoryLabel'
+              ) | transloco
+            }}</span>
+            <strong>{{ scope.label }}</strong>
+          </div>
+        }
         @if (phaseTypeOptions().length > 0) {
           <ap-select
             class="schedule-page__select"

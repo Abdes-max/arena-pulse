@@ -19,6 +19,11 @@ import {
 // instead and `breakAfterPoolsMinutes` is ignored. See
 // BracketsService.generateAllMatches.
 export class GenerateAllBracketMatchesDto {
+  /** Optional for legacy callers; `null` selects the unassigned competition. */
+  @IsOptional()
+  @IsString()
+  divisionId?: string | null;
+
   @IsArray()
   @ArrayMinSize(1)
   @IsString({ each: true })

@@ -17,6 +17,14 @@
   max-width: 300px;
 }
 
+.schedule-page__scope-static {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ap-space-1);
+  min-height: 3rem;
+}
+
 .schedule-page__selects-row {
   display: flex;
   flex-wrap: wrap;

@@ -91,6 +91,14 @@ ion-title {
   font-variant-numeric: tabular-nums;
 }
 
+.live-page__scope {
+  display: inline-block;
+  margin-left: var(--ap-space-2);
+  color: var(--ap-color-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
 .live-page__results {
   margin-left: auto;
   font-size: 0.85rem;

@@ -567,7 +567,9 @@
       "forfeitOf": "Forfait : {{team}}",
       "undoForfeit": "Annuler le forfait",
       "clearScore": "Effacer le score",
-      "validateMatch": "Valider ce match"
+      "validateMatch": "Valider ce match",
+      "unscheduled": "Sans horaire",
+      "scope": "{{category}} · {{division}}"
     },
     "dashboard": {
       "title": "Vue d'ensemble",
@@ -663,6 +665,8 @@
       "title": "Structure",
       "loading": "Chargement…",
       "category": "Catégorie",
+      "competition": "Compétition",
+      "noDivision": "Sans division",
       "unassigned": "{{count}} équipe(s) à placer dans une poule.",
       "points": "Points",
       "win": "Victoire",

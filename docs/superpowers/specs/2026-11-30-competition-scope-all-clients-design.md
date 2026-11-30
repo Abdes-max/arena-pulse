@@ -19,8 +19,10 @@ The competition identity remains the pair **category + optional division**. A di
 
 The shared client-side selection is `{ categoryId, divisionId }`, where `divisionId` may be null.
 
+Organizer selectors use the exported `buildCompetitionScopes` helper from `shared-models` to build these options consistently. Each option key is `${categoryId}|${divisionId ?? 'none'}`; the helper preserves category/division order and adds a null-division option only under the rules below.
+
 - With `divisionsAsSeparateCompetitions` off, one competition is available per category. Existing behavior remains intact; a team’s division is descriptive and does not restrict its opponents.
-- With it on, each category/division pair is a distinct competition. A category with divisions exposes each division and a `Sans division` scope for unassigned teams.
+- With it on, each category/division pair is a distinct competition. A category with divisions exposes each division; show the `Sans division` scope only when at least one team in that category is unassigned. A category with no configured divisions remains one unassigned scope.
 - Teams, phases, groups, brackets, qualification rules, standings, and generated matches remain within their category/division scope. No data is migrated or deleted by selecting another scope.
 - Registration remains category-scoped. A registration does not create a division or choose one for the organizer.
 
@@ -81,7 +83,7 @@ Each stage is a separate PR so the current behavior can be reviewed and CI can p
 
 - Run the repository’s existing Web, mobile, API, and Playwright CI checks for each PR; do not add a new test suite as part of this design unless requested.
 - Verify a non-separated tournament still shows one scope per category.
-- Verify a separated category shows each division and `Sans division`, and that switching never mixes teams, phases, brackets, rankings, or matches.
+- Verify a separated category shows each division and shows `Sans division` only when the category has unassigned teams; switching never mixes teams, phases, brackets, rankings, or matches.
 - Verify the selector is hidden for a single effective scope and defaults to that scope; it appears for multiple categories or multiple separated divisions.
 - Verify “Toutes” keeps teams and standings grouped by category/division, never combines standings, and labels every match with its competition.
 - Verify individual public scope selection survives navigation among Équipes, Classement, and Matchs and survives opening a copied URL.

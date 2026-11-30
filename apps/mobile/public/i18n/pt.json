@@ -567,7 +567,9 @@
       "forfeitOf": "Falta de comparência: {{team}}",
       "undoForfeit": "Anular a falta de comparência",
       "clearScore": "Apagar o resultado",
-      "validateMatch": "Validar este jogo"
+      "validateMatch": "Validar este jogo",
+      "unscheduled": "Sem horário",
+      "scope": "{{category}} · {{division}}"
     },
     "dashboard": {
       "title": "Visão geral",
@@ -663,6 +665,8 @@
       "title": "Estrutura",
       "loading": "A carregar…",
       "category": "Categoria",
+      "competition": "Competição",
+      "noDivision": "Sem divisão",
       "unassigned": "{{count}} equipa(s) por colocar num grupo.",
       "points": "Pontos",
       "win": "Vitória",

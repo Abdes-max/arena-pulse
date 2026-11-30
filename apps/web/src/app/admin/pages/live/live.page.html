@@ -8,7 +8,7 @@
     <p>{{ 'admin.live.empty' | transloco }}</p>
   } @else {
     <ol class="live-page__rotations">
-      @for (rotation of rotations(); track rotation.startTime; let i = $index) {
+      @for (rotation of rotations(); track rotation.key; let i = $index) {
         <li
           class="live-page__rotation"
           [class.live-page__rotation--focus]="isFocus(rotation)"
@@ -17,12 +17,19 @@
           <button
             type="button"
             class="live-page__rotation-header"
-            [attr.aria-expanded]="openStart() === rotation.startTime"
+            [attr.aria-expanded]="isOpen(rotation)"
             (click)="toggle(rotation)"
           >
             <span class="live-page__rotation-title">
               {{ 'admin.live.rotation' | transloco: { number: i + 1 } }}
-              <span class="live-page__time">{{ formatClock(rotation.startTime) }}</span>
+              <span class="live-page__time">
+                @if (rotation.isUnscheduled) {
+                  {{ 'admin.live.unscheduled' | transloco }}
+                } @else {
+                  {{ formatClock(rotation.startTime) }}
+                }
+              </span>
+              <span class="live-page__scope">{{ scopeLabel(rotation) }}</span>
             </span>
             @if (isDone(rotation)) {
               <span class="live-page__results">{{ resultsOf(rotation) }}</span>
@@ -31,12 +38,12 @@
               }}</span>
             } @else if (isFocus(rotation)) {
               <span class="live-page__badge">{{
-                (focusIsCurrent() ? 'admin.live.now' : 'admin.live.next') | transloco
+                (focusIsCurrent(rotation) ? 'admin.live.now' : 'admin.live.next') | transloco
               }}</span>
             }
           </button>
 
-          @if (openStart() === rotation.startTime) {
+          @if (isOpen(rotation)) {
             <div class="live-page__matches">
               @for (match of rotation.matches; track match.id) {
                 <div class="live-page__match">

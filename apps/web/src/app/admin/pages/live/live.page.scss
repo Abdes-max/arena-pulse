@@ -63,6 +63,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.live-page__scope {
+  display: block;
+  margin-top: var(--ap-space-1);
+  color: var(--ap-color-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
 .live-page__badge {
   padding: var(--ap-space-1) var(--ap-space-3);
   border-radius: 999px;

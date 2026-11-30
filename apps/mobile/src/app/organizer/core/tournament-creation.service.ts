@@ -55,10 +55,14 @@ export class TournamentCreationService {
     organizationId: string,
     tournamentId: string,
     categoryId: string,
+    divisionId?: string | null,
   ): Promise<OrganizerPhase[]> {
     return firstValueFrom(
       this.http.get<OrganizerPhase[]>(
         `${this.tournamentBase(organizationId, tournamentId)}/categories/${categoryId}/phases`,
+        {
+          ...(divisionId !== undefined ? { params: { divisionId: divisionId ?? 'none' } } : {}),
+        },
       ),
     );
   }

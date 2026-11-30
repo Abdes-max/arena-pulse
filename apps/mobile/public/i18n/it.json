@@ -567,7 +567,9 @@
       "forfeitOf": "Forfait: {{team}}",
       "undoForfeit": "Annulla il forfait",
       "clearScore": "Cancella il risultato",
-      "validateMatch": "Convalida questa partita"
+      "validateMatch": "Convalida questa partita",
+      "unscheduled": "Senza orario",
+      "scope": "{{category}} · {{division}}"
     },
     "dashboard": {
       "title": "Panoramica",
@@ -663,6 +665,8 @@
       "title": "Struttura",
       "loading": "Caricamento…",
       "category": "Categoria",
+      "competition": "Competizione",
+      "noDivision": "Senza divisione",
       "unassigned": "{{count}} squadra/e da inserire in un girone.",
       "points": "Punti",
       "win": "Vittoria",
