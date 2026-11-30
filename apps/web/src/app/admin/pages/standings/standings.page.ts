@@ -21,8 +21,11 @@ import {
   QualificationTierColor,
   RoundLabelLang,
   setUnitForSport,
+  CompetitionScope,
+  buildCompetitionScopes,
 } from 'shared-models';
 import { showErrorsInSnackbar } from '../../../core/error-snackbar';
+import { TeamsService } from '../../core/teams.service';
 
 interface QualificationTier {
   label: string;
@@ -48,6 +51,7 @@ export class StandingsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
   private readonly tournamentsService = inject(TournamentsService);
+  private readonly teamsService = inject(TeamsService);
   private readonly competitionFormatsService = inject(CompetitionFormatsService);
   private readonly standingsService = inject(StandingsService);
   private readonly assetUrl = inject(AssetUrlService);
@@ -71,6 +75,9 @@ export class StandingsPage {
   private readonly errorSnackbar = showErrorsInSnackbar(this.errorMessage);
 
   protected readonly categories = signal<Category[]>([]);
+  protected readonly scopes = signal<CompetitionScope[]>([]);
+  protected readonly selectedDivisionId = signal<string | null>(null);
+  protected readonly divisionsSeparated = signal(false);
   protected readonly selectedCategoryId = signal('');
   protected readonly phases = signal<CompetitionPhase[]>([]);
   // '', a phase id, or the synthetic 'final' pseudo-phase (see phaseOptions).
@@ -181,8 +188,25 @@ export class StandingsPage {
     return map;
   });
 
-  protected readonly categoryOptions = computed<SelectOption[]>(() =>
-    this.categories().map((category) => ({ value: category.id, label: category.name })),
+  protected readonly scopeOptions = computed<SelectOption[]>(() => {
+    const categoryById = new Map(this.categories().map((category) => [category.id, category]));
+    return this.scopes().map((scope) => {
+      const category = categoryById.get(scope.categoryId)!;
+      const division = category.divisions.find((item) => item.id === scope.divisionId);
+      const label = division
+        ? `${category.name} – ${division.name}`
+        : category.divisions.length > 0 && this.divisionsSeparated()
+          ? `${category.name} – ${this.transloco.translate(
+              'admin.structure.noDivision',
+              {},
+              this.languageService.language(),
+            )}`
+          : category.name;
+      return { value: scope.key, label };
+    });
+  });
+  protected readonly selectedScopeKey = computed(
+    () => `${this.selectedCategoryId()}|${this.selectedDivisionId() ?? 'none'}`,
   );
   // Every selectable "view" for this category: each pool phase, each
   // knockout tier, and -- once there's at least one knockout tier -- a
@@ -244,13 +268,28 @@ export class StandingsPage {
     }
     this.loading.set(true);
     try {
-      const categories = await this.tournamentsService.listCategories(
-        organizationId,
-        this.tournamentId,
+      const [categories, tournament, teams] = await Promise.all([
+        this.tournamentsService.listCategories(organizationId, this.tournamentId),
+        this.tournamentsService.getTournament(organizationId, this.tournamentId),
+        this.teamsService.listTeams(organizationId, this.tournamentId),
+      ]);
+      this.divisionsSeparated.set(tournament.divisionsAsSeparateCompetitions ?? false);
+      const categoriesWithUnassignedTeams = new Set(
+        categories
+          .filter((category) =>
+            teams.some((team) => team.categoryId === category.id && !team.divisionId),
+          )
+          .map((category) => category.id),
       );
+      const scopes = buildCompetitionScopes(
+        categories,
+        this.divisionsSeparated(),
+        categoriesWithUnassignedTeams,
+      );
+      this.scopes.set(scopes);
       this.categories.set(categories);
-      if (categories.length > 0) {
-        this.selectedCategoryId.set(categories[0].id);
+      if (scopes.length > 0) {
+        this.setScope(scopes[0]);
         await this.loadPhases();
       }
     } catch {
@@ -260,9 +299,16 @@ export class StandingsPage {
     }
   }
 
-  protected async onCategoryChange(categoryId: string): Promise<void> {
-    this.selectedCategoryId.set(categoryId);
+  protected async onCategoryChange(scopeKey: string): Promise<void> {
+    const scope = this.scopes().find((item) => item.key === scopeKey);
+    if (!scope) return;
+    this.setScope(scope);
     await this.loadPhases();
+  }
+
+  private setScope(scope: CompetitionScope): void {
+    this.selectedCategoryId.set(scope.categoryId);
+    this.selectedDivisionId.set(scope.divisionId);
   }
 
   private async loadPhases(): Promise<void> {
@@ -272,6 +318,7 @@ export class StandingsPage {
       return;
     }
     this.selectedPhaseId.set('');
+    this.phases.set([]);
     this.groupStandingsByPhase.set(new Map());
     this.bracketRawByPhase.set(new Map());
     this.finalRankingRaw.set([]);
@@ -281,6 +328,7 @@ export class StandingsPage {
         organizationId,
         this.tournamentId,
         categoryId,
+        this.divisionsSeparated() ? this.selectedDivisionId() : undefined,
       );
       this.phases.set(phases);
 

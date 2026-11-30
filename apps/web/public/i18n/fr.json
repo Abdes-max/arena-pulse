@@ -1654,6 +1654,7 @@
       "loading": "Chargement…",
       "addCategoryFirst": "Ajoutez d'abord une catégorie sur la page du tournoi.",
       "categoryLabel": "Catégorie",
+      "scopeLabel": "Comp?tition",
       "phaseLabel": "Phase",
       "knockoutOnlyNote": "Ce tournoi est en format Élimination directe : générez d'abord le tableau sur la page Structure de cette catégorie.",
       "addPoolPhaseFirst": "Ajoutez d'abord une phase de poules sur la page Structure de cette catégorie.",

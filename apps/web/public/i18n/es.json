@@ -1552,6 +1552,7 @@
       "loading": "Cargando…",
       "addCategoryFirst": "Añade primero una categoría en la página del torneo.",
       "categoryLabel": "Categoría",
+      "scopeLabel": "Competici?n",
       "phaseLabel": "Fase",
       "knockoutOnlyNote": "Este torneo tiene formato de eliminación directa: genere primero el cuadro en la página Estructura de esta categoría.",
       "addPoolPhaseFirst": "Añade primero una fase de grupos en la página Estructura de esta categoría.",

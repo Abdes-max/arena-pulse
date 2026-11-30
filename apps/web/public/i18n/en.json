@@ -1654,6 +1654,7 @@
       "loading": "Loading…",
       "addCategoryFirst": "Add a category first on the tournament page.",
       "categoryLabel": "Category",
+      "scopeLabel": "Competition",
       "phaseLabel": "Phase",
       "knockoutOnlyNote": "This tournament is in Knockout format: generate the bracket on this category’s Structure page first.",
       "addPoolPhaseFirst": "Add a pool phase first on this category’s Structure page.",

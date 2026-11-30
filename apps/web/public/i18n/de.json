@@ -1552,6 +1552,7 @@
       "loading": "Wird geladen…",
       "addCategoryFirst": "Fügen Sie zuerst eine Kategorie auf der Turnierseite hinzu.",
       "categoryLabel": "Kategorie",
+      "scopeLabel": "Wettbewerb",
       "phaseLabel": "Phase",
       "knockoutOnlyNote": "Dieses Turnier hat das Format K.-o.-Runde: Erstellen Sie zuerst den Turnierbaum auf der Strukturseite dieser Kategorie.",
       "addPoolPhaseFirst": "Fügen Sie zuerst eine Gruppenphase auf der Strukturseite dieser Kategorie hinzu.",
