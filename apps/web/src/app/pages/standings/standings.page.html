@@ -3,12 +3,15 @@
     <h2 class="standings-page__scope-title">{{ scopeLabel }}</h2>
   }
 
+  @if (loadError()) {
+    <p role="alert">{{ 'feedback.error' | transloco }}</p>
+  }
   @if (loading()) {
     <p>{{ 'shell.loading' | transloco }}</p>
-  } @else if (loadError()) {
-    <p role="alert">{{ 'feedback.error' | transloco }}</p>
   } @else if (tabs().length === 0) {
-    <p>{{ 'standings.noPhase' | transloco }}</p>
+    @if (!loadError()) {
+      <p>{{ 'standings.noPhase' | transloco }}</p>
+    }
   } @else {
     <ap-tabs
       class="standings-page__phase-tabs"
@@ -32,114 +35,127 @@
         <section class="standings-page__group">
           <h2 [attr.aria-level]="label() ? 3 : null">
             {{ group.groupName }}
-            @if (!group.standings.isComplete) {
+            @if (group.standings && (!group.standings.isComplete || group.standingsError)) {
               <span class="standings-page__provisional"
                 >({{ 'standings.provisional' | transloco }})</span
               >
             }
           </h2>
-          <div class="standings-page__table-scroll">
-            <table class="standings-page__table standings-page__group-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>{{ 'standings.table.team' | transloco }}</th>
-                  <th></th>
-                  <th [title]="'standings.table.playedFull' | transloco">
-                    {{ 'standings.table.played' | transloco }}
-                  </th>
-                  <th [title]="'standings.table.wonFull' | transloco">
-                    {{ 'standings.table.won' | transloco }}
-                  </th>
-                  @if (!isSets()) {
-                    <th [title]="'standings.table.drawnFull' | transloco">
-                      {{ 'standings.table.drawn' | transloco }}
+          @if (group.standingsError || group.qualificationsError) {
+            <p role="alert">{{ 'feedback.error' | transloco }}</p>
+          }
+          @if (group.standings; as standings) {
+            <div class="standings-page__table-scroll">
+              <table class="standings-page__table standings-page__group-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>{{ 'standings.table.team' | transloco }}</th>
+                    <th></th>
+                    <th [title]="'standings.table.playedFull' | transloco">
+                      {{ 'standings.table.played' | transloco }}
                     </th>
-                  }
-                  <th [title]="'standings.table.lostFull' | transloco">
-                    {{ 'standings.table.lost' | transloco }}
-                  </th>
-                  <th
-                    [title]="
-                      'standings.table.' + (isSets() ? 'setsForFull' : 'goalsForFull') | transloco
-                    "
-                  >
-                    {{ 'standings.table.' + (isSets() ? 'setsFor' : 'goalsFor') | transloco }}
-                  </th>
-                  <th
-                    [title]="
-                      'standings.table.' + (isSets() ? 'setsAgainstFull' : 'goalsAgainstFull')
-                        | transloco
-                    "
-                  >
-                    {{
-                      'standings.table.' + (isSets() ? 'setsAgainst' : 'goalsAgainst') | transloco
-                    }}
-                  </th>
-                  <th>+/-</th>
-                  @if (isSets()) {
-                    <th [title]="'standings.table.' + gameDiffKey() + 'Full' | transloco">
-                      {{ 'standings.table.' + gameDiffKey() | transloco }}
+                    <th [title]="'standings.table.wonFull' | transloco">
+                      {{ 'standings.table.won' | transloco }}
                     </th>
-                  }
-                  <th [title]="'standings.table.pointsFull' | transloco">
-                    {{ 'standings.table.points' | transloco }}
-                  </th>
-                  <th>Rating</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of group.standings.rows; track row.teamId) {
-                  @let tier = qualificationTier(group, row.teamId);
-                  <tr
-                    [class.standings-page__row--qualified]="
-                      qualificationTierPhases().length < 2 && inQualifyingZone(group, row.position)
-                    "
-                    [style.background]="zoneTier(group, row.position)?.soft ?? null"
-                  >
-                    <td>{{ row.position }}</td>
-                    <td class="standings-page__team-cell">
-                      <span class="standings-page__team-cell-inner">
-                        @if (logoUrl(row.teamLogoUrl); as logo) {
-                          <img class="standings-page__team-logo" [src]="logo" alt="" />
-                        }
-                        {{ row.teamName }}
-                      </span>
-                    </td>
-                    <td>
-                      @if (qualificationTierPhases().length < 2) {
-                        @if (isQualified(group, row.teamId)) {
-                          <ap-badge status="qualified" />
-                        }
-                      } @else if (tier) {
-                        <span class="standings-page__tier-badge" [style.color]="tier.color">{{
-                          tier.label
-                        }}</span>
-                      }
-                    </td>
-                    <td>{{ row.played }}</td>
-                    <td>{{ row.won }}</td>
                     @if (!isSets()) {
-                      <td>{{ row.drawn }}</td>
+                      <th [title]="'standings.table.drawnFull' | transloco">
+                        {{ 'standings.table.drawn' | transloco }}
+                      </th>
                     }
-                    <td>{{ row.lost }}</td>
-                    <td>{{ row.goalsFor }}</td>
-                    <td>{{ row.goalsAgainst }}</td>
-                    <td>{{ row.goalDifference }}</td>
+                    <th [title]="'standings.table.lostFull' | transloco">
+                      {{ 'standings.table.lost' | transloco }}
+                    </th>
+                    <th
+                      [title]="
+                        'standings.table.' + (isSets() ? 'setsForFull' : 'goalsForFull') | transloco
+                      "
+                    >
+                      {{ 'standings.table.' + (isSets() ? 'setsFor' : 'goalsFor') | transloco }}
+                    </th>
+                    <th
+                      [title]="
+                        'standings.table.' + (isSets() ? 'setsAgainstFull' : 'goalsAgainstFull')
+                          | transloco
+                      "
+                    >
+                      {{
+                        'standings.table.' + (isSets() ? 'setsAgainst' : 'goalsAgainst') | transloco
+                      }}
+                    </th>
+                    <th>+/-</th>
                     @if (isSets()) {
-                      <td>{{ row.gameDifference }}</td>
+                      <th [title]="'standings.table.' + gameDiffKey() + 'Full' | transloco">
+                        {{ 'standings.table.' + gameDiffKey() | transloco }}
+                      </th>
                     }
-                    <td class="standings-page__points">{{ row.points }}</td>
-                    <td>{{ row.rating | number: '1.1-1' }}</td>
+                    <th [title]="'standings.table.pointsFull' | transloco">
+                      {{ 'standings.table.points' | transloco }}
+                    </th>
+                    <th>Rating</th>
                   </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  @for (row of standings.rows; track row.teamId) {
+                    @let tier = qualificationTier(group, row.teamId);
+                    <tr
+                      [class.standings-page__row--qualified]="
+                        qualificationTierPhases().length < 2 &&
+                        inQualifyingZone(group, row.position)
+                      "
+                      [style.background]="zoneTier(group, row.position)?.soft ?? null"
+                    >
+                      <td>{{ row.position }}</td>
+                      <td class="standings-page__team-cell">
+                        <span class="standings-page__team-cell-inner">
+                          @if (logoUrl(row.teamLogoUrl); as logo) {
+                            <img class="standings-page__team-logo" [src]="logo" alt="" />
+                          }
+                          {{ row.teamName }}
+                        </span>
+                      </td>
+                      <td>
+                        @if (qualificationTierPhases().length < 2) {
+                          @if (isQualified(group, row.teamId)) {
+                            <ap-badge status="qualified" />
+                          }
+                        } @else if (tier) {
+                          <span class="standings-page__tier-badge" [style.color]="tier.color">{{
+                            tier.label
+                          }}</span>
+                        }
+                      </td>
+                      <td>{{ row.played }}</td>
+                      <td>{{ row.won }}</td>
+                      @if (!isSets()) {
+                        <td>{{ row.drawn }}</td>
+                      }
+                      <td>{{ row.lost }}</td>
+                      <td>{{ row.goalsFor }}</td>
+                      <td>{{ row.goalsAgainst }}</td>
+                      <td>{{ row.goalDifference }}</td>
+                      @if (isSets()) {
+                        <td>{{ row.gameDifference }}</td>
+                      }
+                      <td class="standings-page__points">{{ row.points }}</td>
+                      <td>{{ row.rating | number: '1.1-1' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else if (!group.standingsError) {
+            <p>{{ 'shell.loading' | transloco }}</p>
+          }
         </section>
       }
     }
 
+    @if (selectedBracketStatus() === 'error') {
+      <p role="alert">{{ 'feedback.error' | transloco }}</p>
+    } @else if (selectedBracketStatus() === 'loading' && !selectedBracket()) {
+      <p>{{ 'shell.loading' | transloco }}</p>
+    }
     @if (selectedBracket(); as bracket) {
       @if (bracket.rounds.length === 0) {
         <p class="standings-page__empty">{{ 'standings.bracketNotGenerated' | transloco }}</p>
@@ -294,8 +310,13 @@
       }
     }
 
-    @if (selectedTab() === 'final') {
-      @if (finalRanking().length === 0) {
+    @if (selectedTab() === 'final' && !loadError()) {
+      @let ranking = finalRanking();
+      @if (ranking.status === 'loading') {
+        <p>{{ 'shell.loading' | transloco }}</p>
+      } @else if (ranking.status === 'error') {
+        <p role="alert">{{ 'feedback.error' | transloco }}</p>
+      } @else if (ranking.value.length === 0) {
         <p class="standings-page__empty">
           {{ 'standings.finalRankingEmpty' | transloco }}
         </p>
