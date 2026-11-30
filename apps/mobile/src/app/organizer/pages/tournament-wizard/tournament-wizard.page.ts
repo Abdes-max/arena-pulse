@@ -603,7 +603,11 @@ export class OrganizerTournamentWizardPage {
           .sort((a, b) => a.position - b.position)
           .map((field) => ({ id: field.id, name: field.name })),
       );
-      const realPhases = phases.filter((phase) => !phase.isSeedPhase);
+      const selectedDivisionId = this.selectedCompetition()?.divisionId ?? null;
+      const realPhases = phases.filter((phase) =>
+        !phase.isSeedPhase && phase.type === 'GROUP_STAGE' &&
+        (!this.divisionsAsSeparateCompetitions() || phase.divisionId === selectedDivisionId),
+      );
       const [slotLists, matchLists] = await Promise.all([
         Promise.all(
           fields.map((f) => this.scheduleApi.listSlots(organizationId, tournamentId, f.id)),
@@ -1023,33 +1027,8 @@ export class OrganizerTournamentWizardPage {
         await this.loadStructureForScope(scopeCategoryId, scopeDivisionId === 'none' ? null : scopeDivisionId, option.value);
       }
       this.structureSummary.set(this.structureSummariesByScope.get(this.selectedCompetitionKey()) ?? null);
-      this.groupPhaseId = this.groupPhaseIdsByScope.get(this.selectedCompetitionKey()) ?? null;
-      const groupPhase = this.groupPhaseId ? { id: this.groupPhaseId } : null;
-      if (!groupPhase) return;
-      const matches = await this.creationApi.listMatches(
-        organizationId,
-        tournamentId,
-        groupPhase.id,
-      );
-      if (matches.length > 0) {
-        this.matches.set(matches);
-        // Prefill the generation settings from the calendar that exists, so
-        // "Régénérer" keeps its day, kickoff and fields unless changed.
-        const starts = matches
-          .map((match) => match.timeSlot?.startTime)
-          .filter((start): start is string => !!start)
-          .sort();
-        if (starts[0]) {
-          const first = new Date(starts[0]);
-          this.scheduleDate.set(toIsoDate(first));
-          this.scheduleTime.set(
-            `${String(first.getHours()).padStart(2, '0')}:${String(first.getMinutes()).padStart(2, '0')}`,
-          );
-        }
-        const fieldNames = new Set(matches.map((match) => match.timeSlot?.field.name));
-        fieldNames.delete(undefined);
-        this.fieldCount.set(String(Math.max(1, fieldNames.size)));
-      }
+      this.structureSummary.set(this.structureSummariesByScope.get(this.selectedCompetitionKey()) ?? null);
+      await this.loadCalendarForScope(this.selectedCompetitionKey());
     } catch {
       this.errorMessage.set('organizer.wizard.errorGeneric');
     } finally {
@@ -1150,6 +1129,42 @@ export class OrganizerTournamentWizardPage {
       this.structureSummary.set(summary);
       this.groupPhaseId = groupPhaseId;
     }
+  }
+
+  private resetCalendarSettings(): void {
+    this.matches.set(null);
+    this.scheduleDate.set(this.startDate() || tomorrowIsoDate());
+    this.scheduleTime.set('09:00');
+    this.fieldCount.set('1');
+  }
+
+  private async loadCalendarForScope(key: string): Promise<void> {
+    this.resetCalendarSettings();
+    this.boardFields.set([]);
+    this.boardPhases.set([]);
+    this.boardSlots.set(new Map());
+    this.boardMatches.set([]);
+    const [categoryId, divisionKey] = key.split('|');
+    if (!categoryId || !this.organizationId || !this.tournamentId) return;
+    if (!this.groupPhaseIdsByScope.has(key)) {
+      await this.loadStructureForScope(categoryId, divisionKey === 'none' ? null : divisionKey, key);
+    }
+    if (key !== this.selectedCompetitionKey()) return;
+    this.groupPhaseId = this.groupPhaseIdsByScope.get(key) ?? null;
+    if (!this.groupPhaseId) return;
+    const matches = await this.creationApi.listMatches(this.organizationId, this.tournamentId, this.groupPhaseId);
+    if (key !== this.selectedCompetitionKey()) return;
+    if (matches.length === 0) return;
+    this.matches.set(matches);
+    const starts = matches.map((match) => match.timeSlot?.startTime).filter((start): start is string => !!start).sort();
+    if (starts[0]) {
+      const first = new Date(starts[0]);
+      this.scheduleDate.set(toIsoDate(first));
+      this.scheduleTime.set(`${String(first.getHours()).padStart(2, '0')}:${String(first.getMinutes()).padStart(2, '0')}`);
+    }
+    const fieldNames = new Set(matches.map((match) => match.timeSlot?.field.name));
+    fieldNames.delete(undefined);
+    this.fieldCount.set(String(Math.max(1, fieldNames.size)));
   }
 
   /**
@@ -1467,6 +1482,11 @@ export class OrganizerTournamentWizardPage {
         this.structureSummary.set(this.structureSummariesByScope.get(key) ?? null);
       }
       this.groupPhaseId = this.groupPhaseIdsByScope.get(key) ?? null;
+    }
+    if (this.step() === 4) {
+      const scope = this.selectedCompetition();
+      if (scope) this.categoryId = scope.categoryId;
+      await this.loadCalendarForScope(key);
     }
     this.editingTeamIndex.set(null);
     this.editTeamName.set('');
