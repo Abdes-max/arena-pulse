@@ -28,6 +28,13 @@ interface PoolErrorBody {
   code?: string;
 }
 
+interface MatchScope {
+  competitionKey: string;
+  categoryName: string;
+  divisionName: string | null;
+  categoryHasDivisions: boolean;
+}
+
 /**
  * "Jour J": the day-of score entry, one rotation ("série") at a time --
  * the one being played is opened and highlighted, every field's match is on
@@ -76,6 +83,8 @@ export class LivePage {
   // of sets instead of a +/- counter; the API recomputes the sets won.
   private readonly tournament = signal<TournamentDetail | null>(null);
   private readonly phases = signal<CompetitionPhase[]>([]);
+  private readonly matchScopes = signal<Map<string, MatchScope>>(new Map());
+  private readonly divisionsSeparate = signal(false);
   protected readonly isSetsFormat = computed(() => this.tournament()?.scoreFormat === 'SETS');
   protected readonly setsDrafts = signal<Map<string, SetDraft[]>>(new Map());
   protected readonly setsLabels = computed(() => {
@@ -92,15 +101,43 @@ export class LivePage {
   /** Rotation the organizer opened by hand; null = follow the one being played. */
   protected readonly openedStart = signal<string | null>(null);
 
-  protected readonly rotations = computed(() => groupRotations(this.matches()));
-  private readonly picked = computed(() => pickCurrentAndNext(this.rotations(), new Date()));
-  private readonly focusStart = computed(() => {
-    const { current, next } = this.picked();
-    return (current ?? next)?.startTime ?? null;
+  protected readonly rotations = computed(() =>
+    groupRotations(this.matches(), (match) => this.matchScopes().get(match.id)?.competitionKey),
+  );
+  private readonly pickedByCompetition = computed(() => {
+    const groups = new Map<string, Rotation[]>();
+    for (const rotation of this.rotations()) {
+      const key = rotation.competitionKey ?? '';
+      groups.set(key, [...(groups.get(key) ?? []), rotation]);
+    }
+    return new Map(
+      [...groups].map(([key, rotations]) => [key, pickCurrentAndNext(rotations, new Date())]),
+    );
   });
   /** False before the focused rotation has kicked off -- its badge then reads "À suivre". */
-  protected readonly focusIsCurrent = computed(() => this.picked().current !== null);
-  protected readonly openStart = computed(() => this.openedStart() ?? this.focusStart());
+  protected isFocus(rotation: Rotation): boolean {
+    const picked = this.pickedByCompetition().get(rotation.competitionKey ?? '');
+    return (picked?.current ?? picked?.next)?.key === rotation.key;
+  }
+
+  protected focusIsCurrent(rotation: Rotation): boolean {
+    return (
+      this.pickedByCompetition().get(rotation.competitionKey ?? '')?.current?.key === rotation.key
+    );
+  }
+
+  protected isOpen(rotation: Rotation): boolean {
+    return this.openedStart() === null
+      ? this.isFocus(rotation)
+      : this.openedStart() === rotation.key;
+  }
+
+  protected readonly openStart = computed(
+    () =>
+      this.openedStart() ??
+      this.rotations().find((rotation) => this.isFocus(rotation))?.key ??
+      null,
+  );
 
   constructor() {
     void this.load();
@@ -117,18 +154,36 @@ export class LivePage {
         this.tournamentsService.listCategories(organizationId, this.tournamentId),
       ]);
       this.tournament.set(tournament);
-      const phases = (
-        await Promise.all(
-          categories.map((category) =>
-            this.competitionFormatsService.listPhases(
-              organizationId,
-              this.tournamentId,
-              category.id,
-            ),
+      this.divisionsSeparate.set(tournament.divisionsAsSeparateCompetitions);
+      const categoryPhases = await Promise.all(
+        categories.map(async (category) => ({
+          category,
+          phases: await this.competitionFormatsService.listPhases(
+            organizationId,
+            this.tournamentId,
+            category.id,
           ),
-        )
-      ).flat();
+        })),
+      );
+      const phases = categoryPhases.flatMap(({ phases: categoryPhaseList }) => categoryPhaseList);
       this.phases.set(phases);
+      const phaseScopes = new Map<string, MatchScope>();
+      for (const { category, phases: categoryPhaseList } of categoryPhases) {
+        for (const phase of categoryPhaseList) {
+          const division = category.divisions.find((item) => item.id === phase.divisionId);
+          const competitionKey = tournament.divisionsAsSeparateCompetitions
+            ? `${category.id}:${phase.divisionId ?? ''}`
+            : category.id;
+          const scope = {
+            competitionKey,
+            categoryName: category.name,
+            divisionName: division?.name ?? null,
+            categoryHasDivisions: category.divisions.length > 0,
+          };
+          phase.groups.forEach((group) => phaseScopes.set(`group:${group.id}`, scope));
+          if (phase.knockoutBracket) phaseScopes.set(`bracket:${phase.knockoutBracket.id}`, scope);
+        }
+      }
       const matches = (
         await Promise.all(
           phases.map((phase) =>
@@ -136,6 +191,23 @@ export class LivePage {
           ),
         )
       ).flat();
+      const matchScopeEntries: [string, MatchScope][] = matches.map((match) => {
+        const groupScope = match.groupId ? phaseScopes.get(`group:${match.groupId}`) : undefined;
+        const bracketScope = match.knockoutBracketId
+          ? phaseScopes.get(`bracket:${match.knockoutBracketId}`)
+          : undefined;
+        const scope: MatchScope | undefined = groupScope ?? bracketScope;
+        return [
+          match.id,
+          scope ?? {
+            competitionKey: 'unknown',
+            categoryName: '',
+            divisionName: null,
+            categoryHasDivisions: false,
+          },
+        ];
+      });
+      this.matchScopes.set(new Map<string, MatchScope>(matchScopeEntries));
       this.matches.set(matches);
       void this.loadShootoutRules(organizationId, phases);
       this.drafts.set(new Map());
@@ -186,7 +258,7 @@ export class LivePage {
 
   /** Validates this match alone (the rest of the rotation may still be playing). */
   protected async validateMatch(match: Match): Promise<void> {
-    const opened = this.openStart();
+    const opened = this.openedStart();
     await this.save({ startTime: match.timeSlot?.startTime ?? '', matches: [match] }, true);
     this.openedStart.set(opened);
   }
@@ -248,10 +320,6 @@ export class LivePage {
     } finally {
       this.saving.set(false);
     }
-  }
-
-  protected isFocus(rotation: Rotation): boolean {
-    return rotation.startTime === this.focusStart();
   }
 
   protected isDone(rotation: Rotation): boolean {
@@ -389,7 +457,30 @@ export class LivePage {
   }
 
   protected toggle(rotation: Rotation): void {
-    this.openedStart.set(this.openStart() === rotation.startTime ? '' : rotation.startTime);
+    this.openedStart.set(this.openStart() === rotation.key ? '' : rotation.key);
+  }
+
+  protected scopeLabel(rotation: Rotation): string {
+    const scope = this.matchScopes().get(rotation.matches[0]?.id);
+    if (!scope) return '';
+    if (!this.divisionsSeparate()) return scope.categoryName;
+    if (scope.divisionName) {
+      return this.transloco.translate(
+        'admin.live.scope',
+        {
+          category: scope.categoryName,
+          division: scope.divisionName,
+        },
+        this.languageService.language(),
+      );
+    }
+    return scope.categoryHasDivisions
+      ? this.transloco.translate(
+          'admin.live.scopeUnassigned',
+          { category: scope.categoryName },
+          this.languageService.language(),
+        )
+      : scope.categoryName;
   }
 
   protected scoreOf(match: Match): DraftScore {
@@ -440,7 +531,10 @@ export class LivePage {
     this.drafts.update((drafts) => new Map(drafts).set(match.id, next));
   }
 
-  protected async save(rotation: Rotation, validate: boolean): Promise<void> {
+  protected async save(
+    rotation: Pick<Rotation, 'startTime' | 'matches'>,
+    validate: boolean,
+  ): Promise<void> {
     const organizationId = this.authService.organizations()[0]?.id;
     const playable = rotation.matches.filter((match) => this.isPlayable(match));
     if (!organizationId || playable.length === 0) {

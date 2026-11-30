@@ -604,6 +604,8 @@
       "loading": "Loading…",
       "empty": "No match scheduled yet.",
       "rotation": "Rotation {{number}}",
+      "scope": "{{category}} · {{division}}",
+      "scopeUnassigned": "{{category}} · Sin división",
       "now": "Now",
       "next": "Up next",
       "done": "Done",

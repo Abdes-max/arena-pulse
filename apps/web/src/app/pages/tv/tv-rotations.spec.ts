@@ -25,6 +25,38 @@ describe('groupRotations', () => {
 
     expect(rotations.map((r) => r.matches.map((m) => m.id))).toEqual([['a'], ['c', 'b']]);
   });
+
+  it('keeps same-time matches in separate competitions when a key is provided', () => {
+    const matches = [
+      match('a1', T1, 'Terrain 1'),
+      match('a2', T1, 'Terrain 2'),
+      match('b1', T1, 'Terrain 3'),
+    ];
+    const scopeByMatch = new Map([
+      ['a1', 'category-a:division-1'],
+      ['a2', 'category-a:division-1'],
+      ['b1', 'category-b:division-1'],
+    ]);
+
+    const rotations = groupRotations(matches, (item) => scopeByMatch.get(item.id));
+
+    expect(rotations).toHaveLength(2);
+    expect(rotations.map((rotation) => rotation.matches.map((item) => item.id))).toEqual([
+      ['a1', 'a2'],
+      ['b1'],
+    ]);
+    expect(rotations.map((rotation) => rotation.competitionKey)).toEqual([
+      'category-a:division-1',
+      'category-b:division-1',
+    ]);
+  });
+
+  it('keeps time-only grouping when no competition key is provided', () => {
+    const rotations = groupRotations([match('a', T1, 'Terrain 1'), match('b', T1, 'Terrain 2')]);
+
+    expect(rotations).toHaveLength(1);
+    expect(rotations[0].matches.map((item) => item.id)).toEqual(['a', 'b']);
+  });
 });
 
 describe('pickCurrentAndNext', () => {

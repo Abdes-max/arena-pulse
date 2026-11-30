@@ -706,6 +706,8 @@
       "loading": "Chargement…",
       "empty": "Aucun match planifié pour l’instant.",
       "rotation": "Série {{number}}",
+      "scope": "{{category}} · {{division}}",
+      "scopeUnassigned": "{{category}} · Sans division",
       "now": "En cours",
       "next": "À suivre",
       "done": "Terminée",

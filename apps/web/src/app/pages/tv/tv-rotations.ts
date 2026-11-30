@@ -1,27 +1,42 @@
 import { Match } from 'shared-models';
 
 export interface Rotation {
+  /** Stable identity for one competition at one kickoff time. */
+  key: string;
   startTime: string;
+  competitionKey?: string;
   matches: Match[];
 }
 
 const FINISHED = new Set(['COMPLETED', 'FORFEITED', 'CANCELLED']);
 
 /** Groups scheduled matches by kickoff time -- one group per "série" every field plays together. */
-export function groupRotations(matches: readonly Match[]): Rotation[] {
-  const byStart = new Map<number, Match[]>();
+export function groupRotations(
+  matches: readonly Match[],
+  competitionKey?: (match: Match) => string | undefined,
+): Rotation[] {
+  const byStart = new Map<string, { start: number; competitionKey?: string; matches: Match[] }>();
   for (const match of matches) {
     if (!match.timeSlot) {
       continue;
     }
-    const key = new Date(match.timeSlot.startTime).getTime();
-    byStart.set(key, [...(byStart.get(key) ?? []), match]);
+    const start = new Date(match.timeSlot.startTime).getTime();
+    const scope = competitionKey?.(match);
+    const key = `${scope ?? ''}\u0000${start}`;
+    const group = byStart.get(key) ?? { start, competitionKey: scope, matches: [] };
+    group.matches.push(match);
+    byStart.set(key, group);
   }
   return [...byStart.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([start, group]) => ({
-      startTime: new Date(start).toISOString(),
-      matches: [...group].sort((a, b) =>
+    .sort(
+      ([, a], [, b]) =>
+        a.start - b.start || (a.competitionKey ?? '').localeCompare(b.competitionKey ?? ''),
+    )
+    .map(([key, group]) => ({
+      key,
+      competitionKey: group.competitionKey,
+      startTime: new Date(group.start).toISOString(),
+      matches: [...group.matches].sort((a, b) =>
         (a.timeSlot?.field.name ?? '').localeCompare(b.timeSlot?.field.name ?? '', undefined, {
           numeric: true,
         }),
