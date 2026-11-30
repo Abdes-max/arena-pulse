@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   OrganizerCategory,
+  OrganizerDivision,
   OrganizerPhase,
   StructurePresetResult,
   WizardStructureFormat,
@@ -85,6 +86,76 @@ export class TournamentCreationService {
       this.http.post<OrganizerCategory>(
         `${this.tournamentBase(organizationId, tournamentId)}/categories`,
         { name },
+      ),
+    );
+  }
+
+  updateCategory(
+    organizationId: string,
+    tournamentId: string,
+    categoryId: string,
+    payload: { name?: string; position?: number },
+  ): Promise<OrganizerCategory> {
+    return firstValueFrom(
+      this.http.patch<OrganizerCategory>(
+        `${this.tournamentBase(organizationId, tournamentId)}/categories/${categoryId}`,
+        payload,
+      ),
+    );
+  }
+
+  removeCategory(organizationId: string, tournamentId: string, categoryId: string): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(
+        `${this.tournamentBase(organizationId, tournamentId)}/categories/${categoryId}`,
+      ),
+    );
+  }
+
+  listDivisions(
+    organizationId: string,
+    tournamentId: string,
+    categoryId: string,
+  ): Promise<OrganizerDivision[]> {
+    return firstValueFrom(
+      this.http.get<OrganizerDivision[]>(
+        `${this.tournamentBase(organizationId, tournamentId)}/categories/${categoryId}/divisions`,
+      ),
+    );
+  }
+
+  createDivision(
+    organizationId: string,
+    tournamentId: string,
+    categoryId: string,
+    payload: { name: string; colorHex?: string; position?: number },
+  ): Promise<OrganizerDivision> {
+    return firstValueFrom(
+      this.http.post<OrganizerDivision>(
+        `${this.tournamentBase(organizationId, tournamentId)}/categories/${categoryId}/divisions`,
+        payload,
+      ),
+    );
+  }
+
+  updateDivision(
+    organizationId: string,
+    tournamentId: string,
+    divisionId: string,
+    payload: { name?: string; colorHex?: string; position?: number },
+  ): Promise<OrganizerDivision> {
+    return firstValueFrom(
+      this.http.patch<OrganizerDivision>(
+        `${this.tournamentBase(organizationId, tournamentId)}/divisions/${divisionId}`,
+        payload,
+      ),
+    );
+  }
+
+  removeDivision(organizationId: string, tournamentId: string, divisionId: string): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(
+        `${this.tournamentBase(organizationId, tournamentId)}/divisions/${divisionId}`,
       ),
     );
   }

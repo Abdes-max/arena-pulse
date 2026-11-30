@@ -21,10 +21,11 @@ export class OrganizerTeamsService {
     organizationId: string,
     tournamentId: string,
     categoryId: string,
+    divisionId?: string,
   ): Promise<OrganizerTeam[]> {
     return firstValueFrom(
       this.http.get<OrganizerTeam[]>(this.base(organizationId, tournamentId), {
-        params: { categoryId },
+        params: { categoryId, ...(divisionId !== undefined ? { divisionId } : {}) },
       }),
     );
   }
@@ -32,7 +33,7 @@ export class OrganizerTeamsService {
   createTeam(
     organizationId: string,
     tournamentId: string,
-    payload: { name: string; categoryId: string; externalClubId?: string },
+    payload: { name: string; categoryId: string; divisionId?: string; externalClubId?: string },
   ): Promise<OrganizerTeam> {
     return firstValueFrom(
       this.http.post<OrganizerTeam>(this.base(organizationId, tournamentId), payload),

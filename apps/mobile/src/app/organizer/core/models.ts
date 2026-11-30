@@ -42,6 +42,7 @@ export interface OrganizerTournament {
   status: TournamentStatus;
   sportId: string;
   sportName: string;
+  divisionsAsSeparateCompetitions: boolean;
   /** Game format, e.g. "8 vs 8". */
   format?: string | null;
   // "SETS" sports (padel, tennis...) record each set; see ScoreFormat in shared-models.
@@ -133,6 +134,14 @@ export interface OrganizerTeam {
 export interface OrganizerCategory {
   id: string;
   name: string;
+  divisions: OrganizerDivision[];
+}
+
+export interface OrganizerDivision {
+  id: string;
+  name: string;
+  colorHex: string | null;
+  position: number;
 }
 
 // The 3 formats the creation wizard's "Structure" step offers -- a
