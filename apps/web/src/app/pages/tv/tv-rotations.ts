@@ -38,11 +38,16 @@ export function groupRotations(
     byStart.set(key, group);
   }
   return [...byStart.entries()]
-    .sort(
-      ([, a], [, b]) =>
-        (a.start === null ? 1 : b.start === null ? -1 : a.start - b.start) ||
-        (a.competitionKey ?? '').localeCompare(b.competitionKey ?? ''),
-    )
+    .sort(([aKey, a], [bKey, b]) => {
+      if (a.start === null && b.start !== null) return 1;
+      if (a.start !== null && b.start === null) return -1;
+      if (a.start !== null && b.start !== null && a.start !== b.start) {
+        return a.start - b.start;
+      }
+      return (
+        (a.competitionKey ?? '').localeCompare(b.competitionKey ?? '') || aKey.localeCompare(bKey)
+      );
+    })
     .map(([key, group]) => ({
       key,
       competitionKey: group.competitionKey,

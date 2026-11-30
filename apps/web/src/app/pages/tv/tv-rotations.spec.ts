@@ -61,6 +61,11 @@ describe('groupRotations', () => {
     ]);
     expect(rotations.map((rotation) => rotation.isUnscheduled)).toEqual([false, false, true, true]);
     expect(
+      rotations
+        .filter((rotation) => rotation.isUnscheduled)
+        .map((rotation) => rotation.competitionKey),
+    ).toEqual(['category-a:division-1', 'category-b:division-1']);
+    expect(
       pickCurrentAndNext(
         rotations.filter((rotation) => rotation.isUnscheduled),
         new Date(T1),
