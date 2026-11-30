@@ -1,4 +1,5 @@
 import {
+  CompetitionScope,
   NavigationApp,
   detectMapsPlatform,
   venueDisplayLabel,
@@ -10,7 +11,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  afterNextRender,
   computed,
   effect,
   inject,
@@ -91,17 +91,16 @@ export class TournamentShell {
   protected readonly onRegistration = computed(() =>
     /\/register(\/|$)/.test(this.navigation().url.split(/[?#]/)[0]),
   );
+  protected readonly showsCompetitionScope = computed(() => {
+    const [, tab, detail] = this.navigation().url.split(/[?#]/)[0].split('/').filter(Boolean);
+    return !detail && (tab === 'team' || tab === 'standings' || tab === 'schedule');
+  });
   private readonly destroyRef = inject(DestroyRef);
   private readonly assetUrl = inject(AssetUrlService);
   protected readonly context = inject(TournamentContextService);
 
-  // Same mobile-only tab-centering behaviour as the admin's
-  // TournamentSubmenu (apps/web/src/app/admin/shared/tournament-submenu.ts)
-  // -- kept as its own private field (viewChild.required) rather than a
-  // shared component, since the two navs render structurally different
-  // markup (routerLink anchors here vs. there too, but a different set of
-  // tabs/wrapper) and neither is reused by the other.
-  private readonly nav = viewChild.required<ElementRef<HTMLElement>>('nav');
+  // The tab row is only present after the tournament finishes loading.
+  private readonly nav = viewChild<ElementRef<HTMLElement>>('nav');
 
   protected readonly tournament = this.context.tournament;
   protected readonly loading = this.context.loading;
@@ -113,6 +112,30 @@ export class TournamentShell {
   protected readonly errorMessage = this.context.errorMessage;
   protected readonly mode = this.themeService.mode;
   protected readonly language = this.languageService.language;
+  protected readonly competitionScopes = this.context.competitionScopes;
+  protected readonly selectedScopeKey = computed(() => {
+    const scope = this.context.selectedScope();
+    return scope === 'all' ? scope : scope.key;
+  });
+
+  protected selectScope(key: string): void {
+    const scope = key === 'all' ? key : this.competitionScopes().find((option) => option.key === key);
+    if (scope) {
+      this.context.selectScope(scope);
+    }
+  }
+
+  protected scopeLabel(scope: CompetitionScope, noDivision: string): string {
+    const category = this.context.categories().find(({ id }) => id === scope.categoryId);
+    if (!category) {
+      return '';
+    }
+    if (!this.tournament()?.divisionsAsSeparateCompetitions) {
+      return category.name;
+    }
+    const division = category.divisions.find(({ id }) => id === scope.divisionId);
+    return `${category.name} · ${division?.name ?? noDivision}`;
+  }
 
   protected logoUrl(url: string | null | undefined): string | null {
     return this.assetUrl.resolve(url ?? null);
@@ -226,7 +249,9 @@ export class TournamentShell {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const slug = params.get('slug');
       if (slug) {
-        void this.context.load(slug).then(() => this.openFinishedOnStandings(slug));
+        void this.context
+          .load(slug, { loadCategories: true })
+          .then(() => this.openFinishedOnStandings(slug));
       }
     });
 
@@ -256,10 +281,12 @@ export class TournamentShell {
       this.themeService.setTheme(document.documentElement, DEFAULT_THEME);
     });
 
-    // Same mobile-only tab-centering as TournamentSubmenu (admin) -- centers
-    // whichever tab is active on first paint (e.g. a direct link or page
-    // refresh landing on "Calendrier").
-    afterNextRender(() => this.centerActiveTab());
+    // Center the active tab once the row has rendered after loading.
+    effect(() => {
+      if (this.nav()) {
+        setTimeout(() => this.centerActiveTab());
+      }
+    });
 
     // Also re-centers on browser back/forward and on any other in-app
     // navigation to a tournament sub-page that didn't go through this nav's
@@ -286,7 +313,7 @@ export class TournamentShell {
   }
 
   private centerActiveTab(): void {
-    const active = this.nav().nativeElement.querySelector<HTMLElement>(
+    const active = this.nav()?.nativeElement.querySelector<HTMLElement>(
       '.tournament-shell__nav-link--active',
     );
     if (active) {
@@ -295,13 +322,13 @@ export class TournamentShell {
   }
 
   private center(target: HTMLElement): void {
-    const container = this.nav().nativeElement;
+    const container = this.nav()?.nativeElement;
     // Desktop fits all four tabs with nothing to scroll -- scrollWidth
     // equals clientWidth (no overflow), so there's nothing to center *into*
     // and this must stay a no-op there. Centering is a mobile-only
     // behaviour, not "every click, every viewport" (same rule as the
     // admin's TournamentSubmenu).
-    if (container.scrollWidth <= container.clientWidth) {
+    if (!container || container.scrollWidth <= container.clientWidth) {
       return;
     }
     // getBoundingClientRect + current scrollLeft rather than
@@ -359,7 +386,10 @@ export class TournamentShell {
   private openFinishedOnStandings(slug: string): void {
     const path = this.router.url.split(/[?#]/)[0];
     if (this.context.tournament()?.isFinished && path === `/${slug}`) {
-      void this.router.navigate(['/', slug, 'standings'], { replaceUrl: true });
+      void this.router.navigate(['/', slug, 'standings'], {
+        queryParamsHandling: 'preserve',
+        replaceUrl: true,
+      });
     }
   }
 }

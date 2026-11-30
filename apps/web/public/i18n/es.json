@@ -267,6 +267,11 @@
       "schedule": "Partidos",
       "wrapped": "Estadísticas"
     },
+    "scope": {
+      "label": "Competición",
+      "all": "Todas",
+      "noDivision": "Sin división"
+    },
     "menu": "Menú",
     "openInMaps": "Abrir en la app de navegación",
     "navigationTitle": "Abrir la ruta con",

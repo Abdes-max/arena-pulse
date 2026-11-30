@@ -303,6 +303,37 @@
   border-color: var(--ap-color-fg);
 }
 
+.tournament-shell__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ap-space-2);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--ap-space-6) var(--ap-space-4);
+  color: var(--ap-color-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  select {
+    max-width: 100%;
+    min-height: 2.25rem;
+    padding: var(--ap-space-1) var(--ap-space-2);
+    border: var(--ap-border-width) solid var(--ap-color-border);
+    border-radius: var(--ap-radius-md);
+    background: var(--ap-color-surface);
+    color: var(--ap-color-fg);
+    color-scheme: dark;
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+  }
+}
+
 .tournament-shell__content {
   max-width: 1200px;
   margin: 0 auto;

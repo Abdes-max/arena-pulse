@@ -124,6 +124,7 @@
     >
       <a
         routerLink="."
+        queryParamsHandling="preserve"
         [routerLinkActiveOptions]="{ exact: true }"
         routerLinkActive="tournament-shell__nav-link--active"
         (click)="centerTab($event)"
@@ -132,18 +133,21 @@
       </a>
       <a
         routerLink="team"
+        queryParamsHandling="preserve"
         routerLinkActive="tournament-shell__nav-link--active"
         (click)="centerTab($event)"
         >{{ 'shell.nav.teams' | transloco }}</a
       >
       <a
         routerLink="standings"
+        queryParamsHandling="preserve"
         routerLinkActive="tournament-shell__nav-link--active"
         (click)="centerTab($event)"
         >{{ 'shell.nav.standings' | transloco }}</a
       >
       <a
         routerLink="schedule"
+        queryParamsHandling="preserve"
         routerLinkActive="tournament-shell__nav-link--active"
         (click)="centerTab($event)"
         >{{ 'shell.nav.schedule' | transloco }}</a
@@ -151,12 +155,35 @@
       @if (tournament()?.wrappedUnlocked) {
         <a
           routerLink="wrapped"
+          queryParamsHandling="preserve"
           routerLinkActive="tournament-shell__nav-link--active"
           (click)="centerTab($event)"
           >{{ 'shell.nav.wrapped' | transloco }}</a
         >
       }
     </nav>
+
+    @if (showsCompetitionScope() && competitionScopes().length > 0) {
+      @let scopes = competitionScopes();
+      @let noDivision = 'shell.scope.noDivision' | transloco;
+      <div class="tournament-shell__scope">
+        @if (scopes.length > 1) {
+          <label for="competition-scope">{{ 'shell.scope.label' | transloco }}</label>
+          <select id="competition-scope" #scopeSelect (change)="selectScope(scopeSelect.value)">
+            <option value="all" [selected]="selectedScopeKey() === 'all'">
+              {{ 'shell.scope.all' | transloco }}
+            </option>
+            @for (scope of scopes; track scope.key) {
+              <option [value]="scope.key" [selected]="selectedScopeKey() === scope.key">
+                {{ scopeLabel(scope, noDivision) }}
+              </option>
+            }
+          </select>
+        } @else {
+          <span>{{ scopeLabel(scopes[0], noDivision) }}</span>
+        }
+      </div>
+    }
   </header>
 
   <main class="tournament-shell__content" id="main-content" tabindex="-1">

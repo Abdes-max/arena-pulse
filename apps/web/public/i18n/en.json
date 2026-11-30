@@ -369,6 +369,11 @@
       "schedule": "Matches",
       "wrapped": "Statistics"
     },
+    "scope": {
+      "label": "Competition",
+      "all": "All",
+      "noDivision": "No division"
+    },
     "menu": "Menu",
     "openInMaps": "Open in your maps app",
     "navigationTitle": "Get directions with",
