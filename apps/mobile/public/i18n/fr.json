@@ -246,14 +246,16 @@
           "logoFromClub": "Logo de {{club}}"
         },
         "formatLabel": "Format de jeu",
-        "categoriesTitle": "Cat?gories",
-        "categoryName": "Nom de la cat?gorie",
-        "addCategory": "Ajouter une cat?gorie",
-        "removeCategory": "Supprimer la cat?gorie",
+        "categoriesTitle": "Catégories",
+        "categoryName": "Nom de la catégorie",
+        "addCategory": "Ajouter une catégorie",
+        "removeCategory": "Supprimer la catégorie",
         "divisionName": "Nom de la division",
         "addDivision": "Ajouter une division",
         "removeDivision": "Supprimer la division",
-        "separateDivisions": "Traiter les divisions comme des comp?titions distinctes"
+        "separateDivisions": "Traiter les divisions comme des compétitions distinctes",
+        "categoryMinimum": "Au moins une catégorie est requise.",
+        "nameRequired": "Saisissez un nom pour continuer."
       },
       "teams": {
         "title": "Équipes participantes",

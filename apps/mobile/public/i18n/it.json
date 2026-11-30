@@ -253,7 +253,9 @@
         "divisionName": "Nome divisione",
         "addDivision": "Aggiungi divisione",
         "removeDivision": "Rimuovi divisione",
-        "separateDivisions": "Considera le divisioni come competizioni separate"
+        "separateDivisions": "Considera le divisioni come competizioni separate",
+        "categoryMinimum": "È necessaria almeno una categoria.",
+        "nameRequired": "Inserisci un nome per continuare."
       },
       "teams": {
         "title": "Squadre partecipanti",

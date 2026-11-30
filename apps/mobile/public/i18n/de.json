@@ -248,12 +248,14 @@
         "formatLabel": "Spielformat",
         "categoriesTitle": "Kategorien",
         "categoryName": "Kategoriename",
-        "addCategory": "Kategorie hinzuf?gen",
+        "addCategory": "Kategorie hinzufügen",
         "removeCategory": "Kategorie entfernen",
         "divisionName": "Divisionsname",
-        "addDivision": "Division hinzuf?gen",
+        "addDivision": "Division hinzufügen",
         "removeDivision": "Division entfernen",
-        "separateDivisions": "Divisionen als separate Wettbewerbe behandeln"
+        "separateDivisions": "Divisionen als separate Wettbewerbe behandeln",
+        "categoryMinimum": "Mindestens eine Kategorie ist erforderlich.",
+        "nameRequired": "Geben Sie einen Namen ein, um fortzufahren."
       },
       "teams": {
         "title": "Teilnehmende Teams",

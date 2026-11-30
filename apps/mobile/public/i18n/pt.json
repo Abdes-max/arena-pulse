@@ -250,10 +250,12 @@
         "categoryName": "Nome da categoria",
         "addCategory": "Adicionar categoria",
         "removeCategory": "Remover categoria",
-        "divisionName": "Nome da divis?o",
-        "addDivision": "Adicionar divis?o",
-        "removeDivision": "Remover divis?o",
-        "separateDivisions": "Tratar divis?es como competi??es separadas"
+        "divisionName": "Nome da divisão",
+        "addDivision": "Adicionar divisão",
+        "removeDivision": "Remover divisão",
+        "separateDivisions": "Tratar divisões como competições separadas",
+        "categoryMinimum": "É necessária pelo menos uma categoria.",
+        "nameRequired": "Introduza um nome para continuar."
       },
       "teams": {
         "title": "Equipas participantes",

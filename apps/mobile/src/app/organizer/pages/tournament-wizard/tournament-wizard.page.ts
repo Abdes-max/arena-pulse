@@ -1036,6 +1036,11 @@ export class OrganizerTournamentWizardPage {
     return { localKey: `draft-${++this.localDraftKey}`, name, divisions: [], registrationFeeCents: null, registrationFeeCurrency: null, maxTeams: null };
   }
   protected addCategory(): void { this.categoryDrafts.update((items) => [...items, this.newCategory()]); }
+  protected readonly categoryDraftsValid = computed(() =>
+    this.categoryDrafts().length > 0 && this.categoryDrafts().every((category) =>
+      category.name.trim().length > 0 && category.divisions.every((division) => division.name.trim().length > 0),
+    ),
+  );
   protected async removeCategory(index: number): Promise<void> {
     const item = this.categoryDrafts()[index];
     if (!item) return;
@@ -1556,6 +1561,7 @@ export class OrganizerTournamentWizardPage {
     switch (this.step()) {
       case 1:
         return (
+          this.categoryDraftsValid() &&
           this.name().trim().length > 0 &&
           this.sportId() !== '' &&
           this.gameFormat() !== '' &&
@@ -1695,10 +1701,12 @@ export class OrganizerTournamentWizardPage {
 
   private async saveCategoryDrafts(organizationId: string, tournamentId: string): Promise<void> {
     const drafts = this.categoryDrafts();
+    if (!this.categoryDraftsValid()) {
+      throw new Error('Every category and division needs a name.');
+    }
     for (let i = 0; i < drafts.length; i++) {
       let category = drafts[i];
       const categoryName = category.name.trim();
-      if (!categoryName) continue;
       if (category.id) {
         const saved = await this.creationApi.updateCategory(organizationId, tournamentId, category.id, { name: categoryName, position: i });
         category = { ...category, ...saved, localKey: category.localKey, divisions: category.divisions };
@@ -1713,7 +1721,6 @@ export class OrganizerTournamentWizardPage {
       const savedDivisions = [...category.divisions];
       for (let j = 0; j < savedDivisions.length; j++) {
         let division = savedDivisions[j];
-        if (!division.name.trim()) continue;
         if (division.id) {
           const saved = await this.creationApi.updateDivision(organizationId, tournamentId, division.id, { name: division.name.trim(), position: j });
           division = { ...division, ...saved, localKey: division.localKey };

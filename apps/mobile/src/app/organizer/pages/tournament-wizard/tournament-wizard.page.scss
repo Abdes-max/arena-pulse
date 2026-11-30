@@ -190,6 +190,24 @@ ion-title {
   margin-top: 2px;
 }
 
+.wizard-page__category-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-2);
+  padding: var(--ap-space-3);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: var(--ap-radius-md);
+  background: var(--ap-color-surface);
+}
+
+.wizard-page__division-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-2);
+  padding-inline-start: var(--ap-space-3);
+  border-inline-start: 2px solid var(--ap-color-border);
+}
+
 .wizard-page__themes {
   display: flex;
   gap: var(--ap-space-2);

@@ -253,7 +253,9 @@
         "divisionName": "Division name",
         "addDivision": "Add division",
         "removeDivision": "Remove division",
-        "separateDivisions": "Treat divisions as separate competitions"
+        "separateDivisions": "Treat divisions as separate competitions",
+        "categoryMinimum": "At least one category is required.",
+        "nameRequired": "Enter a name to continue."
       },
       "teams": {
         "title": "Participating teams",
