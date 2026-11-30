@@ -108,7 +108,7 @@ interface WizardDivisionDraft extends Partial<OrganizerDivision> {
   localKey: string;
   name: string;
 }
-interface WizardCategoryDraft extends Partial<OrganizerCategory> {
+interface WizardCategoryDraft extends Omit<Partial<OrganizerCategory>, 'divisions'> {
   localKey: string;
   name: string;
   divisions: WizardDivisionDraft[];

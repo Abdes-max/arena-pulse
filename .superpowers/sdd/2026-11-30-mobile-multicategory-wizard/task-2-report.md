@@ -12,4 +12,10 @@
 - `git diff --check` — passed.
 - Node JSON check — all six locale files parse; all 10 added Infos labels exist in each locale and none contain replacement question marks.
 - Saved category/division removal path inspected for create and edit mode; no automated tests run.
-- Tests and build — not run, as requested.
+- Fixed the draft category type to omit the API's required `divisions` field before declaring draft divisions, allowing unsaved division IDs to remain optional.
+- Automated tests — not run.
+
+## PR #426 build follow-up
+
+- `npm.cmd run build:mobile` — passed; Angular emitted existing budget/CommonJS warnings, with no errors.
+- `git show --format= --check HEAD` — passed.
