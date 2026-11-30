@@ -1469,10 +1469,10 @@ export class OrganizerTournamentWizardPage {
   }
 
   protected async selectCompetition(key: string): Promise<void> {
+    if (!key || key === this.selectedCompetitionKey()) return;
     const requestGeneration = ++this.teamScopeRequestGeneration;
     const isCurrentTeamScopeRequest = () =>
       requestGeneration === this.teamScopeRequestGeneration && key === this.selectedCompetitionKey();
-    if (!key || key === this.selectedCompetitionKey()) return;
     const previousKey = this.selectedCompetitionKey();
     if (this.step() === 3) this.saveStructureDraft(previousKey);
     if (this.mode() === 'create' && previousKey) this.queuedTeamsByScope.set(previousKey, this.teams());
