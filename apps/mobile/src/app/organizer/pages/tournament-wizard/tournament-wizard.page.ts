@@ -1876,23 +1876,28 @@ export class OrganizerTournamentWizardPage {
       this.submitting.set(true);
       this.errorMessage.set(null);
       let renameSaved = false;
+      let failedField: 'rename' | 'division' = 'rename';
       try {
         if (nameChanged) {
           await this.teamsApi.renameTeam(organizationId, tournamentId, team.id, name);
           renameSaved = true;
         }
         if (divisionChanged) {
+          failedField = 'division';
           await this.teamsApi.updateTeamDivision(organizationId, tournamentId, team.id, divisionId);
         }
       } catch {
-        this.errorMessage.set('organizer.wizard.teams.errorRename');
+        this.errorMessage.set(
+          failedField === 'rename'
+            ? 'organizer.wizard.teams.errorRename'
+            : 'organizer.wizard.teams.errorDivision',
+        );
         // The rename may have succeeded before a division update failed.
-        // Reflect that partial save, then reload the current filtered list.
+        // Reflect that partial save and keep the edit form open so the
+        // division draft can be retried without renaming the team again.
         if (renameSaved) {
           this.updateVisibleTeam(team, name, team.divisionId ?? null);
           this.updateTeamNamesInMatches(team.id, name);
-          this.cancelEditTeam();
-          await this.reloadTeamsForSelectedCompetition();
         }
         return;
       } finally {
