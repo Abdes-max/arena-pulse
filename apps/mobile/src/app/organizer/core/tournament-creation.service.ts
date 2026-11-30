@@ -171,11 +171,12 @@ export class TournamentCreationService {
     tournamentId: string,
     categoryId: string,
     options: StructurePresetOptions,
+    divisionId?: string,
   ): Promise<StructurePresetResult> {
     return firstValueFrom(
       this.http.post<StructurePresetResult>(
         `${this.tournamentBase(organizationId, tournamentId)}/categories/${categoryId}/structure-presets`,
-        buildStructurePresetPayload(options),
+        { ...buildStructurePresetPayload(options), ...(divisionId ? { divisionId } : {}) },
       ),
     );
   }

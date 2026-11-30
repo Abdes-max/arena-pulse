@@ -604,6 +604,14 @@
           <h3 class="wizard-page__section-title">
             {{ 'organizer.wizard.structure.title' | transloco }}
           </h3>
+          @if (competitionOptions().length > 1) {
+            <ap-select
+              [label]="'organizer.wizard.infos.categoriesTitle' | transloco"
+              [options]="competitionOptions()"
+              [value]="selectedCompetitionKey()"
+              (valueChange)="selectCompetition($event)"
+            />
+          }
           @if (structureSummary(); as summary) {
             <p class="wizard-page__lede">{{ summary }}</p>
             <ap-button

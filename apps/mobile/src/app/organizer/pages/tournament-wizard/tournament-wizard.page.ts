@@ -232,6 +232,13 @@ export class OrganizerTournamentWizardPage {
   // again once that's true, so the Structure step switches to a read-only
   // summary instead of re-offering the format picker.
   protected readonly structureSummary = signal<string | null>(null);
+  private readonly structureSummariesByScope = new Map<string, string | null>();
+  private readonly structureDraftsByScope = new Map<string, {
+    format: WizardStructureFormat; poolCount: string; qualifiersPerPool: string;
+    multiTier: boolean; tiers: PresetTierDraft[]; bestOfPositionEnabled: boolean;
+    bestPosition: string; bestCount: string;
+  }>();
+  private readonly groupPhaseIdsByScope = new Map<string, string | null>();
 
   protected readonly step = signal<WizardStep>(1);
   // Rail-comparison helper: the rail (1..5 dots) never renders once step()
@@ -1004,25 +1011,21 @@ export class OrganizerTournamentWizardPage {
       const category = categories[0];
       this.categoryId = category.id;
 
-      const [teams, phases] = await Promise.all([
+      const [teams] = await Promise.all([
         this.teamsApi.listTeams(organizationId, tournamentId, category.id, this.divisionsAsSeparateCompetitions() ? (category.divisions[0]?.id ?? 'none') : undefined),
-        this.creationApi.listPhases(organizationId, tournamentId, category.id),
       ]);
       this.teams.set(
         teams.map((team) => ({ id: team.id, name: team.name, logoUrl: team.logoUrl, categoryId: team.categoryId, divisionId: team.divisionId })),
       );
 
-      const realPhases = phases.filter((phase) => !phase.isSeedPhase);
-      if (realPhases.length === 0) {
-        return;
+      for (const option of this.competitionOptions()) {
+        const [scopeCategoryId, scopeDivisionId] = option.value.split('|');
+        await this.loadStructureForScope(scopeCategoryId, scopeDivisionId === 'none' ? null : scopeDivisionId, option.value);
       }
-      this.structureSummary.set(this.summarizeStructure(realPhases));
-
-      const groupPhase = realPhases.find((phase) => phase.type === 'GROUP_STAGE');
-      if (!groupPhase) {
-        return;
-      }
-      this.groupPhaseId = groupPhase.id;
+      this.structureSummary.set(this.structureSummariesByScope.get(this.selectedCompetitionKey()) ?? null);
+      this.groupPhaseId = this.groupPhaseIdsByScope.get(this.selectedCompetitionKey()) ?? null;
+      const groupPhase = this.groupPhaseId ? { id: this.groupPhaseId } : null;
+      if (!groupPhase) return;
       const matches = await this.creationApi.listMatches(
         organizationId,
         tournamentId,
@@ -1110,6 +1113,43 @@ export class OrganizerTournamentWizardPage {
       );
     }
     return this.transloco.translate('organizer.wizard.structure.summary.knockoutOnly', {}, lang);
+  }
+
+  private saveStructureDraft(key: string): void {
+    if (!key) return;
+    this.structureDraftsByScope.set(key, {
+      format: this.format(), poolCount: this.poolCount(), qualifiersPerPool: this.qualifiersPerPool(),
+      multiTier: this.multiTier(), tiers: this.tiers().map((tier) => ({ ...tier })),
+      bestOfPositionEnabled: this.bestOfPositionEnabled(), bestPosition: this.bestPosition(), bestCount: this.bestCount(),
+    });
+  }
+
+  private restoreStructureDraft(key: string): void {
+    const draft = this.structureDraftsByScope.get(key);
+    if (!draft) {
+      this.format.set('pools-knockout'); this.poolCount.set('4'); this.qualifiersPerPool.set('2');
+      this.multiTier.set(false); this.tiers.set([]); this.bestOfPositionEnabled.set(false);
+      this.bestPosition.set(''); this.bestCount.set('');
+      return;
+    }
+    this.format.set(draft.format); this.poolCount.set(draft.poolCount); this.qualifiersPerPool.set(draft.qualifiersPerPool);
+    this.multiTier.set(draft.multiTier); this.tiers.set(draft.tiers.map((tier) => ({ ...tier })));
+    this.bestOfPositionEnabled.set(draft.bestOfPositionEnabled); this.bestPosition.set(draft.bestPosition); this.bestCount.set(draft.bestCount);
+  }
+
+  private async loadStructureForScope(categoryId: string, divisionId: string | null, key: string): Promise<void> {
+    if (!this.organizationId || !this.tournamentId) return;
+    const phases = await this.creationApi.listPhases(this.organizationId, this.tournamentId, categoryId);
+    const realPhases = phases.filter((phase) => !phase.isSeedPhase &&
+      (!this.divisionsAsSeparateCompetitions() || phase.divisionId === divisionId));
+    const summary = realPhases.length ? this.summarizeStructure(realPhases) : null;
+    const groupPhaseId = realPhases.find((phase) => phase.type === 'GROUP_STAGE')?.id ?? null;
+    this.structureSummariesByScope.set(key, summary);
+    this.groupPhaseIdsByScope.set(key, groupPhaseId);
+    if (key === this.selectedCompetitionKey()) {
+      this.structureSummary.set(summary);
+      this.groupPhaseId = groupPhaseId;
+    }
   }
 
   /**
@@ -1415,8 +1455,19 @@ export class OrganizerTournamentWizardPage {
   protected async selectCompetition(key: string): Promise<void> {
     if (!key || key === this.selectedCompetitionKey()) return;
     const previousKey = this.selectedCompetitionKey();
+    if (this.step() === 3) this.saveStructureDraft(previousKey);
     if (this.mode() === 'create' && previousKey) this.queuedTeamsByScope.set(previousKey, this.teams());
     this.selectedCompetitionKey.set(key);
+    if (this.step() === 3) {
+      this.restoreStructureDraft(key);
+      this.structureSummary.set(this.structureSummariesByScope.get(key) ?? null);
+      const scope = this.selectedCompetition();
+      if (this.mode() === 'edit' && scope && !this.structureSummariesByScope.has(key) && this.organizationId && this.tournamentId) {
+        await this.loadStructureForScope(scope.categoryId, scope.divisionId, key);
+        this.structureSummary.set(this.structureSummariesByScope.get(key) ?? null);
+      }
+      this.groupPhaseId = this.groupPhaseIdsByScope.get(key) ?? null;
+    }
     this.editingTeamIndex.set(null);
     this.editTeamName.set('');
     this.resetTeamInput();
@@ -1633,6 +1684,7 @@ export class OrganizerTournamentWizardPage {
 
   protected selectFormat(format: WizardStructureFormat): void {
     this.format.set(format);
+    this.saveStructureDraft(this.selectedCompetitionKey());
   }
 
   protected selectVisibility(listed: boolean): void {
@@ -1903,6 +1955,7 @@ export class OrganizerTournamentWizardPage {
     const organizationId = this.organizationId;
     const tournamentId = this.tournamentId;
     const categoryId = this.categoryId;
+    const scope = this.selectedCompetition();
     if (!organizationId || !tournamentId || !categoryId) {
       throw new Error('Wizard state not initialized');
     }
@@ -1928,8 +1981,19 @@ export class OrganizerTournamentWizardPage {
           },
         }),
       },
+      this.divisionsAsSeparateCompetitions() ? (scope?.divisionId ?? undefined) : undefined,
     );
     this.groupPhaseId = result.groupPhaseId;
+    const key = this.selectedCompetitionKey();
+    this.groupPhaseIdsByScope.set(key, result.groupPhaseId);
+    const summaryKey = this.format() === 'knockout-only'
+      ? 'organizer.wizard.structure.summary.knockoutOnly'
+      : this.format() === 'league' ? 'organizer.wizard.structure.summary.pools'
+        : 'organizer.wizard.structure.summary.poolsKnockout';
+    const summary = this.transloco.translate(summaryKey, { count: this.format() === 'league' ? 1 : this.poolCount() }, this.transloco.getActiveLang());
+    this.structureSummariesByScope.set(key, summary);
+    this.structureSummary.set(summary);
+    this.saveStructureDraft(key);
   }
 
   /** Manual trigger (step 4's own button, mirrors the mockup) rather than folded into nextStep() -- generating a calendar is itself the meaningful action on this step, "Suivant" only confirms it's done. */
