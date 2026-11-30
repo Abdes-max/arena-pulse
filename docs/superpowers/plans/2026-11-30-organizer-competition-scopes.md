@@ -90,11 +90,11 @@
 - The standings phase loader calls `CompetitionFormatsService.listPhases(organizationId, tournamentId, categoryId, divisionId?)`.
 - All existing raw maps remain keyed by `phase.id` inside the selected scope.
 
-- [ ] Load tournament detail alongside categories and expose the same category/division labels used by Web Structure and Calendar.
-- [ ] Show one scope at a time when multiple effective scopes exist; default to the first scope and hide the selector for a sole scope. Include a null-division option only when teams are unassigned in that category.
-- [ ] Pass `divisionId` to phase loading and reset selected phase, ties, standings, brackets, and final ranking before every scope reload.
-- [ ] Verify knockout tier options and the final ranking are built only from loaded phases.
-- [ ] Add translations in all six locales and check `git diff --check`.
+- [x] Load tournament detail alongside categories and expose the same category/division labels used by Web Structure and Calendar.
+- [x] Show one scope at a time when multiple effective scopes exist; default to the first scope and hide the selector for a sole scope. Include a null-division option only when teams are unassigned in that category.
+- [x] Pass `divisionId` to phase loading and reset selected phase, ties, standings, brackets, and final ranking before every scope reload.
+- [x] Verify knockout tier options and the final ranking are built only from loaded phases.
+- [x] Add translations in all six locales and check `git diff --check`.
 
 ### Task 4: Keep Web Calendar finals within the selected scope
 
@@ -114,11 +114,11 @@
 - `loadPhases` continues to pass `(categoryId, divisionId)` to the phase endpoint.
 - `generateAllKnockoutMatches` receives only knockout phases from the loaded selected scope.
 
-- [ ] Trace the selected scope through phase loading, knockout phase discovery, match generation, and match listing. Offer “Sans division” only if teams are unassigned in that category.
-- [ ] Keep all knockout tiers for the current scope together in final generation; ensure no phase from another division can enter the request.
-- [ ] Keep category/division in visible phase and match labels; omit the null-division option when all category teams have a division, while retaining it for categories without configured divisions.
-- [ ] Change code only where a scope is lost; preserve existing division-aware Web Calendar behavior otherwise.
-- [ ] Correct the `admin.schedule.categoryDivisionLabel` translation in all six locales; check locale JSON and `git diff --check`; rely on PR CI for build validation.
+- [x] Trace the selected scope through phase loading, knockout phase discovery, match generation, and match listing. Offer “Sans division” only if teams are unassigned in that category.
+- [x] Keep all knockout tiers for the current scope together in final generation; ensure no phase from another division can enter the request.
+- [x] Keep category/division in visible phase and match labels; omit the null-division option when all category teams have a division, while retaining it for categories without configured divisions.
+- [x] Change code only where a scope is lost; preserve existing division-aware Web Calendar behavior otherwise.
+- [x] Correct the `admin.schedule.categoryDivisionLabel` translation in all six locales; check locale JSON and `git diff --check`; rely on PR CI for build validation.
 
 ### Task 5: Group Web live Scores by competition scope
 
@@ -138,12 +138,12 @@
 - Build group/bracket-to-phase lookups, then a map from match ID to `{ competitionKey, categoryName, divisionName }`.
 - Group score rotations by competition identity and start time; retain every match in `matches`.
 
-- [ ] Build the phase-to-scope label map while loading phases across the tournament.
-- [ ] Extend the rotation grouping helper with an optional competition key; when omitted by the public TV page, preserve its current start-time-only behavior.
-- [ ] Pass a match-to-scope key from the live page so same-time matches in different competitions become separate groups. Compute current/next rotation within each competition and keep all competitions visible.
-- [ ] Display the category/division label on each score group without filtering out matches.
-- [ ] Keep score drafts, validation, forfeits, shootouts, and set entry keyed by match ID.
-- [ ] Add translations and check `git diff --check`.
+- [x] Build the phase-to-scope label map while loading phases across the tournament.
+- [x] Extend the rotation grouping helper with an optional competition key; when omitted by the public TV page, preserve its current start-time-only behavior.
+- [x] Pass a match-to-scope key from the live page so same-time matches in different competitions become separate groups. Compute current/next rotation within each competition and keep all competitions visible.
+- [x] Display the category/division label on each score group without filtering out matches.
+- [x] Keep score drafts, validation, forfeits, shootouts, and set entry keyed by match ID.
+- [x] Add translations and check `git diff --check`.
 
 ### Task 6: Group mobile live Scores by competition scope
 
@@ -164,12 +164,12 @@
 - Mobile score loading creates the same phase-to-scope map as Web.
 - Rotation groups carry `competitionKey`, `categoryName`, and optional `divisionName` in addition to `startTime` and `matches`.
 
-- [ ] Load category divisions and phases, retaining a phase-to-category/division lookup.
-- [ ] Extend `groupRotations` to accept an optional competition key; preserve the existing time-only grouping when the key is absent.
-- [ ] Pass the scope key for each match so simultaneous rotations in different competitions cannot appear as one unlabeled rotation; compute current/next state per competition.
-- [ ] Render the scope label above each rotation while preserving score entry for every match.
-- [ ] Keep rotation selection, live/future state, score validation, and realtime refresh behavior intact.
-- [ ] Add translations and check JSON syntax plus `git diff --check`.
+- [x] Load category divisions and phases, retaining a phase-to-category/division lookup.
+- [x] Extend `groupRotations` to accept an optional competition key; preserve the existing time-only grouping when the key is absent.
+- [x] Pass the scope key for each match so simultaneous rotations in different competitions cannot appear as one unlabeled rotation; compute current/next state per competition.
+- [x] Render the scope label above each rotation while preserving score entry for every match.
+- [x] Keep rotation selection, live/future state, score validation, and realtime refresh behavior intact.
+- [x] Add translations and check JSON syntax plus `git diff --check`.
 
 ### Task 7: Prepare the Organizer Web/mobile PR
 

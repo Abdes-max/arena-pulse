@@ -66,6 +66,12 @@ interface TimeSlotDraft {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SchedulePage {
+  private scopeGeneration = 0;
+  private teamsRequestGeneration = 0;
+  private phasesRequestGeneration = 0;
+  private matchesRequestGeneration = 0;
+  private scheduleGenerationRequest = 0;
+  private bracketGenerationRequest = 0;
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
   private readonly tournamentsService = inject(TournamentsService);
@@ -316,8 +322,24 @@ export class SchedulePage {
   }
 
   private setScope(scope: CompetitionScope): void {
+    if (this.selectedCategoryOption() !== scope.key) {
+      this.scopeGeneration++;
+      this.teamsRequestGeneration++;
+      this.phasesRequestGeneration++;
+      this.matchesRequestGeneration++;
+      this.scheduleGenerationRequest++;
+      this.bracketGenerationRequest++;
+      this.teams.set([]);
+      this.phases.set([]);
+      this.matches.set([]);
+      this.generating.set(false);
+    }
     this.selectedCategoryId.set(scope.categoryId);
     this.selectedDivisionId.set(scope.divisionId);
+  }
+
+  private isCurrentScope(generation: number, scopeKey: string): boolean {
+    return this.scopeGeneration === generation && this.selectedCategoryOption() === scopeKey;
   }
 
   private scopeLabel(scope: CompetitionScope): string {
@@ -335,17 +357,29 @@ export class SchedulePage {
     if (!organizationId || !categoryId) {
       return;
     }
+    const scopeKey = this.selectedCategoryOption();
+    const scopeGeneration = this.scopeGeneration;
+    const requestGeneration = ++this.teamsRequestGeneration;
     try {
-      this.teams.set(
-        await this.teamsService.listTeams(
-          organizationId,
-          this.tournamentId,
-          categoryId,
-          this.divisionsSeparated() ? this.selectedDivisionId() : undefined,
-        ),
+      const teams = await this.teamsService.listTeams(
+        organizationId,
+        this.tournamentId,
+        categoryId,
+        this.divisionsSeparated() ? this.selectedDivisionId() : undefined,
       );
+      if (
+        requestGeneration === this.teamsRequestGeneration &&
+        this.isCurrentScope(scopeGeneration, scopeKey)
+      ) {
+        this.teams.set(teams);
+      }
     } catch {
-      this.errorMessage.set('admin.schedule.errors.loadTeams');
+      if (
+        requestGeneration === this.teamsRequestGeneration &&
+        this.isCurrentScope(scopeGeneration, scopeKey)
+      ) {
+        this.errorMessage.set('admin.schedule.errors.loadTeams');
+      }
     }
   }
 
@@ -355,6 +389,9 @@ export class SchedulePage {
     if (!organizationId || !categoryId) {
       return;
     }
+    const scopeKey = this.selectedCategoryOption();
+    const scopeGeneration = this.scopeGeneration;
+    const requestGeneration = ++this.phasesRequestGeneration;
     this.matches.set([]);
     try {
       const phases = await this.competitionFormatsService.listPhases(
@@ -363,11 +400,22 @@ export class SchedulePage {
         categoryId,
         this.divisionsSeparated() ? this.selectedDivisionId() : undefined,
       );
+      if (
+        requestGeneration !== this.phasesRequestGeneration ||
+        !this.isCurrentScope(scopeGeneration, scopeKey)
+      ) {
+        return;
+      }
       this.phases.set(phases);
       this.selectedPhaseType.set(this.groupStagePhase() ? 'GROUP_STAGE' : 'KNOCKOUT');
       await this.onPhaseTypeSelected();
     } catch {
-      this.errorMessage.set('admin.schedule.errors.loadPhases');
+      if (
+        requestGeneration === this.phasesRequestGeneration &&
+        this.isCurrentScope(scopeGeneration, scopeKey)
+      ) {
+        this.errorMessage.set('admin.schedule.errors.loadPhases');
+      }
     }
   }
 
@@ -409,19 +457,36 @@ export class SchedulePage {
     if (!organizationId) {
       return;
     }
+    const scopeKey = this.selectedCategoryOption();
+    const scopeGeneration = this.scopeGeneration;
+    const requestGeneration = ++this.matchesRequestGeneration;
+    const phases = [
+      ...(this.groupStagePhase() ? [this.groupStagePhase()!] : []),
+      ...this.knockoutPhases(),
+    ];
     try {
       // Every phase, whatever the filter: a slot holding a match of another
       // phase must never look free in the grid.
-      const groupPhase = this.groupStagePhase();
       const results = await Promise.all(
-        [...(groupPhase ? [groupPhase] : []), ...this.knockoutPhases()].map((phase) =>
+        phases.map((phase) =>
           this.scheduleService.listMatches(organizationId, this.tournamentId, phase.id),
         ),
       );
+      if (
+        requestGeneration !== this.matchesRequestGeneration ||
+        !this.isCurrentScope(scopeGeneration, scopeKey)
+      ) {
+        return;
+      }
       this.matches.set(results.flat());
       this.review()?.reload();
     } catch {
-      this.errorMessage.set('admin.schedule.errors.loadMatches');
+      if (
+        requestGeneration === this.matchesRequestGeneration &&
+        this.isCurrentScope(scopeGeneration, scopeKey)
+      ) {
+        this.errorMessage.set('admin.schedule.errors.loadMatches');
+      }
     }
   }
 
@@ -502,6 +567,9 @@ export class SchedulePage {
     }
     this.errorMessage.set(null);
     this.generating.set(true);
+    const scopeKey = this.selectedCategoryOption();
+    const scopeGeneration = this.scopeGeneration;
+    const requestGeneration = ++this.scheduleGenerationRequest;
     try {
       const generated = await this.scheduleService.generateSchedule(
         organizationId,
@@ -519,6 +587,12 @@ export class SchedulePage {
           refereesPerMatch: this.refereesPerMatch() ? Number(this.refereesPerMatch()) : undefined,
         },
       );
+      if (
+        requestGeneration !== this.scheduleGenerationRequest ||
+        !this.isCurrentScope(scopeGeneration, scopeKey)
+      ) {
+        return;
+      }
       this.matches.set(generated);
       // Round-robin fixtures need at least 2 teams per group -- a silent
       // empty result here almost always means every group in this phase is
@@ -529,13 +603,20 @@ export class SchedulePage {
       }
       await this.loadTimeSlots();
     } catch (error) {
-      this.errorMessage.set(
-        error instanceof HttpErrorResponse && error.status === 409
-          ? 'admin.schedule.errors.matchesAlreadyExist'
-          : 'admin.schedule.errors.generateScheduleGeneric',
-      );
+      if (
+        requestGeneration === this.scheduleGenerationRequest &&
+        this.isCurrentScope(scopeGeneration, scopeKey)
+      ) {
+        this.errorMessage.set(
+          error instanceof HttpErrorResponse && error.status === 409
+            ? 'admin.schedule.errors.matchesAlreadyExist'
+            : 'admin.schedule.errors.generateScheduleGeneric',
+        );
+      }
     } finally {
-      this.generating.set(false);
+      if (requestGeneration === this.scheduleGenerationRequest) {
+        this.generating.set(false);
+      }
     }
   }
 
@@ -582,6 +663,9 @@ export class SchedulePage {
     }
     this.errorMessage.set(null);
     this.generating.set(true);
+    const scopeKey = this.selectedCategoryOption();
+    const scopeGeneration = this.scopeGeneration;
+    const requestGeneration = ++this.bracketGenerationRequest;
     try {
       const generated = await this.competitionFormatsService.generateAllBracketMatches(
         organizationId,
@@ -601,17 +685,29 @@ export class SchedulePage {
             : undefined,
         },
       );
-      this.matches.set(generated);
-      await this.loadTimeSlots();
+      if (
+        requestGeneration === this.bracketGenerationRequest &&
+        this.isCurrentScope(scopeGeneration, scopeKey)
+      ) {
+        this.matches.set(generated);
+        await this.loadTimeSlots();
+      }
     } catch (error) {
-      this.errorMessage.set(
-        error instanceof HttpErrorResponse &&
-          typeof (error.error as { message?: unknown })?.message === 'string'
-          ? (error.error as { message: string }).message
-          : 'admin.schedule.errors.generateBracketsGeneric',
-      );
+      if (
+        requestGeneration === this.bracketGenerationRequest &&
+        this.isCurrentScope(scopeGeneration, scopeKey)
+      ) {
+        this.errorMessage.set(
+          error instanceof HttpErrorResponse &&
+            typeof (error.error as { message?: unknown })?.message === 'string'
+            ? (error.error as { message: string }).message
+            : 'admin.schedule.errors.generateBracketsGeneric',
+        );
+      }
     } finally {
-      this.generating.set(false);
+      if (requestGeneration === this.bracketGenerationRequest) {
+        this.generating.set(false);
+      }
     }
   }
 
