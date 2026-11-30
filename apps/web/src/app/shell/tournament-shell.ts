@@ -126,7 +126,6 @@ export class TournamentShell {
   protected readonly mode = this.themeService.mode;
   protected readonly language = this.languageService.language;
   protected readonly competitionScopes = this.context.competitionScopes;
-  protected readonly displayedCompetitionScopes = this.context.selectedScopes;
   protected isScopeSelected(scope: CompetitionScope): boolean {
     return this.context.selectedScopeKeys()?.includes(scope.key) ?? false;
   }

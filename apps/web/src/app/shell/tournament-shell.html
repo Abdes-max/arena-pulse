@@ -121,7 +121,7 @@
       @let scopes = competitionScopes();
       @let noDivision = 'shell.scope.noDivision' | transloco;
       <div class="tournament-shell__scope">
-        @if (scopes.length > 1 && canChooseCompetitionScope()) {
+        @if (scopes.length > 1) {
           <div
             class="tournament-shell__scope-options"
             role="group"
@@ -140,9 +140,7 @@
             }
           </div>
         } @else {
-          @for (scope of displayedCompetitionScopes() ?? []; track scope.key) {
-            <span class="tournament-shell__scope-value">{{ scopeLabel(scope, noDivision) }}</span>
-          }
+          <span class="tournament-shell__scope-value">{{ scopeLabel(scopes[0], noDivision) }}</span>
         }
       </div>
     }
