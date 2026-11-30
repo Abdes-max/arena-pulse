@@ -708,6 +708,7 @@
       "rotation": "Série {{number}}",
       "scope": "{{category}} · {{division}}",
       "scopeUnassigned": "{{category}} · Sans division",
+      "unscheduled": "Sans horaire",
       "now": "En cours",
       "next": "À suivre",
       "done": "Terminée",

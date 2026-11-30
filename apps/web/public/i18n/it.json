@@ -606,6 +606,7 @@
       "rotation": "Rotation {{number}}",
       "scope": "{{category}} · {{division}}",
       "scopeUnassigned": "{{category}} · Senza divisione",
+      "unscheduled": "Senza orario",
       "now": "Now",
       "next": "Up next",
       "done": "Done",

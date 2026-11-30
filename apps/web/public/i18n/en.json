@@ -708,6 +708,7 @@
       "rotation": "Rotation {{number}}",
       "scope": "{{category}} · {{division}}",
       "scopeUnassigned": "{{category}} · No division",
+      "unscheduled": "No schedule",
       "now": "Now",
       "next": "Up next",
       "done": "Done",

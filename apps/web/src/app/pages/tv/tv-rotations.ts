@@ -5,6 +5,7 @@ export interface Rotation {
   key: string;
   startTime: string;
   competitionKey?: string;
+  isUnscheduled: boolean;
   matches: Match[];
 }
 
@@ -15,13 +16,22 @@ export function groupRotations(
   matches: readonly Match[],
   competitionKey?: (match: Match) => string | undefined,
 ): Rotation[] {
-  const byStart = new Map<string, { start: number; competitionKey?: string; matches: Match[] }>();
+  const byStart = new Map<
+    string,
+    { start: number | null; competitionKey?: string; matches: Match[] }
+  >();
   for (const match of matches) {
+    const scope = competitionKey?.(match);
     if (!match.timeSlot) {
+      if (competitionKey) {
+        const key = `${scope ?? ''}\u0000unscheduled`;
+        const group = byStart.get(key) ?? { start: null, competitionKey: scope, matches: [] };
+        group.matches.push(match);
+        byStart.set(key, group);
+      }
       continue;
     }
     const start = new Date(match.timeSlot.startTime).getTime();
-    const scope = competitionKey?.(match);
     const key = `${scope ?? ''}\u0000${start}`;
     const group = byStart.get(key) ?? { start, competitionKey: scope, matches: [] };
     group.matches.push(match);
@@ -30,12 +40,14 @@ export function groupRotations(
   return [...byStart.entries()]
     .sort(
       ([, a], [, b]) =>
-        a.start - b.start || (a.competitionKey ?? '').localeCompare(b.competitionKey ?? ''),
+        (a.start === null ? 1 : b.start === null ? -1 : a.start - b.start) ||
+        (a.competitionKey ?? '').localeCompare(b.competitionKey ?? ''),
     )
     .map(([key, group]) => ({
       key,
       competitionKey: group.competitionKey,
-      startTime: new Date(group.start).toISOString(),
+      isUnscheduled: group.start === null,
+      startTime: group.start === null ? '' : new Date(group.start).toISOString(),
       matches: [...group.matches].sort((a, b) =>
         (a.timeSlot?.field.name ?? '').localeCompare(b.timeSlot?.field.name ?? '', undefined, {
           numeric: true,
@@ -53,6 +65,7 @@ export function pickCurrentAndNext(
   rotations: readonly Rotation[],
   now: Date,
 ): { current: Rotation | null; next: Rotation | null } {
+  rotations = rotations.filter((rotation) => !rotation.isUnscheduled);
   const isFinished = (rotation: Rotation) =>
     rotation.matches.every((match) => FINISHED.has(match.status));
 

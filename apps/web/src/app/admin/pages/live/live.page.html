@@ -22,7 +22,13 @@
           >
             <span class="live-page__rotation-title">
               {{ 'admin.live.rotation' | transloco: { number: i + 1 } }}
-              <span class="live-page__time">{{ formatClock(rotation.startTime) }}</span>
+              <span class="live-page__time">
+                @if (rotation.isUnscheduled) {
+                  {{ 'admin.live.unscheduled' | transloco }}
+                } @else {
+                  {{ formatClock(rotation.startTime) }}
+                }
+              </span>
               <span class="live-page__scope">{{ scopeLabel(rotation) }}</span>
             </span>
             @if (isDone(rotation)) {

@@ -31,28 +31,49 @@ describe('groupRotations', () => {
       match('a1', T1, 'Terrain 1'),
       match('a2', T1, 'Terrain 2'),
       match('b1', T1, 'Terrain 3'),
+      { ...match('a3', T1, 'Terrain 4'), timeSlot: null } as Match,
+      { ...match('a4', T1, 'Terrain 5'), timeSlot: null } as Match,
+      { ...match('b2', T1, 'Terrain 6'), timeSlot: null } as Match,
     ];
     const scopeByMatch = new Map([
       ['a1', 'category-a:division-1'],
       ['a2', 'category-a:division-1'],
       ['b1', 'category-b:division-1'],
+      ['a3', 'category-a:division-1'],
+      ['a4', 'category-a:division-1'],
+      ['b2', 'category-b:division-1'],
     ]);
 
     const rotations = groupRotations(matches, (item) => scopeByMatch.get(item.id));
 
-    expect(rotations).toHaveLength(2);
+    expect(rotations).toHaveLength(4);
     expect(rotations.map((rotation) => rotation.matches.map((item) => item.id))).toEqual([
       ['a1', 'a2'],
       ['b1'],
+      ['a3', 'a4'],
+      ['b2'],
     ]);
     expect(rotations.map((rotation) => rotation.competitionKey)).toEqual([
       'category-a:division-1',
       'category-b:division-1',
+      'category-a:division-1',
+      'category-b:division-1',
     ]);
+    expect(rotations.map((rotation) => rotation.isUnscheduled)).toEqual([false, false, true, true]);
+    expect(
+      pickCurrentAndNext(
+        rotations.filter((rotation) => rotation.isUnscheduled),
+        new Date(T1),
+      ),
+    ).toEqual({ current: null, next: null });
   });
 
   it('keeps time-only grouping when no competition key is provided', () => {
-    const rotations = groupRotations([match('a', T1, 'Terrain 1'), match('b', T1, 'Terrain 2')]);
+    const rotations = groupRotations([
+      match('a', T1, 'Terrain 1'),
+      match('b', T1, 'Terrain 2'),
+      { ...match('c', T1, 'Terrain 3'), timeSlot: null } as Match,
+    ]);
 
     expect(rotations).toHaveLength(1);
     expect(rotations[0].matches.map((item) => item.id)).toEqual(['a', 'b']);
