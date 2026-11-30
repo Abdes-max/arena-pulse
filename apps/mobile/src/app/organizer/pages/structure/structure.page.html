@@ -22,12 +22,13 @@
     @if (loading()) {
       <p class="structure-page__hint">{{ 'organizer.structure.loading' | transloco }}</p>
     } @else {
-      @if (categories().length > 1) {
+      @if (scopes().length > 1) {
         <ap-select
-          [label]="'organizer.structure.category' | transloco"
-          [options]="categoryOptions()"
-          [value]="categoryId()"
-          (valueChange)="onCategoryChange($event)"
+          class="structure-page__scope-select"
+          [label]="'organizer.structure.competition' | transloco"
+          [options]="scopeOptions()"
+          [value]="selectedScopeKey()"
+          (valueChange)="onScopeChange($event)"
         />
       }
 

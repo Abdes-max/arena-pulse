@@ -663,6 +663,8 @@
       "title": "Structure",
       "loading": "Chargement…",
       "category": "Catégorie",
+      "competition": "Compétition",
+      "noDivision": "Sans division",
       "unassigned": "{{count}} équipe(s) à placer dans une poule.",
       "points": "Points",
       "win": "Victoire",

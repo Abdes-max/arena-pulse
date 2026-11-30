@@ -663,6 +663,8 @@
       "title": "Struttura",
       "loading": "Caricamento…",
       "category": "Categoria",
+      "competition": "Competizione",
+      "noDivision": "Senza divisione",
       "unassigned": "{{count}} squadra/e da inserire in un girone.",
       "points": "Punti",
       "win": "Vittoria",

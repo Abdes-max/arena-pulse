@@ -663,6 +663,8 @@
       "title": "Struktur",
       "loading": "Wird geladen…",
       "category": "Kategorie",
+      "competition": "Wettbewerb",
+      "noDivision": "Ohne Division",
       "unassigned": "{{count}} Mannschaft(en) einer Gruppe zuordnen.",
       "points": "Punkte",
       "win": "Sieg",

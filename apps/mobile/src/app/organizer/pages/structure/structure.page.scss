@@ -24,6 +24,11 @@
   gap: var(--ap-space-4);
 }
 
+.structure-page__scope-select {
+  max-width: 28rem;
+  margin: 0 auto 1rem;
+}
+
 .structure-page__hint {
   margin: 0;
   color: var(--ap-color-muted);

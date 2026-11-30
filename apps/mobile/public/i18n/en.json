@@ -663,6 +663,8 @@
       "title": "Structure",
       "loading": "Loading…",
       "category": "Category",
+      "competition": "Competition",
+      "noDivision": "No division",
       "unassigned": "{{count}} team(s) to place in a pool.",
       "points": "Points",
       "win": "Win",

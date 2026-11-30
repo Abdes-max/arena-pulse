@@ -5,7 +5,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular/standalone';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Button, Logo, Select, SelectOption, TextField } from 'design-system';
-import type { CompetitionPhase } from 'shared-models';
+import {
+  buildCompetitionScopes,
+  type CompetitionPhase,
+  type CompetitionScope,
+} from 'shared-models';
 import { environment } from '../../../../environments/environment';
 import { OrganizerAuthService } from '../../core/auth.service';
 import { OrganizerCategory } from '../../core/models';
@@ -16,6 +20,7 @@ import {
   StructureTeam,
 } from '../../core/structure.service';
 import { TournamentCreationService } from '../../core/tournament-creation.service';
+import { OrganizerTournamentsService } from '../../core/tournaments.service';
 import { showErrorsInSnackbar } from '../../../core/error-snackbar';
 
 /** One rule of a pool phase ("1er à 2e → Phase finale"), stored once per pool. */
@@ -53,9 +58,11 @@ interface QualificationRuleGroup {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrganizerStructurePage {
+  private loadSequence = 0;
   private readonly auth = inject(OrganizerAuthService);
   private readonly router = inject(Router);
   private readonly creationApi = inject(TournamentCreationService);
+  private readonly tournamentsApi = inject(OrganizerTournamentsService);
   private readonly api = inject(OrganizerStructureService);
   private readonly transloco = inject(TranslocoService);
   protected readonly tournamentId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
@@ -68,6 +75,9 @@ export class OrganizerStructurePage {
 
   protected readonly categories = signal<OrganizerCategory[]>([]);
   protected readonly categoryId = signal('');
+  protected readonly divisionId = signal<string | null>(null);
+  protected readonly divisionsAsSeparateCompetitions = signal(false);
+  protected readonly scopes = signal<CompetitionScope[]>([]);
   protected readonly phases = signal<CompetitionPhase[]>([]);
   protected readonly teams = signal<StructureTeam[]>([]);
   private readonly standingRules = signal<Map<string, StructureStandingRule>>(new Map());
@@ -101,8 +111,22 @@ export class OrganizerStructurePage {
   protected readonly unassignedTeams = computed(() =>
     this.teams().filter((team) => team.groupId === null),
   );
-  protected readonly categoryOptions = computed<SelectOption[]>(() =>
-    this.categories().map((category) => ({ value: category.id, label: category.name })),
+  protected readonly scopeOptions = computed<SelectOption[]>(() =>
+    this.scopes().map((scope) => {
+      const category = this.categories().find((candidate) => candidate.id === scope.categoryId);
+      const division = category?.divisions.find((candidate) => candidate.id === scope.divisionId);
+      return {
+        value: scope.key,
+        label: division
+          ? `${category?.name ?? ''} · ${division.name}`
+          : this.divisionsAsSeparateCompetitions() && (category?.divisions.length ?? 0) > 0
+            ? `${category?.name ?? ''} · ${this.t('noDivision')}`
+            : category?.name ?? '',
+      };
+    }),
+  );
+  protected readonly selectedScopeKey = computed(
+    () => `${this.categoryId()}|${this.divisionId() ?? 'none'}`,
   );
   protected readonly unassignedOptions = computed<SelectOption[]>(() => [
     { value: '', label: this.t('chooseTeam'), disabled: true },
@@ -138,7 +162,27 @@ export class OrganizerStructurePage {
     try {
       const categories = await this.creationApi.listCategories(organizationId, this.tournamentId);
       this.categories.set(categories);
-      this.categoryId.set(categories[0]?.id ?? '');
+      const tournament = await this.tournamentsApi.getTournament(organizationId, this.tournamentId);
+      this.divisionsAsSeparateCompetitions.set(tournament.divisionsAsSeparateCompetitions);
+      const teamsByCategory = await Promise.all(
+        categories.map((category) =>
+          this.api.listTeams(organizationId, this.tournamentId, category.id),
+        ),
+      );
+      const unassignedCategoryIds = new Set(
+        teamsByCategory.flatMap((teams, index) =>
+          teams.some((team) => team.divisionId == null) ? [categories[index].id] : [],
+        ),
+      );
+      const scopes = buildCompetitionScopes(
+        categories,
+        tournament.divisionsAsSeparateCompetitions,
+        unassignedCategoryIds,
+      );
+      this.scopes.set(scopes);
+      const first = scopes[0];
+      this.categoryId.set(first?.categoryId ?? '');
+      this.divisionId.set(first?.divisionId ?? null);
       await this.load();
     } catch {
       this.errorMessage.set('organizer.structure.errors.load');
@@ -147,22 +191,54 @@ export class OrganizerStructurePage {
     }
   }
 
-  protected async onCategoryChange(categoryId: string): Promise<void> {
-    this.categoryId.set(categoryId);
+  protected async onScopeChange(key: string): Promise<void> {
+    const scope = this.scopes().find((candidate) => candidate.key === key);
+    if (!scope) return;
+    this.categoryId.set(scope.categoryId);
+    this.divisionId.set(scope.divisionId);
+    this.clearScopeDrafts();
+    this.phases.set([]);
+    this.teams.set([]);
     await this.load();
+  }
+
+  private clearScopeDrafts(): void {
+    this.openSettings.set(null);
+    this.confirmingPhaseId.set(null);
+    this.newGroupName.set({});
+    this.bracketForm.set({});
+    this.ruleForm.set({});
+    this.pointsDraft.set({});
+    this.newPhaseName.set('');
+    this.newPhaseType.set('KNOCKOUT');
+    this.firstRounds.set(new Map());
+    this.standingRules.set(new Map());
+    this.ruleGroups.set(new Map());
   }
 
   /** Phases, teams, and what each phase's settings and bracket cards show. */
   private async load(): Promise<void> {
+    const loadSequence = ++this.loadSequence;
     const organizationId = this.organizationId;
     const categoryId = this.categoryId();
     if (!organizationId || !categoryId) {
       return;
     }
     const [phases, teams] = await Promise.all([
-      this.api.listPhases(organizationId, this.tournamentId, categoryId),
-      this.api.listTeams(organizationId, this.tournamentId, categoryId),
+      this.api.listPhases(
+        organizationId,
+        this.tournamentId,
+        categoryId,
+        this.divisionsAsSeparateCompetitions() ? this.divisionId() : undefined,
+      ),
+      this.api.listTeams(
+        organizationId,
+        this.tournamentId,
+        categoryId,
+        this.divisionsAsSeparateCompetitions() ? this.divisionId() : undefined,
+      ),
     ]);
+    if (loadSequence !== this.loadSequence) return;
     this.phases.set(phases);
     this.teams.set(teams);
 
@@ -191,6 +267,7 @@ export class OrganizerStructurePage {
       }
       ruleGroups.set(phase.id, [...byKey.values()]);
     }
+    if (loadSequence !== this.loadSequence) return;
     this.standingRules.set(rules);
     this.ruleGroups.set(ruleGroups);
 
@@ -200,6 +277,7 @@ export class OrganizerStructurePage {
     const rounds = await Promise.all(
       brackets.map((id) => this.api.getFirstRound(organizationId, this.tournamentId, id)),
     );
+    if (loadSequence !== this.loadSequence) return;
     this.firstRounds.set(new Map(rounds.map((round) => [round.bracketId, round])));
   }
 
@@ -483,6 +561,7 @@ export class OrganizerStructurePage {
         name,
         type: this.newPhaseType(),
         position: this.phases().length,
+        ...(this.divisionsAsSeparateCompetitions() ? { divisionId: this.divisionId() } : {}),
       }),
     );
     this.newPhaseName.set('');

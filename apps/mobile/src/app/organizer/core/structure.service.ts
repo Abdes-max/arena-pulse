@@ -9,6 +9,7 @@ export interface StructureTeam {
   id: string;
   name: string;
   categoryId: string;
+  divisionId: string | null;
   groupId: string | null;
 }
 
@@ -76,7 +77,7 @@ export class OrganizerStructureService {
     organizationId: string,
     tournamentId: string,
     categoryId: string,
-    payload: { name: string; type: 'GROUP_STAGE' | 'KNOCKOUT'; position: number },
+    payload: { name: string; type: 'GROUP_STAGE' | 'KNOCKOUT'; position: number; divisionId?: string | null },
   ) {
     return firstValueFrom(
       this.http.post<CompetitionPhase>(

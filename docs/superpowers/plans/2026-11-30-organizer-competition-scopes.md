@@ -18,6 +18,7 @@
 - With separation off, a division is descriptive and teams in the same category may meet.
 - With separation on, phases, teams, standings, brackets, qualification links, and generated matches remain within one category/division scope.
 - A selector appears only when more than one effective scope exists; a sole scope is shown directly.
+- In separated mode, offer the unassigned/null-division scope only when a category has at least one team with no division; a category with no configured divisions still has one null-division scope.
 - Calendar final-phase generation processes all knockout tiers in the selected scope, never another division.
 - Scores keep all matches visible, grouped by competition scope, with category/division clearly shown.
 - Changing views or scopes never deletes or regenerates data; API validation remains the security boundary.
@@ -27,6 +28,9 @@
 ### Task 1: Add one option builder contract for organizer selectors
 
 **Files:**
+- Add: `libs/shared-models/src/lib/competition-scopes.ts`
+- Add: `libs/shared-models/src/lib/competition-scopes.spec.ts`
+- Modify: `libs/shared-models/src/public-api.ts`
 - Modify: `apps/web/src/app/admin/core/models.ts`
 - Modify: `apps/mobile/src/app/organizer/core/models.ts`
 - Modify: `apps/web/src/app/admin/core/competition-formats.service.ts`
@@ -39,10 +43,11 @@
 - Phase listing and team listing accept optional `divisionId`; encode null scope as `divisionId=none`.
 - Scope option values use `${categoryId}|${divisionId ?? 'none'}`.
 
-- [ ] Check each service against the current controller query parameters; keep existing category-only calls unchanged when no division is supplied.
-- [ ] Add division arrays to mobile organizer category types and add optional division filters to mobile structure, creation, and team services.
-- [ ] Keep Web service methods’ existing division support and update only signatures that lack a filter.
-- [ ] Check `git diff --check`; rely on PR CI for build validation.
+- [x] Check each service against the current controller query parameters; keep existing category-only calls unchanged when no division is supplied.
+- [x] Export and test a shared pure option builder that applies the category/division/null-scope rules and keys each option as `${categoryId}|${divisionId ?? 'none'}`.
+- [x] Add division arrays to mobile organizer category types and add optional division filters to mobile structure, creation, and team services.
+- [x] Keep Web service methods’ existing division support and update only signatures that lack a filter.
+- [x] Check `git diff --check`; rely on PR CI for build validation.
 
 ### Task 2: Filter mobile Structure by competition
 
@@ -61,12 +66,12 @@
 - Keep selected scope as `{ categoryId, divisionId }` in page-local signals.
 - `loadStructure()` loads phases and teams filtered by category and, when separation is enabled, division.
 
-- [ ] Load the tournament separation flag and categories/divisions during page initialization.
-- [ ] Render one compact selector for multiple effective scopes and no selector for a sole scope.
-- [ ] Filter phases and teams to the selected scope; include “Sans division” for null division.
-- [ ] Ensure phase creation and structure presets send the selected `divisionId` when separation is on.
-- [ ] Clear pending team assignments, phase selection, and rule editors when scope changes.
-- [ ] Add translations in all six locales and check JSON syntax plus `git diff --check`.
+- [x] Load the tournament separation flag and categories/divisions during page initialization.
+- [x] Render one compact selector for multiple effective scopes and no selector for a sole scope.
+- [x] Filter phases and teams to the selected scope; include “Sans division” only when that category has unassigned teams (a category with no divisions remains a single null-division scope).
+- [x] Ensure phase creation sends the selected `divisionId` when separation is on; this mobile Structure page has no separate preset-save API.
+- [x] Clear pending team assignments, phase selection, and rule editors when scope changes.
+- [x] Add translations in all six locales and check JSON syntax plus `git diff --check`.
 
 ### Task 3: Complete Web Standings scope support
 
@@ -86,7 +91,7 @@
 - All existing raw maps remain keyed by `phase.id` inside the selected scope.
 
 - [ ] Load tournament detail alongside categories and expose the same category/division labels used by Web Structure and Calendar.
-- [ ] Show one scope at a time when multiple effective scopes exist; default to the first scope and hide the selector for a sole scope.
+- [ ] Show one scope at a time when multiple effective scopes exist; default to the first scope and hide the selector for a sole scope. Include a null-division option only when teams are unassigned in that category.
 - [ ] Pass `divisionId` to phase loading and reset selected phase, ties, standings, brackets, and final ranking before every scope reload.
 - [ ] Verify knockout tier options and the final ranking are built only from loaded phases.
 - [ ] Add translations in all six locales and check `git diff --check`.
@@ -98,16 +103,22 @@
 - Inspect/modify: `apps/web/src/app/admin/pages/schedule/schedule.page.html`
 - Inspect/modify: `apps/web/src/app/admin/core/competition-formats.service.ts`
 - Inspect/modify: `apps/web/src/app/admin/core/schedule.service.ts`
+- Modify: `apps/web/public/i18n/de.json`
+- Modify: `apps/web/public/i18n/en.json`
+- Modify: `apps/web/public/i18n/es.json`
+- Modify: `apps/web/public/i18n/fr.json`
+- Modify: `apps/web/public/i18n/it.json`
+- Modify: `apps/web/public/i18n/pt.json`
 
 **Interfaces:**
 - `loadPhases` continues to pass `(categoryId, divisionId)` to the phase endpoint.
 - `generateAllKnockoutMatches` receives only knockout phases from the loaded selected scope.
 
-- [ ] Trace the selected scope through phase loading, knockout phase discovery, match generation, and match listing.
+- [ ] Trace the selected scope through phase loading, knockout phase discovery, match generation, and match listing. Offer “Sans division” only if teams are unassigned in that category.
 - [ ] Keep all knockout tiers for the current scope together in final generation; ensure no phase from another division can enter the request.
-- [ ] Keep category/division in visible phase and match labels.
+- [ ] Keep category/division in visible phase and match labels; omit the null-division option when all category teams have a division, while retaining it for categories without configured divisions.
 - [ ] Change code only where a scope is lost; preserve existing division-aware Web Calendar behavior otherwise.
-- [ ] Check `git diff --check`; rely on PR CI for build validation.
+- [ ] Correct the `admin.schedule.categoryDivisionLabel` translation in all six locales; check locale JSON and `git diff --check`; rely on PR CI for build validation.
 
 ### Task 5: Group Web live Scores by competition scope
 

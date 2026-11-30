@@ -663,6 +663,8 @@
       "title": "Estructura",
       "loading": "Cargando…",
       "category": "Categoría",
+      "competition": "Competición",
+      "noDivision": "Sin división",
       "unassigned": "{{count}} equipo(s) por colocar en un grupo.",
       "points": "Puntos",
       "win": "Victoria",
