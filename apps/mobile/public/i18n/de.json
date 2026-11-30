@@ -289,6 +289,7 @@
         "save": "Speichern",
         "cancelEdit": "Bearbeitung abbrechen",
         "errorRename": "Team konnte nicht umbenannt werden, bitte erneut versuchen.",
+        "errorDivision": "Diese Division konnte nicht zugewiesen werden, bitte erneut versuchen.",
         "registrationsOpen": "Anmeldung möglich",
         "registrationsOffHint": "Spieler können sich noch nicht voranmelden.",
         "registrationsError": "Die Anmeldung konnte nicht geändert werden, versuche es erneut."

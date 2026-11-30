@@ -289,6 +289,7 @@
         "save": "Guardar",
         "cancelEdit": "Cancelar la edición",
         "errorRename": "No se pudo renombrar este equipo, inténtalo de nuevo.",
+        "errorDivision": "No se pudo asignar esta división, inténtalo de nuevo.",
         "registrationsOpen": "Inscripciones posibles",
         "registrationsOffHint": "Los jugadores aún no pueden preinscribirse.",
         "registrationsError": "No se pudieron cambiar las inscripciones, inténtalo de nuevo."

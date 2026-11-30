@@ -371,6 +371,7 @@ export class OrganizerTournamentWizardPage {
   // Inline rename in the teams table (one row at a time).
   protected readonly editingTeamIndex = signal<number | null>(null);
   protected readonly editTeamName = signal('');
+  protected readonly editTeamDivisionId = signal('');
   // Club search (sports with a club directory, see clubDirectorySport),
   // same as apps/web's team-list.page: the name field becomes an
   // autocomplete over that sport's clubs, picking a club links it
@@ -1682,6 +1683,7 @@ export class OrganizerTournamentWizardPage {
     }
     this.editingTeamIndex.set(null);
     this.editTeamName.set('');
+    this.editTeamDivisionId.set('');
     this.resetTeamInput();
     this.pastedNames.set('');
     this.newTeamDivisionId.set('');
@@ -1718,28 +1720,8 @@ export class OrganizerTournamentWizardPage {
     }
   }
 
-  protected async updateEditingTeamDivision(divisionId: string): Promise<void> {
-    const index = this.editingTeamIndex();
-    const team = index === null ? undefined : this.teams()[index];
-    if (!team) return;
-    const nextDivisionId = divisionId || null;
-    if (this.mode() === 'edit' && team.id && this.organizationId && this.tournamentId) {
-      try {
-        await this.teamsApi.updateTeamDivision(
-          this.organizationId,
-          this.tournamentId,
-          team.id,
-          nextDivisionId,
-        );
-      } catch {
-        this.errorMessage.set('organizer.wizard.teams.errorRename');
-        return;
-      }
-    }
-    this.teams.update((rows) =>
-      rows.map((row, i) => (i === index ? { ...row, divisionId: nextDivisionId } : row)),
-    );
-    if (this.mode() === 'create') this.newTeamDivisionId.set(nextDivisionId ?? '');
+  protected updateEditingTeamDivision(divisionId: string): void {
+    this.editTeamDivisionId.set(divisionId);
   }
 
   protected readonly pastedNames = signal('');
@@ -1852,11 +1834,13 @@ export class OrganizerTournamentWizardPage {
     }
     this.editingTeamIndex.set(index);
     this.editTeamName.set(team.name);
+    this.editTeamDivisionId.set(team.divisionId ?? '');
   }
 
   protected cancelEditTeam(): void {
     this.editingTeamIndex.set(null);
     this.editTeamName.set('');
+    this.editTeamDivisionId.set('');
   }
 
   /**
@@ -1871,10 +1855,18 @@ export class OrganizerTournamentWizardPage {
     if (index === null || !team || this.submitting()) {
       return;
     }
-    if (!name || name === team.name) {
+    if (!name) {
       this.cancelEditTeam();
       return;
     }
+    const nameChanged = name !== team.name;
+    const divisionId = this.editTeamDivisionId() || null;
+    const divisionChanged = divisionId !== (team.divisionId ?? null);
+    if (!nameChanged && !divisionChanged) {
+      this.cancelEditTeam();
+      return;
+    }
+
     if (this.mode() === 'edit' && team.id) {
       const organizationId = this.organizationId;
       const tournamentId = this.tournamentId;
@@ -1883,29 +1875,138 @@ export class OrganizerTournamentWizardPage {
       }
       this.submitting.set(true);
       this.errorMessage.set(null);
+      let renameSaved = false;
+      let failedField: 'rename' | 'division' = 'rename';
       try {
-        await this.teamsApi.renameTeam(organizationId, tournamentId, team.id, name);
+        if (nameChanged) {
+          await this.teamsApi.renameTeam(organizationId, tournamentId, team.id, name);
+          renameSaved = true;
+        }
+        if (divisionChanged) {
+          failedField = 'division';
+          await this.teamsApi.updateTeamDivision(organizationId, tournamentId, team.id, divisionId);
+        }
       } catch {
-        this.errorMessage.set('organizer.wizard.teams.errorRename');
+        this.errorMessage.set(
+          failedField === 'rename'
+            ? 'organizer.wizard.teams.errorRename'
+            : 'organizer.wizard.teams.errorDivision',
+        );
+        // The rename may have succeeded before a division update failed.
+        // Reflect that partial save and keep the edit form open so the
+        // division draft can be retried without renaming the team again.
+        if (renameSaved) {
+          this.updateVisibleTeam(team, name, team.divisionId ?? null);
+          this.updateTeamNamesInMatches(team.id, name);
+        }
         return;
       } finally {
         this.submitting.set(false);
       }
-      // The Calendrier step's cards were preloaded with the old name.
-      const teamId = team.id;
-      const rename = <T extends { id: string; name: string } | null>(t: T): T =>
-        t && t.id === teamId ? { ...t, name } : t;
-      this.matches.update(
-        (matches) =>
-          matches?.map((match) => ({
-            ...match,
-            homeTeam: rename(match.homeTeam),
-            awayTeam: rename(match.awayTeam),
-          })) ?? null,
-      );
+      if (nameChanged) this.updateTeamNamesInMatches(team.id, name);
+      this.updateVisibleTeam(team, name, divisionId);
+      this.cancelEditTeam();
+      await this.reloadTeamsForSelectedCompetition();
+      return;
     }
-    this.teams.update((teams) => teams.map((t, i) => (i === index ? { ...t, name } : t)));
+
+    const updatedTeam = { ...team, name, divisionId };
+    const currentKey = this.selectedCompetitionKey();
+    const targetKey =
+      this.divisionsAsSeparateCompetitions() && team.categoryId
+        ? `${team.categoryId}|${divisionId ?? 'none'}`
+        : currentKey;
+    const updatedRows = this.teams().map((row, i) => (i === index ? updatedTeam : row));
+    this.teams.set(updatedRows);
+    if (this.mode() === 'create') {
+      // Draft rows follow their selected competition so they remain visible
+      // when the organizer moves between division-filtered lists.
+      for (const [key, rows] of this.queuedTeamsByScope) {
+        this.queuedTeamsByScope.set(
+          key,
+          rows.filter((row) => row !== team),
+        );
+      }
+      if (targetKey === currentKey) {
+        this.queuedTeamsByScope.set(currentKey, updatedRows);
+      } else {
+        const currentRows = updatedRows.filter((_, i) => i !== index);
+        this.teams.set(currentRows);
+        this.queuedTeamsByScope.set(currentKey, currentRows);
+        this.queuedTeamsByScope.set(targetKey, [
+          ...(this.queuedTeamsByScope.get(targetKey) ?? []),
+          updatedTeam,
+        ]);
+      }
+    }
     this.cancelEditTeam();
+  }
+
+  private updateTeamNamesInMatches(teamId: string, name: string): void {
+    // The Calendrier step's cards were preloaded with the old name.
+    const rename = <T extends { id: string; name: string } | null>(team: T): T =>
+      team && team.id === teamId ? { ...team, name } : team;
+    this.matches.update(
+      (matches) =>
+        matches?.map((match) => ({
+          ...match,
+          homeTeam: rename(match.homeTeam),
+          awayTeam: rename(match.awayTeam),
+        })) ?? null,
+    );
+  }
+
+  private updateVisibleTeam(team: WizardTeam, name: string, divisionId: string | null): void {
+    const scope = this.selectedCompetition();
+    const remainsVisible =
+      !this.divisionsAsSeparateCompetitions() ||
+      (scope?.categoryId === team.categoryId && (scope?.divisionId ?? null) === divisionId);
+    this.teams.update((rows) => {
+      if (!remainsVisible) return rows.filter((row) => row.id !== team.id);
+      return rows.map((row) => (row.id === team.id ? { ...row, name, divisionId } : row));
+    });
+  }
+
+  private async reloadTeamsForSelectedCompetition(): Promise<void> {
+    const key = this.selectedCompetitionKey();
+    const scope = this.selectedCompetition();
+    if (!scope) return;
+    if (this.mode() === 'create') {
+      this.teams.set(this.queuedTeamsByScope.get(key) ?? this.teams());
+      return;
+    }
+    if (!this.organizationId || !this.tournamentId) return;
+    const requestGeneration = ++this.teamScopeRequestGeneration;
+    try {
+      const loaded = await this.teamsApi.listTeams(
+        this.organizationId,
+        this.tournamentId,
+        scope.categoryId,
+        this.divisionsAsSeparateCompetitions() ? (scope.divisionId ?? 'none') : undefined,
+      );
+      if (
+        requestGeneration !== this.teamScopeRequestGeneration ||
+        key !== this.selectedCompetitionKey()
+      ) {
+        return;
+      }
+      this.teams.set(
+        loaded.map((row) => ({
+          id: row.id,
+          name: row.name,
+          logoUrl: row.logoUrl,
+          divisionId: row.divisionId,
+          categoryId: row.categoryId,
+        })),
+      );
+    } catch {
+      if (
+        requestGeneration === this.teamScopeRequestGeneration &&
+        key === this.selectedCompetitionKey()
+      ) {
+        this.errorMessage.set('organizer.wizard.teams.errorAdd');
+      }
+    }
   }
 
   /** Create mode just drops it from the local queue (never existed server-side yet); edit mode deletes the real team. */

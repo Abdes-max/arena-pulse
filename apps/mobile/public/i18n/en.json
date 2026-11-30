@@ -289,6 +289,7 @@
         "save": "Save",
         "cancelEdit": "Cancel editing",
         "errorRename": "Could not rename this team, please try again.",
+        "errorDivision": "Could not assign this division, please try again.",
         "registrationsOpen": "Registrations open",
         "registrationsOffHint": "Players cannot pre-register yet.",
         "registrationsError": "Couldn't change registrations, try again."
