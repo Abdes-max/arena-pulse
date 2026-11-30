@@ -25,9 +25,8 @@ export interface MatchSummary {
 // aren't user-facing concepts of their own in this simplified wizard (see
 // models.ts's comment on WizardStructureFormat), just endpoints the wizard
 // has to call in sequence to get from "a list of team names" to "a
-// generated calendar": one implicit category (the tournament's only one, so
-// it never surfaces in the UI -- apps/api requires a categoryId everywhere
-// below it, but this wizard doesn't model multi-category tournaments), one
+// generated calendar": one or more categories (apps/api requires a categoryId
+// everywhere below them), one
 // implicit venue with one or more fields (from the "Lieu" the organizer typed in the Infos
 // step -- apps/api's real Venue/Field entities, not a free-text field on
 // Tournament itself), then the structure preset (which also assigns the
@@ -42,7 +41,7 @@ export class TournamentCreationService {
     return `${environment.apiUrl}/organizations/${organizationId}/tournaments/${tournamentId}`;
   }
 
-  /** Edit-mode wizard's preload (tournament-wizard.page.ts) -- the wizard only ever creates/uses one category, so it just reads [0] off this. */
+  /** Edit-mode wizard preload: returns every category with its divisions. */
   listCategories(organizationId: string, tournamentId: string): Promise<OrganizerCategory[]> {
     return firstValueFrom(
       this.http.get<OrganizerCategory[]>(
@@ -81,11 +80,12 @@ export class TournamentCreationService {
     organizationId: string,
     tournamentId: string,
     name: string,
+    options: { registrationFeeCents?: number; registrationFeeCurrency?: string } = {},
   ): Promise<OrganizerCategory> {
     return firstValueFrom(
       this.http.post<OrganizerCategory>(
         `${this.tournamentBase(organizationId, tournamentId)}/categories`,
-        { name },
+        { name, ...options },
       ),
     );
   }
@@ -94,7 +94,13 @@ export class TournamentCreationService {
     organizationId: string,
     tournamentId: string,
     categoryId: string,
-    payload: { name?: string; position?: number },
+    payload: {
+      name?: string;
+      position?: number;
+      registrationFeeCents?: number | null;
+      registrationFeeCurrency?: string;
+      maxTeams?: number | null;
+    },
   ): Promise<OrganizerCategory> {
     return firstValueFrom(
       this.http.patch<OrganizerCategory>(

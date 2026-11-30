@@ -127,6 +127,7 @@ export interface OrganizerTeam {
   id: string;
   name: string;
   categoryId: string;
+  divisionId: string | null;
   /** API-relative path (resolve with AssetUrlService), null without a logo. */
   logoUrl: string | null;
 }
@@ -134,6 +135,10 @@ export interface OrganizerTeam {
 export interface OrganizerCategory {
   id: string;
   name: string;
+  position: number;
+  registrationFeeCents: number | null;
+  registrationFeeCurrency: string | null;
+  maxTeams: number | null;
   divisions: OrganizerDivision[];
 }
 

@@ -16,7 +16,7 @@ export class OrganizerTeamsService {
     return `${environment.apiUrl}/organizations/${organizationId}/tournaments/${tournamentId}/teams`;
   }
 
-  /** Edit-mode wizard's preload (tournament-wizard.page.ts) -- categoryId scopes to the wizard's one implicit category, same query param apps/web's own team-list.page.ts uses. */
+  /** Edit-mode wizard preload; categoryId scopes the list, with divisionId optionally narrowing it further. */
   listTeams(
     organizationId: string,
     tournamentId: string,
