@@ -567,7 +567,9 @@
       "forfeitOf": "Forfeit: {{team}}",
       "undoForfeit": "Undo forfeit",
       "clearScore": "Clear score",
-      "validateMatch": "Validate this match"
+      "validateMatch": "Validate this match",
+      "unscheduled": "Unscheduled",
+      "scope": "{{category}} · {{division}}"
     },
     "dashboard": {
       "title": "Overview",

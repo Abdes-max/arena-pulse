@@ -567,7 +567,9 @@
       "forfeitOf": "Nichtantritt: {{team}}",
       "undoForfeit": "Nichtantritt aufheben",
       "clearScore": "Ergebnis löschen",
-      "validateMatch": "Dieses Spiel bestätigen"
+      "validateMatch": "Dieses Spiel bestätigen",
+      "unscheduled": "Nicht geplant",
+      "scope": "{{category}} · {{division}}"
     },
     "dashboard": {
       "title": "Übersicht",

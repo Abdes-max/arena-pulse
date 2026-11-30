@@ -567,7 +567,9 @@
       "forfeitOf": "Falta de comparência: {{team}}",
       "undoForfeit": "Anular a falta de comparência",
       "clearScore": "Apagar o resultado",
-      "validateMatch": "Validar este jogo"
+      "validateMatch": "Validar este jogo",
+      "unscheduled": "Sem horário",
+      "scope": "{{category}} · {{division}}"
     },
     "dashboard": {
       "title": "Visão geral",

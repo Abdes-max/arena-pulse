@@ -567,7 +567,9 @@
       "forfeitOf": "Incomparecencia: {{team}}",
       "undoForfeit": "Anular la incomparecencia",
       "clearScore": "Borrar el resultado",
-      "validateMatch": "Validar este partido"
+      "validateMatch": "Validar este partido",
+      "unscheduled": "Sin horario",
+      "scope": "{{category}} · {{division}}"
     },
     "dashboard": {
       "title": "Resumen",

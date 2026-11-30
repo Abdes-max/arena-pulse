@@ -2,26 +2,55 @@
 import { Match } from 'shared-models';
 
 export interface Rotation {
+  key: string;
   startTime: string;
   matches: Match[];
+  competitionKey?: string;
+  categoryName?: string;
+  divisionName?: string | null;
+  categoryHasDivisions?: boolean;
+  isUnscheduled?: boolean;
 }
 
 const FINISHED = new Set(['COMPLETED', 'FORFEITED', 'CANCELLED']);
 
 /** Groups scheduled matches by kickoff time -- one group per "série" every field plays together. */
-export function groupRotations(matches: readonly Match[]): Rotation[] {
-  const byStart = new Map<number, Match[]>();
+export function groupRotations(
+  matches: readonly Match[],
+  competitionKeyForMatch?: (match: Match) => string | undefined,
+): Rotation[] {
+  const byStart = new Map<
+    string,
+    { start: number | null; competitionKey?: string; matches: Match[] }
+  >();
   for (const match of matches) {
+    const competitionKey = competitionKeyForMatch?.(match);
     if (!match.timeSlot) {
+      if (competitionKeyForMatch) {
+        const key = `${competitionKey ?? ''}|unscheduled`;
+        const group = byStart.get(key) ?? { start: null, competitionKey, matches: [] };
+        group.matches.push(match);
+        byStart.set(key, group);
+      }
       continue;
     }
-    const key = new Date(match.timeSlot.startTime).getTime();
-    byStart.set(key, [...(byStart.get(key) ?? []), match]);
+    const start = new Date(match.timeSlot.startTime).getTime();
+    const key = `${competitionKey ?? ''}|${start}`;
+    const group = byStart.get(key) ?? { start, competitionKey, matches: [] };
+    group.matches.push(match);
+    byStart.set(key, group);
   }
-  return [...byStart.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([start, group]) => ({
-      startTime: new Date(start).toISOString(),
+  return [...byStart.values()]
+    .sort(
+      (a, b) =>
+        (a.start ?? Number.MAX_SAFE_INTEGER) - (b.start ?? Number.MAX_SAFE_INTEGER) ||
+        (a.competitionKey ?? '').localeCompare(b.competitionKey ?? ''),
+    )
+    .map(({ start, competitionKey, matches: group }) => ({
+      key: `${competitionKey ?? ''}|${start === null ? 'unscheduled' : start}`,
+      startTime: start === null ? '' : new Date(start).toISOString(),
+      ...(competitionKeyForMatch ? { competitionKey } : {}),
+      isUnscheduled: start === null,
       matches: [...group].sort((a, b) =>
         (a.timeSlot?.field.name ?? '').localeCompare(b.timeSlot?.field.name ?? '', undefined, {
           numeric: true,
@@ -41,13 +70,14 @@ export function pickCurrentAndNext(
 ): { current: Rotation | null; next: Rotation | null } {
   const isFinished = (rotation: Rotation) =>
     rotation.matches.every((match) => FINISHED.has(match.status));
+  const scheduled = rotations.filter((rotation) => !rotation.isUnscheduled);
 
-  let currentIndex = rotations.findIndex((rotation) =>
+  let currentIndex = scheduled.findIndex((rotation) =>
     rotation.matches.some((match) => match.status === 'LIVE'),
   );
   if (currentIndex === -1) {
-    for (let i = rotations.length - 1; i >= 0; i--) {
-      if (new Date(rotations[i].startTime) <= now && !isFinished(rotations[i])) {
+    for (let i = scheduled.length - 1; i >= 0; i--) {
+      if (new Date(scheduled[i].startTime) <= now && !isFinished(scheduled[i])) {
         currentIndex = i;
         break;
       }
@@ -56,11 +86,11 @@ export function pickCurrentAndNext(
   if (currentIndex >= 0) {
     // Rotations aren't always entered in order -- skip any later one that
     // was already played instead of announcing it as "up next".
-    const next = rotations.slice(currentIndex + 1).find((rotation) => !isFinished(rotation));
-    return { current: rotations[currentIndex], next: next ?? null };
+    const next = scheduled.slice(currentIndex + 1).find((rotation) => !isFinished(rotation));
+    return { current: scheduled[currentIndex], next: next ?? null };
   }
-  const nextIndex = rotations.findIndex(
+  const nextIndex = scheduled.findIndex(
     (rotation) => new Date(rotation.startTime) > now && !isFinished(rotation),
   );
-  return { current: null, next: nextIndex >= 0 ? rotations[nextIndex] : null };
+  return { current: null, next: nextIndex >= 0 ? scheduled[nextIndex] : null };
 }
