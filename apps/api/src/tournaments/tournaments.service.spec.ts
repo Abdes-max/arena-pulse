@@ -64,19 +64,23 @@ function createPrismaMock(): PrismaMock {
       count: jest.fn(),
     },
     // Defaults model a tournament that's already structured with a
-    // generated calendar (one category, one real GROUP_STAGE phase, one
-    // match) -- i.e. assertReadyToPublish() passes by default, so every
+    // generated calendar (one non-separated category, one real GROUP_STAGE
+    // phase, one match) -- i.e. assertReadyToPublish() passes by default, so every
     // existing publish()-related test below (written before that gate
     // existed) keeps working unchanged. Tests specifically about the gate
     // itself override these.
     category: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'category-1' }]),
+      findMany: jest.fn().mockResolvedValue([{
+        id: 'category-1',
+        divisions: [],
+        tournament: { divisionsAsSeparateCompetitions: false },
+      }]),
       create: jest.fn(),
       count: jest.fn(),
     },
     competitionPhase: {
       count: jest.fn().mockResolvedValue(1),
-      findMany: jest.fn().mockResolvedValue([{ id: 'phase-1' }]),
+      findMany: jest.fn().mockResolvedValue([{ id: 'phase-1', type: 'GROUP_STAGE' }]),
     },
     match: { count: jest.fn().mockResolvedValue(1) },
     // Default: no matches scheduled at all -- listPublished()'s
@@ -921,8 +925,12 @@ describe('TournamentsService', () => {
 
       it('rejects publishing a category with no structure (no phases) chosen yet', async () => {
         prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
-        prisma.category.findMany.mockResolvedValue([{ id: 'category-1' }]);
-        prisma.competitionPhase.count.mockResolvedValue(0);
+        prisma.category.findMany.mockResolvedValue([{
+          id: 'category-1',
+          divisions: [],
+          tournament: { divisionsAsSeparateCompetitions: false },
+        }]);
+        prisma.competitionPhase.findMany.mockResolvedValue([]);
 
         await expect(
           service.publish('org-1', 'tournament-1'),
@@ -931,9 +939,12 @@ describe('TournamentsService', () => {
 
       it('rejects publishing a pools-based structure with no calendar generated yet', async () => {
         prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
-        prisma.category.findMany.mockResolvedValue([{ id: 'category-1' }]);
-        prisma.competitionPhase.count.mockResolvedValue(1);
-        prisma.competitionPhase.findMany.mockResolvedValue([{ id: 'phase-1' }]);
+        prisma.category.findMany.mockResolvedValue([{
+          id: 'category-1',
+          divisions: [],
+          tournament: { divisionsAsSeparateCompetitions: false },
+        }]);
+        prisma.competitionPhase.findMany.mockResolvedValue([{ id: 'phase-1', type: 'GROUP_STAGE' }]);
         prisma.match.count.mockResolvedValue(0);
 
         await expect(
@@ -943,9 +954,15 @@ describe('TournamentsService', () => {
 
       it('allows publishing a pure KNOCKOUT_ONLY structure with no calendar to generate (no real GROUP_STAGE phase)', async () => {
         prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
-        prisma.category.findMany.mockResolvedValue([{ id: 'category-1' }]);
-        prisma.competitionPhase.count.mockResolvedValue(2); // seed phase + bracket
-        prisma.competitionPhase.findMany.mockResolvedValue([]); // no *real* GROUP_STAGE phase
+        prisma.category.findMany.mockResolvedValue([{
+          id: 'category-1',
+          divisions: [],
+          tournament: { divisionsAsSeparateCompetitions: false },
+        }]);
+        // A knockout-only category has a real bracket and no real pool phase.
+        prisma.competitionPhase.findMany.mockResolvedValueOnce([
+          { id: 'bracket-1', type: 'KNOCKOUT' },
+        ]);
         prisma.category.count.mockResolvedValue(1);
         prisma.team.count.mockResolvedValue(4);
         prisma.tournament.update.mockResolvedValue(
@@ -960,9 +977,12 @@ describe('TournamentsService', () => {
 
       it('allows publishing once structure and calendar are both ready', async () => {
         prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
-        prisma.category.findMany.mockResolvedValue([{ id: 'category-1' }]);
-        prisma.competitionPhase.count.mockResolvedValue(2);
-        prisma.competitionPhase.findMany.mockResolvedValue([{ id: 'phase-1' }]);
+        prisma.category.findMany.mockResolvedValue([{
+          id: 'category-1',
+          divisions: [],
+          tournament: { divisionsAsSeparateCompetitions: false },
+        }]);
+        prisma.competitionPhase.findMany.mockResolvedValue([{ id: 'phase-1', type: 'GROUP_STAGE' }]);
         prisma.match.count.mockResolvedValue(6);
         prisma.category.count.mockResolvedValue(1);
         prisma.team.count.mockResolvedValue(4);
@@ -973,6 +993,99 @@ describe('TournamentsService', () => {
         await expect(
           service.publish('org-1', 'tournament-1'),
         ).resolves.toMatchObject({ status: TournamentStatus.PUBLISHED });
+      });
+
+      describe('separated division scopes', () => {
+        const category = {
+          id: 'category-1',
+          divisions: [{ id: 'division-a' }, { id: 'division-b' }],
+          tournament: { divisionsAsSeparateCompetitions: true },
+        };
+        const phasesForEveryScope = (withoutStructure?: string | null) =>
+          prisma.competitionPhase.findMany.mockImplementation(
+            async (args: { where: { divisionId: string | null } }) => {
+              const divisionId = args.where.divisionId;
+              if (divisionId === withoutStructure) return [];
+              return [{ id: `phase-${divisionId ?? 'unassigned'}`, type: 'GROUP_STAGE' }];
+            },
+          );
+
+        it('requires a structure for the unassigned null-division scope', async () => {
+          prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
+          prisma.category.findMany.mockResolvedValue([category]);
+          phasesForEveryScope(null);
+
+          await expect(service.publish('org-1', 'tournament-1')).rejects.toMatchObject({
+            response: { code: 'PUBLISH_NO_STRUCTURE' },
+          });
+          expect(prisma.competitionPhase.findMany).toHaveBeenCalledWith({
+            where: { categoryId: 'category-1', divisionId: null, isSeedPhase: false },
+            select: { id: true, type: true },
+          });
+        });
+
+        it('requires a structure for every configured division scope', async () => {
+          prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
+          prisma.category.findMany.mockResolvedValue([category]);
+          phasesForEveryScope('division-b');
+
+          await expect(service.publish('org-1', 'tournament-1')).rejects.toMatchObject({
+            response: { code: 'PUBLISH_NO_STRUCTURE' },
+          });
+          expect(prisma.competitionPhase.findMany).toHaveBeenLastCalledWith({
+            where: { categoryId: 'category-1', divisionId: 'division-b', isSeedPhase: false },
+            select: { id: true, type: true },
+          });
+        });
+
+        it('requires a pool calendar for the unassigned null-division scope', async () => {
+          prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
+          prisma.category.findMany.mockResolvedValue([category]);
+          phasesForEveryScope();
+          prisma.match.count.mockImplementation(async (args: { where: { group: { phaseId: { in: string[] } } } }) =>
+            args.where.group.phaseId.in.includes('phase-unassigned') ? 0 : 1,
+          );
+
+          await expect(service.publish('org-1', 'tournament-1')).rejects.toMatchObject({
+            response: { code: 'PUBLISH_NO_CALENDAR' },
+          });
+          expect(prisma.match.count).toHaveBeenCalledWith({
+            where: { group: { phaseId: { in: ['phase-unassigned'] } } },
+          });
+        });
+
+        it('requires a pool calendar for every configured division scope', async () => {
+          prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
+          prisma.category.findMany.mockResolvedValue([category]);
+          phasesForEveryScope();
+          prisma.match.count.mockImplementation(async (args: { where: { group: { phaseId: { in: string[] } } } }) =>
+            args.where.group.phaseId.in.includes('phase-division-b') ? 0 : 1,
+          );
+
+          await expect(service.publish('org-1', 'tournament-1')).rejects.toMatchObject({
+            response: { code: 'PUBLISH_NO_CALENDAR' },
+          });
+          expect(prisma.match.count).toHaveBeenLastCalledWith({
+            where: { group: { phaseId: { in: ['phase-division-b'] } } },
+          });
+        });
+
+        it('allows publishing when every scope has structure and a pool calendar', async () => {
+          prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
+          prisma.category.findMany.mockResolvedValue([category]);
+          phasesForEveryScope();
+          prisma.category.count.mockResolvedValue(1);
+          prisma.team.count.mockResolvedValue(4);
+          prisma.tournament.update.mockResolvedValue(
+            tournamentFixture({ status: TournamentStatus.PUBLISHED }),
+          );
+
+          await expect(service.publish('org-1', 'tournament-1')).resolves.toMatchObject({
+            status: TournamentStatus.PUBLISHED,
+          });
+          expect(prisma.competitionPhase.findMany).toHaveBeenCalledTimes(3);
+          expect(prisma.match.count).toHaveBeenCalledTimes(3);
+        });
       });
     });
 
