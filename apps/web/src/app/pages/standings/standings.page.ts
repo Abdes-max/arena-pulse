@@ -734,21 +734,23 @@ export class StandingsPage {
   private readonly language = inject(LanguageService).language;
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly loading = computed(() => this.context.selectedScope() === null);
+  protected readonly loading = computed(() => this.context.selectedScopes() === null);
   protected readonly sections = computed(() => {
     const slug = this.context.slug();
-    const selection = this.context.selectedScope();
-    if (selection === null) return [];
+    const selected = this.context.selectedScopes();
+    if (selected === null) return [];
+    if (selected.length === 0) return [];
     // Changing between Toutes and a single scope recreates the scope views,
     // including their selected phase, focused round and mobile bracket pager.
-    if (selection !== 'all') {
-      return [{ key: `${slug}:selected:${selection.key}`, scope: selection, label: '' }];
+    if (selected.length === 1) {
+      const scope = selected[0];
+      return [{ key: `${slug}:selected:${scope.key}`, scope, label: '' }];
     }
 
     const categories = this.context.categories();
     const separateDivisions = this.context.tournament()?.divisionsAsSeparateCompetitions;
     const noDivision = this.transloco.translate('shell.scope.noDivision', {}, this.language());
-    return this.context.competitionScopes().map((scope) => {
+    return selected.map((scope) => {
       const category = categories.find(({ id }) => id === scope.categoryId);
       const division = category?.divisions.find(({ id }) => id === scope.divisionId);
       const label = separateDivisions

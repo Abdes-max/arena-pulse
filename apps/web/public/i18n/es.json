@@ -269,7 +269,7 @@
     },
     "scope": {
       "loadError": "No se han podido cargar las competiciones.",
-      "label": "Competición",
+      "label": "Filtrar categorías",
       "all": "Todas",
       "noDivision": "Sin división"
     },

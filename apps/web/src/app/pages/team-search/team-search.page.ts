@@ -12,6 +12,7 @@ import { AssetUrlService, PublicApiService } from 'api-client';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FavoritesService } from '../../core/favorites.service';
 import { TournamentContextService } from '../../core/tournament-context.service';
+import { filterByCompetitionScopes } from '../../core/competition-scope-selection';
 import { PublicTeam } from 'shared-models';
 
 interface TeamGroup {
@@ -63,7 +64,7 @@ export class TeamSearchPage {
     if (teams.length === 0) {
       return [];
     }
-    if (this.context.selectedScope() !== 'all') {
+    if ((this.context.selectedScopes()?.length ?? 0) === 1) {
       return [{ key: 'selected', categoryName: null, divisionName: null, teams }];
     }
 
@@ -92,12 +93,10 @@ export class TeamSearchPage {
   constructor() {
     // A visitor following a favorite team lands straight on its page; the
     // page's "Toutes les équipes" link sets showTeamListOnce() to stay here.
-    const initialScope = this.context.selectedScope();
-    if (initialScope !== null) {
+    const initialSelection = this.context.selectedScopeKeys();
+    if (initialSelection !== null) {
       const favorite = this.favorites.favoriteToOpen(this.context.slug());
-      const params = this.route.snapshot.queryParamMap;
-      const explicitCategory =
-        initialScope !== 'all' && params.has('categoryId') && !params.has('scope');
+      const explicitCategory = initialSelection.length > 0;
       if (favorite && !explicitCategory) {
         void this.router.navigate(['../team', favorite.teamId], {
           relativeTo: this.route,
@@ -110,9 +109,9 @@ export class TeamSearchPage {
 
     effect((onCleanup) => {
       const slug = this.context.slug();
-      const scope = this.context.selectedScope();
+      const scopes = this.context.selectedScopes();
       this.loadStatus.set('loading');
-      if (scope === null) return;
+      if (scopes === null) return;
       if (this.context.categories().length === 0) {
         this.teams.set([]);
         this.loadStatus.set('ready');
@@ -124,18 +123,24 @@ export class TeamSearchPage {
         active = false;
       });
 
-      const request =
-        scope === 'all'
-          ? this.api.listTeams(slug)
-          : this.api.listTeams(
+      const allScopesSelected = scopes.length === this.context.competitionScopes().length;
+      const request = allScopesSelected
+        ? this.api.listTeams(slug)
+        : scopes.length === 1
+          ? this.api.listTeams(
               slug,
-              scope.categoryId,
-              this.separateDivisions() ? scope.divisionId : undefined,
-            );
+              scopes[0].categoryId,
+              this.separateDivisions() ? scopes[0].divisionId : undefined,
+            )
+          : Promise.all(
+              [...new Set(scopes.map(({ categoryId }) => categoryId))].map((categoryId) =>
+                this.api.listTeams(slug, categoryId),
+              ),
+            ).then((teamsByCategory) => teamsByCategory.flat());
       void request.then(
         (teams) => {
           if (active) {
-            this.teams.set(teams);
+            this.teams.set(allScopesSelected ? teams : filterByCompetitionScopes(teams, scopes));
             this.loadStatus.set('ready');
           }
         },
