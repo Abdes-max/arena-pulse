@@ -543,13 +543,11 @@
                           (keydown.enter)="saveEditTeam()"
                           (keydown.escape)="cancelEditTeam()"
                         />
-                        @if (
-                          !divisionsAsSeparateCompetitions() && teamDivisionOptions().length > 1
-                        ) {
+                        @if (teamDivisionOptions().length > 1) {
                           <ap-select
                             [label]="'organizer.wizard.infos.divisionName' | transloco"
                             [options]="teamDivisionOptions()"
-                            [value]="team.divisionId ?? ''"
+                            [value]="editTeamDivisionId()"
                             (valueChange)="updateEditingTeamDivision($event)"
                           />
                         }

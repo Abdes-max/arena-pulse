@@ -47,6 +47,25 @@
 
           @if (openSettings() === phase.id) {
             <div class="structure-page__settings">
+              <div class="structure-page__row">
+                <ap-text-field
+                  [label]="'organizer.structure.phaseName' | transloco"
+                  [value]="phaseNameDrafts()[phase.id] ?? phase.name"
+                  (valueChange)="setPhaseNameDraft(phase.id, $event)"
+                />
+                <ap-button
+                  type="button"
+                  [disabled]="
+                    busy() ||
+                    !phaseNameDrafts()[phase.id]?.trim() ||
+                    phaseNameDrafts()[phase.id]?.trim() === phase.name
+                  "
+                  (click)="savePhaseName(phase)"
+                >
+                  {{ 'organizer.structure.save' | transloco }}
+                </ap-button>
+              </div>
+
               @if (pointsFor(phase.id); as points) {
                 <p class="structure-page__settings-title">
                   {{ 'organizer.structure.points' | transloco }}
@@ -236,25 +255,46 @@
             *ngTemplateOutlet="phaseHeader; context: { $implicit: phase, pools: false }"
           />
 
-          @if (openSettings() === phase.id && phase.knockoutBracket; as bracket) {
+          @if (openSettings() === phase.id) {
             <div class="structure-page__settings">
-              <label class="structure-page__checkbox">
-                <input
-                  type="checkbox"
-                  [checked]="bracket.hasRankingMatch"
-                  [disabled]="busy()"
-                  (change)="toggleRankingMatch(phase, $event)"
+              <div class="structure-page__row">
+                <ap-text-field
+                  [label]="'organizer.structure.phaseName' | transloco"
+                  [value]="phaseNameDrafts()[phase.id] ?? phase.name"
+                  (valueChange)="setPhaseNameDraft(phase.id, $event)"
                 />
-                {{ 'organizer.structure.rankingMatch' | transloco }}
-              </label>
-              <ap-button
-                type="button"
-                variant="ghost"
-                [disabled]="busy()"
-                (click)="removeBracket(phase)"
-              >
-                {{ 'organizer.structure.removeBracket' | transloco }}
-              </ap-button>
+                <ap-button
+                  type="button"
+                  [disabled]="
+                    busy() ||
+                    !phaseNameDrafts()[phase.id]?.trim() ||
+                    phaseNameDrafts()[phase.id]?.trim() === phase.name
+                  "
+                  (click)="savePhaseName(phase)"
+                >
+                  {{ 'organizer.structure.save' | transloco }}
+                </ap-button>
+              </div>
+
+              @if (phase.knockoutBracket; as bracket) {
+                <label class="structure-page__checkbox">
+                  <input
+                    type="checkbox"
+                    [checked]="bracket.hasRankingMatch"
+                    [disabled]="busy()"
+                    (change)="toggleRankingMatch(phase, $event)"
+                  />
+                  {{ 'organizer.structure.rankingMatch' | transloco }}
+                </label>
+                <ap-button
+                  type="button"
+                  variant="ghost"
+                  [disabled]="busy()"
+                  (click)="removeBracket(phase)"
+                >
+                  {{ 'organizer.structure.removeBracket' | transloco }}
+                </ap-button>
+              }
             </div>
           }
 

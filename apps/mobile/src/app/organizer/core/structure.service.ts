@@ -90,6 +90,20 @@ export class OrganizerStructureService {
     );
   }
 
+  updatePhase(
+    organizationId: string,
+    tournamentId: string,
+    phaseId: string,
+    payload: { name: string },
+  ) {
+    return firstValueFrom(
+      this.http.patch<CompetitionPhase>(
+        `${this.base(organizationId, tournamentId)}/phases/${phaseId}`,
+        payload,
+      ),
+    );
+  }
+
   deletePhase(organizationId: string, tournamentId: string, phaseId: string) {
     return firstValueFrom(
       this.http.delete<void>(`${this.base(organizationId, tournamentId)}/phases/${phaseId}`),

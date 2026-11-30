@@ -87,6 +87,7 @@ export class OrganizerStructurePage {
   protected readonly openSettings = signal<string | null>(null);
   protected readonly confirmingPhaseId = signal<string | null>(null);
   protected readonly newGroupName = signal<Record<string, string>>({});
+  protected readonly phaseNameDrafts = signal<Record<string, string>>({});
   protected readonly bracketForm = signal<Record<string, { name: string; size: string }>>({});
   protected readonly ruleForm = signal<
     Record<string, { from: string; to: string; target: string }>
@@ -206,6 +207,7 @@ export class OrganizerStructurePage {
     this.openSettings.set(null);
     this.confirmingPhaseId.set(null);
     this.newGroupName.set({});
+    this.phaseNameDrafts.set({});
     this.bracketForm.set({});
     this.ruleForm.set({});
     this.pointsDraft.set({});
@@ -366,6 +368,34 @@ export class OrganizerStructurePage {
 
   protected toggleSettings(phaseId: string): void {
     this.openSettings.set(this.openSettings() === phaseId ? null : phaseId);
+  }
+
+  protected setPhaseNameDraft(phaseId: string, name: string): void {
+    this.phaseNameDrafts.update((drafts) => ({ ...drafts, [phaseId]: name }));
+  }
+
+  protected async savePhaseName(phase: CompetitionPhase): Promise<void> {
+    const organizationId = this.organizationId;
+    const name = (this.phaseNameDrafts()[phase.id] ?? phase.name).trim();
+    if (!organizationId || !name || name === phase.name || this.busy()) {
+      return;
+    }
+
+    this.busy.set(true);
+    this.errorMessage.set(null);
+    try {
+      const updated = await this.api.updatePhase(organizationId, this.tournamentId, phase.id, {
+        name,
+      });
+      this.phases.update((phases) =>
+        phases.map((current) => (current.id === phase.id ? updated : current)),
+      );
+      this.setPhaseNameDraft(phase.id, updated.name);
+    } catch {
+      this.errorMessage.set('organizer.structure.errors.save');
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected pointsFor(phaseId: string): { win: string; draw: string; loss: string } | null {
