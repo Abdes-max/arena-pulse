@@ -100,7 +100,7 @@ const KNOCKOUT_TAB = 'knockout';
   styleUrl: './standings.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-class StandingsScope {
+export class StandingsScope {
   private readonly api = inject(PublicApiService);
   private readonly context = inject(TournamentContextService);
   private readonly destroyRef = inject(DestroyRef);
