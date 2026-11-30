@@ -269,7 +269,7 @@
     },
     "scope": {
       "loadError": "Die Wettbewerbe konnten nicht geladen werden.",
-      "label": "Wettbewerb",
+      "label": "Kategorien filtern",
       "all": "Alle",
       "noDivision": "Ohne Division"
     },

@@ -94,7 +94,19 @@ export class TournamentShell {
   );
   protected readonly showsCompetitionScope = computed(() => {
     const [, tab, detail] = this.navigation().url.split(/[?#]/)[0].split('/').filter(Boolean);
-    return !detail && (tab === 'team' || tab === 'standings' || tab === 'schedule');
+    return (
+      !this.onRegistration() &&
+      !detail &&
+      (tab === undefined ||
+        tab === 'team' ||
+        tab === 'standings' ||
+        tab === 'schedule' ||
+        tab === 'wrapped')
+    );
+  });
+  protected readonly canChooseCompetitionScope = computed(() => {
+    const [, tab] = this.navigation().url.split(/[?#]/)[0].split('/').filter(Boolean);
+    return tab === 'team' || tab === 'standings' || tab === 'schedule';
   });
   private readonly destroyRef = inject(DestroyRef);
   private readonly assetUrl = inject(AssetUrlService);
@@ -114,17 +126,9 @@ export class TournamentShell {
   protected readonly mode = this.themeService.mode;
   protected readonly language = this.languageService.language;
   protected readonly competitionScopes = this.context.competitionScopes;
-  protected readonly selectedScopeKey = computed(() => {
-    const scope = this.context.selectedScope();
-    return scope === 'all' ? scope : scope?.key;
-  });
-
-  protected selectScope(key: string): void {
-    const scope =
-      key === 'all' ? key : this.competitionScopes().find((option) => option.key === key);
-    if (scope) {
-      this.context.selectScope(scope);
-    }
+  protected readonly displayedCompetitionScopes = this.context.selectedScopes;
+  protected isScopeSelected(scope: CompetitionScope): boolean {
+    return this.context.selectedScopeKeys()?.includes(scope.key) ?? false;
   }
 
   protected scopeLabel(scope: CompetitionScope, noDivision: string): string {
@@ -171,7 +175,7 @@ export class TournamentShell {
     return `${scrim}, url(${JSON.stringify(resolved)})`;
   }
 
-  // The header is common to every tab (Tournoi/Équipes/Classement/Calendrier)
+  // The header is common to every tab (Tournoi/Équipes/Classement/Matchs/Statistiques)
   // -- shares the tournament's own public URL rather than whichever sub-page
   // happens to be open, so the recipient always lands on the same place
   // regardless of where the visitor clicked Partager from.

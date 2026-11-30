@@ -314,31 +314,73 @@
   color: var(--ap-color-muted);
   font-size: 0.875rem;
   font-weight: 600;
+}
 
-  label {
-    font-size: 0.75rem;
-  }
+.tournament-shell__scope-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ap-space-2);
+}
 
-  select,
-  .tournament-shell__scope-value {
-    min-height: 2rem;
-    padding: var(--ap-space-1) var(--ap-space-3);
-    border: var(--ap-border-width) solid color-mix(in srgb, var(--ap-color-signal) 55%, transparent);
-    border-radius: 999px;
+.tournament-shell__scope-option,
+.tournament-shell__scope-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  padding: var(--ap-space-1) var(--ap-space-3);
+  border: var(--ap-border-width) solid color-mix(in srgb, var(--ap-color-signal) 55%, transparent);
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tournament-shell__scope-option {
+  background: transparent;
+  color: var(--ap-color-fg);
+  cursor: pointer;
+  transition:
+    color var(--ap-motion-fast) var(--ap-easing-standard),
+    background-color var(--ap-motion-fast) var(--ap-easing-standard),
+    border-color var(--ap-motion-fast) var(--ap-easing-standard);
+
+  &:hover {
+    border-color: var(--ap-color-signal);
     background: var(--ap-color-signal-soft);
-    color: var(--ap-color-signal-text);
-    font: inherit;
-    font-weight: 700;
   }
 
-  select {
-    max-width: 100%;
-    cursor: pointer;
+  &:focus-visible {
+    outline: 2px solid var(--ap-color-signal);
+    outline-offset: 2px;
+  }
+}
 
-    &:focus-visible {
-      outline: 2px solid var(--ap-color-signal);
-      outline-offset: 2px;
-    }
+.tournament-shell__scope-option--selected {
+  border-color: var(--ap-color-signal);
+  background: var(--ap-color-signal);
+  color: var(--ap-color-on-signal, var(--ap-color-bg));
+}
+
+/* Keep the sole category badge compact, the same height as a filter pill. */
+.tournament-shell__scope-value {
+  width: fit-content;
+  max-width: 100%;
+  background: var(--ap-color-signal-soft);
+  color: var(--ap-color-signal-text);
+}
+
+/* The category pills stay usable on narrow screens without widening the hero. */
+@media (max-width: 720px) {
+  .tournament-shell__scope-options {
+    gap: var(--ap-space-1);
+  }
+
+  .tournament-shell__scope-option,
+  .tournament-shell__scope-value {
+    max-width: 100%;
+    white-space: normal;
   }
 }
 

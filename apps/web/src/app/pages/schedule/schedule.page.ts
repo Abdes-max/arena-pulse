@@ -188,9 +188,8 @@ export class SchedulePage {
     });
     effect((onCleanup) => {
       const slug = this.context.slug();
-      const selection = this.context.selectedScope();
-      const scopes =
-        selection === 'all' ? this.context.competitionScopes() : selection ? [selection] : [];
+      const selection = this.context.selectedScopes();
+      const scopes = selection ?? [];
       const separateDivisions = this.separateDivisions();
       clearTimeout(this.refreshSession?.sweepTimer);
       this.refreshSession = undefined;
@@ -207,7 +206,7 @@ export class SchedulePage {
       this.phaseLists = {
         slug,
         scopes,
-        all: selection === 'all',
+        all: scopes.length > 1,
         separateDivisions,
         pending: new Set(scopes),
         failed: new Set(),
@@ -419,7 +418,7 @@ export class SchedulePage {
   private readonly separateDivisions = computed(
     () => this.context.tournament()?.divisionsAsSeparateCompetitions ?? false,
   );
-  private readonly showAllScopes = computed(() => this.context.selectedScope() === 'all');
+  private readonly showAllScopes = computed(() => (this.context.selectedScopes()?.length ?? 0) > 1);
   private readonly phasesToLoad = computed(() => {
     const phases = this.phases();
     if (this.showAllScopes()) {

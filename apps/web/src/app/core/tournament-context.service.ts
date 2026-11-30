@@ -3,12 +3,23 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PublicApiService } from 'api-client';
 import { TournamentEventStream } from 'realtime-client';
-import { Category, CompetitionScope, PublicTournament } from 'shared-models';
+import {
+  buildCompetitionScopes,
+  Category,
+  CompetitionScope,
+  PublicTournament,
+} from 'shared-models';
 import { environment } from '../../environments/environment';
 import { RobotsMetaService } from './robots-meta.service';
+import {
+  parseCompetitionScopeSelection,
+  resolveCompetitionScopeSelection,
+  toggleCompetitionScopeSelection,
+} from './competition-scope-selection';
 
 type CategoryState =
-  { status: 'idle' | 'loading' | 'error' } | { status: 'ready'; categories: Category[] };
+  | { status: 'idle' | 'loading' | 'error' }
+  | { status: 'ready'; categories: Category[]; unassignedCategoryIds: Set<string> };
 
 /**
  * Provided per tournament shell so sibling pages under the same :slug share
@@ -36,38 +47,41 @@ export class TournamentContextService implements OnDestroy {
     const state = this.categoryState();
     return state.status === 'ready' ? state.categories : [];
   });
-  readonly competitionScopes = computed<CompetitionScope[]>(() => {
-    const separateDivisions = this.tournament()?.divisionsAsSeparateCompetitions;
-    return this.categories().flatMap((category) => {
-      const divisionIds = separateDivisions
-        ? [...category.divisions.map((division) => division.id), null]
-        : [null];
-      return divisionIds.map((divisionId) => ({
-        categoryId: category.id,
-        divisionId,
-        key: `${category.id}:${divisionId ?? 'none'}`,
-      }));
-    });
+  private readonly unassignedCategoryIds = computed(() => {
+    const state = this.categoryState();
+    return state.status === 'ready' ? state.unassignedCategoryIds : new Set<string>();
   });
-  readonly selectedScope = computed<'all' | CompetitionScope | null>(() => {
+  readonly competitionScopes = computed<CompetitionScope[]>(() => {
+    return buildCompetitionScopes(
+      this.categories(),
+      this.tournament()?.divisionsAsSeparateCompetitions ?? false,
+      this.unassignedCategoryIds(),
+    );
+  });
+  readonly selectedScopeKeys = computed<string[] | null>(() => {
     if (!this.tournament() || this.categoryStatus() !== 'ready') return null;
     const scopes = this.competitionScopes();
-    if (scopes.length === 1) {
-      return scopes[0];
-    }
     const params = this.queryParams();
-    // An explicit scope=all takes precedence. Unknown scope values use the
-    // same fallback as an invalid category/division pair.
+    if (params.has('scopes')) {
+      return parseCompetitionScopeSelection(scopes, params.get('scopes'));
+    }
     if (params.has('scope')) {
-      return 'all';
+      return [];
     }
     const categoryId = params.get('categoryId');
+    if (!categoryId) return [];
     const divisionParam = params.get('divisionId');
     const divisionId = divisionParam === 'none' ? null : divisionParam;
-    return (
-      scopes.find((scope) => scope.categoryId === categoryId && scope.divisionId === divisionId) ??
-      'all'
+    const scope = scopes.find(
+      (item) => item.categoryId === categoryId && item.divisionId === divisionId,
     );
+    return scope ? [scope.key] : [];
+  });
+  readonly selectedScopes = computed<CompetitionScope[] | null>(() => {
+    const selectedKeys = this.selectedScopeKeys();
+    if (selectedKeys === null) return null;
+    const scopes = this.competitionScopes();
+    return resolveCompetitionScopeSelection(scopes, selectedKeys);
   });
   // Holds a Transloco *key*, not the translated text -- resolved in the
   // template (`| transloco`) so it stays reactive to a language switch.
@@ -81,31 +95,22 @@ export class TournamentContextService implements OnDestroy {
   readonly lastMatchEvent = this.stream.lastEvent;
   readonly lastMatchBatch = this.stream.lastMatchBatch;
 
-  selectScope(scope: 'all' | CompetitionScope): void {
+  toggleScope(scope: CompetitionScope): void {
     const scopes = this.competitionScopes();
-    if (
-      scopes.length < 2 ||
-      (scope !== 'all' &&
-        !scopes.some(
-          (option) =>
-            option.categoryId === scope.categoryId && option.divisionId === scope.divisionId,
-        ))
-    ) {
-      return;
-    }
-    const queryParams =
-      scope === 'all'
-        ? { scope: 'all', categoryId: null, divisionId: null }
-        : {
-            scope: null,
-            categoryId: scope.categoryId,
-            divisionId: this.tournament()?.divisionsAsSeparateCompetitions
-              ? (scope.divisionId ?? 'none')
-              : null,
-          };
+    if (scopes.length < 2 || !scopes.some(({ key }) => key === scope.key)) return;
+    const nextKeys = toggleCompetitionScopeSelection(
+      scopes,
+      this.selectedScopeKeys() ?? [],
+      scope.key,
+    );
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams,
+      queryParams: {
+        scopes: nextKeys.length ? nextKeys.join(',') : null,
+        scope: null,
+        categoryId: null,
+        divisionId: null,
+      },
       queryParamsHandling: 'merge',
       preserveFragment: true,
     });
@@ -128,7 +133,7 @@ export class TournamentContextService implements OnDestroy {
         return;
       }
       if (loadCategories) {
-        await this.loadCategoryList(slug, loadId);
+        await this.loadCategoryList(slug, loadId, tournament.divisionsAsSeparateCompetitions);
         if (loadId !== this.loadId) return;
       }
       this.tournament.set(tournament);
@@ -152,15 +157,31 @@ export class TournamentContextService implements OnDestroy {
 
   retryCategories(): void {
     if (this.categoryStatus() === 'error') {
-      void this.loadCategoryList(this.slug(), this.loadId);
+      void this.loadCategoryList(
+        this.slug(),
+        this.loadId,
+        this.tournament()?.divisionsAsSeparateCompetitions ?? false,
+      );
     }
   }
 
-  private async loadCategoryList(slug: string, loadId: number): Promise<void> {
+  private async loadCategoryList(
+    slug: string,
+    loadId: number,
+    divisionsSeparated: boolean,
+  ): Promise<void> {
     this.categoryState.set({ status: 'loading' });
     try {
-      const categories = await this.api.listCategories(slug);
-      if (this.loadId === loadId) this.categoryState.set({ status: 'ready', categories });
+      const [categories, teams] = await Promise.all([
+        this.api.listCategories(slug),
+        divisionsSeparated ? this.api.listTeams(slug).catch(() => []) : Promise.resolve([]),
+      ]);
+      const unassignedCategoryIds = new Set(
+        teams.filter((team) => team.divisionId === null).map((team) => team.categoryId),
+      );
+      if (this.loadId === loadId) {
+        this.categoryState.set({ status: 'ready', categories, unassignedCategoryIds });
+      }
     } catch {
       if (this.loadId === loadId) this.categoryState.set({ status: 'error' });
     }
