@@ -1469,6 +1469,7 @@ export class OrganizerTournamentWizardPage {
 
   protected async selectCompetition(key: string): Promise<void> {
     if (!key || key === this.selectedCompetitionKey()) return;
+    const requestedScopeKey = key;
     const previousKey = this.selectedCompetitionKey();
     if (this.step() === 3) this.saveStructureDraft(previousKey);
     if (this.mode() === 'create' && previousKey) this.queuedTeamsByScope.set(previousKey, this.teams());
@@ -1501,10 +1502,13 @@ export class OrganizerTournamentWizardPage {
       return;
     }
     if (!this.organizationId || !this.tournamentId) return;
+    if (requestedScopeKey !== this.selectedCompetitionKey()) return;
     try {
       const loaded = await this.teamsApi.listTeams(this.organizationId, this.tournamentId, scope.categoryId, this.divisionsAsSeparateCompetitions() ? (scope.divisionId ?? 'none') : undefined);
+      if (requestedScopeKey !== this.selectedCompetitionKey()) return;
       this.teams.set(loaded.map((team) => ({ id: team.id, name: team.name, logoUrl: team.logoUrl, divisionId: team.divisionId, categoryId: team.categoryId })));
     } catch {
+      if (requestedScopeKey !== this.selectedCompetitionKey()) return;
       this.teams.set([]);
       this.errorMessage.set('organizer.wizard.teams.errorAdd');
     }
