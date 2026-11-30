@@ -1,20 +1,13 @@
-@if (loading()) {
-  <p>{{ 'shell.loading' | transloco }}</p>
-} @else if (categories().length === 0) {
-  <p>{{ 'schedule.noCategories' | transloco }}</p>
-} @else {
-  <!-- A single category needs no picker: nothing to choose between. -->
-  @if (categories().length > 1) {
-    <ap-tabs
-      class="standings-page__category-tabs"
-      [label]="'schedule.categoryLabel' | transloco"
-      [value]="selectedCategoryId()"
-      [options]="categoryOptions()"
-      (valueChange)="onCategoryChange($event)"
-    />
+<section [attr.aria-label]="label() || null">
+  @if (label(); as scopeLabel) {
+    <h2 class="standings-page__scope-title">{{ scopeLabel }}</h2>
   }
 
-  @if (tabs().length === 0) {
+  @if (loading()) {
+    <p>{{ 'shell.loading' | transloco }}</p>
+  } @else if (loadError()) {
+    <p role="alert">{{ 'feedback.error' | transloco }}</p>
+  } @else if (tabs().length === 0) {
     <p>{{ 'standings.noPhase' | transloco }}</p>
   } @else {
     <ap-tabs
@@ -34,10 +27,10 @@
       />
     }
 
-    @if (groupStandingsByPhase().get(selectedTab()); as groups) {
+    @if (selectedGroups(); as groups) {
       @for (group of groups; track group.groupId) {
         <section class="standings-page__group">
-          <h2>
+          <h2 [attr.aria-level]="label() ? 3 : null">
             {{ group.groupName }}
             @if (!group.standings.isComplete) {
               <span class="standings-page__provisional"
@@ -147,7 +140,7 @@
       }
     }
 
-    @if (bracketByPhase().get(selectedTab()); as bracket) {
+    @if (selectedBracket(); as bracket) {
       @if (bracket.rounds.length === 0) {
         <p class="standings-page__empty">{{ 'standings.bracketNotGenerated' | transloco }}</p>
       } @else {
@@ -370,4 +363,4 @@
       }
     }
   }
-}
+</section>

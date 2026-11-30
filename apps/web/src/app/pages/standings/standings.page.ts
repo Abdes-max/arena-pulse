@@ -2,10 +2,12 @@ import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   effect,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import {
@@ -22,8 +24,8 @@ import { LanguageService } from 'design-tokens';
 import { TournamentContextService } from '../../core/tournament-context.service';
 import {
   BracketView,
-  Category,
   CompetitionPhase,
+  CompetitionScope,
   Match,
   Qualification,
   QualificationTierColor,
@@ -46,6 +48,12 @@ interface QualificationTier {
   label: string;
   color: string;
   soft: string;
+}
+
+interface ScopeStandings {
+  phases: CompetitionPhase[];
+  groupsByPhase: Map<string, GroupStandings[]>;
+  brackets: { phase: CompetitionPhase; matches: Match[]; totalRounds: number }[];
 }
 
 interface BracketPageCard {
@@ -80,15 +88,22 @@ interface PagerDragState {
 const KNOCKOUT_TAB = 'knockout';
 
 @Component({
-  selector: 'app-standings-page',
+  selector: 'app-standings-scope',
   imports: [Badge, BracketMatch, MatchCard, DecimalPipe, Tabs, TranslocoPipe],
   templateUrl: './standings.page.html',
   styleUrl: './standings.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StandingsPage {
+class StandingsScope {
   private readonly api = inject(PublicApiService);
   private readonly context = inject(TournamentContextService);
+  private readonly destroyRef = inject(DestroyRef);
+  private refreshPending = false;
+  private refreshing = false;
+
+  readonly scope = input.required<CompetitionScope>();
+  readonly label = input.required<string>();
+
   // Sets sports (padel, tennis, volleyball, badminton): the table counts sets
   // won/lost and the games/points difference instead of goals.
   protected readonly isSets = computed(() => this.context.tournament()?.scoreFormat === 'SETS');
@@ -105,38 +120,36 @@ export class StandingsPage {
   protected readonly language = this.languageService.language;
 
   protected readonly loading = signal(true);
-  protected readonly categories = signal<Category[]>([]);
-  protected readonly selectedCategoryId = signal('');
-  protected readonly phases = signal<CompetitionPhase[]>([]);
+  protected readonly loadError = signal(false);
+  private readonly data = signal<ScopeStandings | null>(null);
+  private readonly phases = computed(() => this.data()?.phases ?? []);
   protected readonly selectedTab = signal<string>('');
 
-  protected readonly groupStandingsByPhase = signal<Map<string, GroupStandings[]>>(new Map());
-  // Raw fetched data, kept separate from its presentation -- bracketByPhase/
-  // finalRanking below are *computed* from this plus the active language, so
-  // a language switch re-labels an already-loaded bracket/ranking locally
-  // (buildBracketView/computeFinalRanking are pure formatting, no network
-  // call) instead of re-fetching from the API just to get new round names.
-  private readonly bracketRawByPhase = signal<
-    Map<string, { matches: Match[]; totalRounds: number }>
-  >(new Map());
-  private readonly finalRankingRaw = signal<{ phase: CompetitionPhase; matches: Match[] }[]>([]);
+  protected readonly selectedGroups = computed(() =>
+    this.data()?.groupsByPhase.get(this.selectedTab()),
+  );
 
-  protected readonly bracketByPhase = computed(() => {
+  // A language switch re-labels the fetched bracket matches locally.
+  private readonly bracketByPhase = computed(() => {
     const lang = this.language() as RoundLabelLang;
     const map = new Map<string, BracketView>();
-    for (const [phaseId, raw] of this.bracketRawByPhase()) {
-      map.set(phaseId, buildBracketView(raw.matches, raw.totalRounds, lang));
+    for (const { phase, matches, totalRounds } of this.data()?.brackets ?? []) {
+      map.set(phase.id, buildBracketView(matches, totalRounds, lang));
     }
     return map;
   });
 
+  protected readonly selectedBracket = computed(() =>
+    this.bracketByPhase().get(this.selectedTab()),
+  );
+
   protected readonly finalRanking = computed(() =>
-    computeFinalRanking(this.finalRankingRaw(), this.language() as RoundLabelLang),
+    computeFinalRanking(this.data()?.brackets ?? [], this.language() as RoundLabelLang),
   );
 
   // Round-pager position for the mobile-width bracket view below (one per
   // bracket phase) -- mirrors apps/mobile's own standings.page, kept
-  // separate from selectedRoundView above which only drives the desktop
+  // separate from selectedRoundView, which only drives the desktop
   // connected-tree's accordion focus.
   protected readonly pageIndexByPhase = signal<Record<string, number>>({});
 
@@ -152,7 +165,7 @@ export class StandingsPage {
     this.phases().filter((phase) => phase.type === 'KNOCKOUT' && phase.knockoutBracket),
   );
 
-  // Every KNOCKOUT phase in this category, in tournament order -- used to
+  // Every KNOCKOUT phase in this scope, in tournament order -- used to
   // color-code and label the "Qualifié" badge once a pool's teams can be
   // routed to more than one tier (e.g. 1-2 -> LDC, 3-4 -> EP, 5 -> CF).
   // Unlike knockoutPhases above (which feeds the bracket tabs), this doesn't
@@ -214,7 +227,7 @@ export class StandingsPage {
   // Clicking the already-focused round again clears it back to that state.
   protected readonly selectedRoundView = signal('');
   protected readonly roundOptions = computed(() => {
-    const bracket = this.bracketByPhase().get(this.selectedTab());
+    const bracket = this.selectedBracket();
     if (!bracket) {
       return [];
     }
@@ -239,10 +252,17 @@ export class StandingsPage {
   });
 
   constructor() {
-    void this.loadCategories();
     effect(() => {
-      if (this.context.lastMatchEvent()) {
-        void this.loadPhases();
+      const slug = this.context.slug();
+      const scope = this.scope();
+      const divisionId = this.context.tournament()?.divisionsAsSeparateCompetitions
+        ? scope.divisionId
+        : undefined;
+      this.context.lastMatchEvent();
+
+      this.refreshPending = true;
+      if (!this.refreshing) {
+        void this.refreshStandings(slug, scope.categoryId, divisionId);
       }
     });
     // Clears the round quick-jump's focused round if it stops existing under
@@ -259,10 +279,12 @@ export class StandingsPage {
     // Re-measure whenever the active page changes (round navigation) or the
     // bracket's data changes (tab switch, realtime score update) --
     // deferred one frame so the new page has actually painted first.
-    effect(() => {
+    effect((onCleanup) => {
       this.pageIndexByPhase();
-      this.bracketByPhase();
-      requestAnimationFrame(() => this.measureActivePageHeight());
+      if (this.selectedBracket()) {
+        const frame = requestAnimationFrame(() => this.measureActivePageHeight());
+        onCleanup(() => cancelAnimationFrame(frame));
+      }
     });
   }
 
@@ -271,9 +293,8 @@ export class StandingsPage {
   // peeking page's height can't be assumed from a constant -- it's read
   // directly off the currently active page's real rendered height instead
   // (see standings.page.scss's --peeking rule, which turns this into
-  // justify-content: space-around spacing once applied). Only one bracket
-  // is ever shown at a time here (selectedTab()), unlike apps/mobile's own
-  // version of this which loops over every bracket phase.
+  // justify-content: space-around spacing once applied). Each scope view
+  // measures its own active bracket.
   private measureActivePageHeight(): void {
     const track = this.elementRef.nativeElement.querySelector<HTMLElement>(
       '.standings-page__pager-track[data-phase-id]',
@@ -293,78 +314,90 @@ export class StandingsPage {
     }
   }
 
-  private async loadCategories(): Promise<void> {
-    const slug = this.context.slug();
-    this.loading.set(true);
+  private async refreshStandings(
+    slug: string,
+    categoryId: string,
+    divisionId?: string | null,
+  ): Promise<void> {
+    // Coalesce events received while a snapshot is loading into one follow-up.
+    this.refreshing = true;
+    do {
+      this.refreshPending = false;
+      await this.loadStandings(slug, categoryId, divisionId);
+    } while (this.refreshPending && !this.destroyRef.destroyed);
+    this.refreshing = false;
+  }
+
+  private async loadStandings(
+    slug: string,
+    categoryId: string,
+    divisionId?: string | null,
+  ): Promise<void> {
     try {
-      const categories = await this.api.listCategories(slug);
-      this.categories.set(categories);
-      if (categories.length > 0) {
-        this.selectedCategoryId.set(categories[0].id);
-        await this.loadPhases();
+      const phases = await this.api.listPhases(slug, categoryId, divisionId);
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+
+      const [groupsByPhase, brackets] = await Promise.all([
+        Promise.all(
+          phases
+            .filter((phase) => phase.type === 'GROUP_STAGE' && !phase.isSeedPhase)
+            .map(async (phase) => {
+              const groups = await Promise.all(
+                phase.groups.map(async (group) => {
+                  const [standings, qualifications] = await Promise.all([
+                    this.api.getStandings(slug, group.id),
+                    this.api.getQualifications(slug, group.id),
+                  ]);
+                  return { groupId: group.id, groupName: group.name, standings, qualifications };
+                }),
+              );
+              return [phase.id, groups] as const;
+            }),
+        ),
+        Promise.all(
+          phases.flatMap((phase) => {
+            const bracket = phase.knockoutBracket;
+            return phase.type === 'KNOCKOUT' && bracket
+              ? [
+                  this.api.listBracketMatches(slug, bracket.id).then((matches) => ({
+                    phase,
+                    matches,
+                    totalRounds: Math.log2(bracket.size),
+                  })),
+                ]
+              : [];
+          }),
+        ),
+      ]);
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+
+      this.data.set({ phases, groupsByPhase: new Map(groupsByPhase), brackets });
+      this.loadError.set(false);
+
+      // A finished tournament opens on its final ranking. Keep any still-valid
+      // selection when scores refresh so an open bracket stays on screen.
+      const selectedTab = this.selectedTab();
+      const tabs = this.tabs();
+      if (
+        !tabs.some((tab) => tab.value === selectedTab) &&
+        !this.knockoutPhases().some((phase) => phase.id === selectedTab)
+      ) {
+        const finished = this.context.tournament()?.isFinished;
+        this.selectTab(finished && brackets.length > 0 ? 'final' : (tabs[0]?.value ?? ''));
+      }
+    } catch {
+      if (!this.destroyRef.destroyed && !this.data()) {
+        this.loadError.set(true);
       }
     } finally {
-      this.loading.set(false);
+      if (!this.destroyRef.destroyed) {
+        this.loading.set(false);
+      }
     }
-  }
-
-  protected readonly categoryOptions = computed(() =>
-    this.categories().map((category) => ({ value: category.id, label: category.name })),
-  );
-
-  protected async onCategoryChange(categoryId: string): Promise<void> {
-    this.selectedCategoryId.set(categoryId);
-    await this.loadPhases();
-  }
-
-  private async loadPhases(): Promise<void> {
-    const slug = this.context.slug();
-    const categoryId = this.selectedCategoryId();
-    const phases = await this.api.listPhases(slug, categoryId);
-    this.phases.set(phases);
-
-    const groupStandings = new Map<string, GroupStandings[]>();
-    for (const phase of phases.filter((p) => p.type === 'GROUP_STAGE' && !p.isSeedPhase)) {
-      const perGroup = await Promise.all(
-        phase.groups.map(async (group) => ({
-          groupId: group.id,
-          groupName: group.name,
-          standings: await this.api.getStandings(slug, group.id),
-          qualifications: await this.api.getQualifications(slug, group.id),
-        })),
-      );
-      groupStandings.set(phase.id, perGroup);
-    }
-    this.groupStandingsByPhase.set(groupStandings);
-
-    const bracketRawByPhase = new Map<string, { matches: Match[]; totalRounds: number }>();
-    const knockoutPhases = phases.filter((p) => p.type === 'KNOCKOUT' && p.knockoutBracket);
-    for (const phase of knockoutPhases) {
-      const matches = await this.api.listBracketMatches(slug, phase.knockoutBracket!.id);
-      const totalRounds = Math.log2(phase.knockoutBracket!.size);
-      bracketRawByPhase.set(phase.id, { matches, totalRounds });
-    }
-    this.bracketRawByPhase.set(bracketRawByPhase);
-    this.pageIndexByPhase.set({});
-
-    if (knockoutPhases.length > 0) {
-      const allBracketMatches = await Promise.all(
-        knockoutPhases.map(async (phase) => ({
-          phase,
-          matches: await this.api.listBracketMatches(slug, phase.knockoutBracket!.id),
-        })),
-      );
-      this.finalRankingRaw.set(allBracketMatches);
-    } else {
-      this.finalRankingRaw.set([]);
-    }
-
-    // A finished tournament opens on its final ranking.
-    const finished = this.context.tournament()?.isFinished;
-    const tabs = this.tabs();
-    this.selectTab(
-      finished && tabs.some((tab) => tab.value === 'final') ? 'final' : (tabs[0]?.value ?? ''),
-    );
   }
 
   protected selectTab(tabId: string): void {
@@ -466,7 +499,8 @@ export class StandingsPage {
   }
 
   protected currentPageIndex(phaseId: string): number {
-    return this.pageIndexByPhase()[phaseId] ?? 0;
+    const roundCount = this.bracketByPhase().get(phaseId)?.rounds.length ?? 0;
+    return Math.min(this.pageIndexByPhase()[phaseId] ?? 0, Math.max(0, roundCount - 1));
   }
 
   // null (not 0) until measured -- 0 would flash the peeking page's cards
@@ -592,5 +626,50 @@ export class StandingsPage {
   protected readonly finalRankingRest = computed(() => {
     const ranking = this.finalRanking();
     return this.podium() ? ranking.slice(3) : ranking;
+  });
+}
+
+@Component({
+  selector: 'app-standings-page',
+  imports: [StandingsScope, TranslocoPipe],
+  template: `
+    @if (loading()) {
+      <p>{{ 'shell.loading' | transloco }}</p>
+    } @else {
+      @for (section of sections(); track section.key) {
+        <app-standings-scope [scope]="section.scope" [label]="section.label" />
+      } @empty {
+        <p>{{ 'schedule.noCategories' | transloco }}</p>
+      }
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class StandingsPage {
+  private readonly context = inject(TournamentContextService);
+  private readonly language = inject(LanguageService).language;
+  private readonly transloco = inject(TranslocoService);
+
+  protected readonly loading = this.context.loading;
+  protected readonly sections = computed(() => {
+    const slug = this.context.slug();
+    const selection = this.context.selectedScope();
+    // Changing between Toutes and a single scope recreates the scope views,
+    // including their selected phase, focused round and mobile bracket pager.
+    if (selection !== 'all') {
+      return [{ key: `${slug}:selected:${selection.key}`, scope: selection, label: '' }];
+    }
+
+    const categories = this.context.categories();
+    const separateDivisions = this.context.tournament()?.divisionsAsSeparateCompetitions;
+    const noDivision = this.transloco.translate('shell.scope.noDivision', {}, this.language());
+    return this.context.competitionScopes().map((scope) => {
+      const category = categories.find(({ id }) => id === scope.categoryId);
+      const division = category?.divisions.find(({ id }) => id === scope.divisionId);
+      const label = separateDivisions
+        ? `${category?.name ?? ''} · ${division?.name ?? noDivision}`
+        : (category?.name ?? '');
+      return { key: `${slug}:all:${scope.key}`, scope, label };
+    });
   });
 }
