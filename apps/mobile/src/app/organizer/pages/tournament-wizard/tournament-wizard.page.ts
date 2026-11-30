@@ -1055,7 +1055,7 @@ export class OrganizerTournamentWizardPage {
     const item = this.categoryDrafts()[index];
     if (!item) return;
     try {
-      if (item.id && this.mode() === 'edit' && this.organizationId && this.tournamentId) await this.creationApi.removeCategory(this.organizationId, this.tournamentId, item.id);
+      if (item.id && this.organizationId && this.tournamentId) await this.creationApi.removeCategory(this.organizationId, this.tournamentId, item.id);
       this.categoryDrafts.update((items) => items.filter((_, i) => i !== index));
     } catch (error) { this.errorMessage.set(this.boardApiMessage(error) ?? 'organizer.wizard.errorGeneric'); }
   }
@@ -1065,7 +1065,7 @@ export class OrganizerTournamentWizardPage {
     const item = this.categoryDrafts()[categoryIndex]; const division = item?.divisions[divisionIndex];
     if (!item || !division) return;
     try {
-      if (division.id && this.mode() === 'edit' && this.organizationId && this.tournamentId) await this.creationApi.removeDivision(this.organizationId, this.tournamentId, division.id);
+      if (division.id && this.organizationId && this.tournamentId) await this.creationApi.removeDivision(this.organizationId, this.tournamentId, division.id);
       this.categoryDrafts.update((items) => items.map((row, i) => i === categoryIndex ? { ...row, divisions: row.divisions.filter((_, j) => j !== divisionIndex) } : row));
     } catch (error) { this.errorMessage.set(this.boardApiMessage(error) ?? 'organizer.wizard.errorGeneric'); }
   }
