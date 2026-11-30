@@ -38,11 +38,11 @@
 - `OrganizerTournament` includes `divisionsAsSeparateCompetitions`.
 - `OrganizerTeamsService.listTeams` accepts category ID plus optional division ID; `createTeam` accepts optional `divisionId`.
 
-- [ ] Add the mobile division shape and the tournament separation flag to organizer models.
-- [ ] Add category create/update/delete and division create/update/delete/list operations to `TournamentCreationService`, using the existing organizer endpoint paths.
-- [ ] Add `divisionsAsSeparateCompetitions?: boolean` to the `OrganizerTournamentsService.updateTournament` payload.
-- [ ] Extend mobile team list/create methods to pass category and optional division filters.
-- [ ] Check service URLs and payload field names against `apps/api/src/tournaments/{categories,divisions,teams}.controller.ts`; run `git diff --check` and rely on PR CI for build validation.
+- [x] Add the mobile division shape and the tournament separation flag to organizer models.
+- [x] Add category create/update/delete and division create/update/delete/list operations to `TournamentCreationService`, using the existing organizer endpoint paths.
+- [x] Add `divisionsAsSeparateCompetitions?: boolean` to the `OrganizerTournamentsService.updateTournament` payload.
+- [x] Extend mobile team list/create methods to pass category and optional division filters.
+- [x] Check service URLs and payload field names against `apps/api/src/tournaments/{categories,divisions,teams}.controller.ts`; run `git diff --check` and rely on PR CI for build validation.
 
 ### Task 2: Edit category and division lists in Infos
 
@@ -61,13 +61,13 @@
 - Draft category items carry a stable local key, a name, saved category ID if present, and draft/saved divisions.
 - A computed scope key is `${categoryId}|${divisionId ?? 'none'}` once the category/division IDs exist.
 
-- [ ] Initialize one category draft using the current default sport name; add controls to rename it, add/remove categories, and add/remove divisions under each category.
-- [ ] Add the separation switch to Infos; save it using `updateTournament` after the tournament record exists.
-- [ ] In create mode, save the tournament once, then create categories and divisions sequentially; retain each successful ID and resume remaining writes on retry.
-- [ ] In edit mode, load all categories and divisions rather than only `categories[0]`; edits use existing API IDs.
-- [ ] Prevent removing a saved category/division when the API reports that dependent teams or phases make the removal invalid; surface the existing API error pattern.
-- [ ] Preserve the current single-category default so a quick event still needs no extra taps.
-- [ ] Add French and five other locale labels, then check JSON syntax and `git diff --check`.
+- [x] Initialize one category draft using the current default sport name; add controls to rename it, add/remove categories, and add/remove divisions under each category.
+- [x] Add the separation switch to Infos; save it using `updateTournament` after the tournament record exists.
+- [x] In create mode, save the tournament once, then create categories and divisions sequentially; retain each successful ID and resume remaining writes on retry.
+- [x] In edit mode, load all categories and divisions rather than only `categories[0]`; edits use existing API IDs.
+- [x] Prevent removing a saved category/division when the API reports that dependent teams or phases make the removal invalid; surface the existing API error pattern.
+- [x] Preserve the current single-category default so a quick event still needs no extra taps.
+- [x] Add French and five other locale labels, then check JSON syntax and `git diff --check`.
 
 ### Task 3: Configure teams by category and division
 
@@ -80,11 +80,11 @@
 - Wizard state stores `selectedCompetitionKey` and derives the selected category/division from the saved category list.
 - A team created in separated mode receives the selected `categoryId` and `divisionId`; when separation is off, division stays an optional per-team assignment.
 
-- [ ] Add the competition selector to step 2 only when more than one effective scope exists; default to the sole scope otherwise.
-- [ ] Reload the team list on scope changes, filtering by category and division when separated and by category only when not separated.
-- [ ] In separated mode, assign new teams to the selected scope automatically; in non-separated mode expose an optional division picker on team creation/editing.
-- [ ] Keep club search, pasted names, placeholder renaming, and team deletion working against the selected category/division.
-- [ ] Clear team selection/edit state when changing scopes; check `git diff --check` and rely on PR CI for build validation.
+- [x] Add the competition selector to step 2 only when more than one effective scope exists; default to the sole scope otherwise.
+- [x] Reload the team list on scope changes, filtering by category and division when separated and by category only when not separated.
+- [x] In separated mode, assign new teams to the selected scope automatically; in non-separated mode expose an optional division picker on team creation/editing.
+- [x] Keep club search, pasted names, placeholder renaming, and team deletion working against the selected category/division.
+- [x] Clear team selection/edit state when changing scopes; check `git diff --check` and rely on PR CI for build validation.
 
 ### Task 4: Configure Structure per competition
 
@@ -97,11 +97,11 @@
 - `createStructurePreset` accepts optional `divisionId` and sends it only when the tournament separates divisions.
 - Structure summaries and selected preset state are keyed by competition scope rather than one global `groupPhaseId`.
 
-- [ ] Add the same scope selector to step 3 and load phase summaries for the selected category/division.
-- [ ] Send the selected division ID to the existing structure preset endpoint when separation is enabled.
-- [ ] Keep the current pool, knockout-only, and league presets, storing each scope’s chosen format/options independently.
-- [ ] Preserve edit-mode behavior for existing phases: show each scope’s current summary and never offer a fresh preset over an existing structure.
-- [ ] Check `git diff --check`; rely on PR CI for build validation.
+- [x] Add the same scope selector to step 3 and load phase summaries for the selected category/division.
+- [x] Send the selected division ID to the existing structure preset endpoint when separation is enabled.
+- [x] Keep the current pool, knockout-only, and league presets, storing each scope’s chosen format/options independently.
+- [x] Preserve edit-mode behavior for existing phases: show each scope’s current summary and never offer a fresh preset over an existing structure.
+- [x] Check `git diff --check`; rely on PR CI for build validation.
 
 ### Task 5: Generate the pool calendar per competition and protect publication readiness
 
@@ -115,13 +115,13 @@
 - The selected scope resolves its own pool phase and generated `MatchSummary[]`; the existing schedule endpoint remains phase-ID based.
 - Publication continues through the existing publish endpoint and its server-side readiness checks.
 
-- [ ] Add the scope selector to step 4 and resolve a pool phase only from the selected category/division.
-- [ ] Generate, reload, and shift matches only for that scope’s pool phase; switching scope clears the prior match list and date/field-derived values are reloaded for the new phase.
-- [ ] Keep knockout phase scheduling in the dedicated organizer Calendar surface; do not generate another scope’s final matches from the wizard.
-- [ ] Inspect the API publication readiness logic and ensure it checks each configured competition; if it currently validates one category only, extend it to all real categories and separated division scopes without weakening existing checks.
-- [ ] Check `git diff --check`; rely on PR CI for API/Web/mobile build and workflow validation.
+- [x] Add the scope selector to step 4 and resolve a pool phase only from the selected category/division.
+- [x] Generate, reload, and shift matches only for that scope’s pool phase; switching scope clears the prior match list and date/field-derived values are reloaded for the new phase.
+- [x] Keep knockout phase scheduling in the dedicated organizer Calendar surface; do not generate another scope’s final matches from the wizard.
+- [x] Inspect the API publication readiness logic and ensure it checks each configured competition; if it currently validates one category only, extend it to all real categories and separated division scopes without weakening existing checks.
+- [x] Check `git diff --check`; rely on PR CI for API/Web/mobile build and workflow validation.
 
 ### Task 6: Prepare the Mobile Creation PR
 
-- [ ] Review create and edit paths for duplicate categories after retry and confirm the original single-category path keeps its defaults.
+- [x] Review create and edit paths for duplicate categories after retry and confirm the original single-category path keeps its defaults.
 - [ ] Open the PR against `master`; let the repository’s configured CI run, fix any reported failure, and merge only after required checks are green.
