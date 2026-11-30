@@ -54,10 +54,20 @@ export class OrganizerStructureService {
     return `${environment.apiUrl}/organizations/${organizationId}/tournaments/${tournamentId}`;
   }
 
-  listPhases(organizationId: string, tournamentId: string, categoryId: string) {
+  listPhases(
+    organizationId: string,
+    tournamentId: string,
+    categoryId: string,
+    divisionId?: string | null,
+  ) {
     return firstValueFrom(
       this.http.get<CompetitionPhase[]>(
         `${this.base(organizationId, tournamentId)}/categories/${categoryId}/phases`,
+        {
+          ...(divisionId !== undefined
+            ? { params: { divisionId: divisionId ?? 'none' } }
+            : {}),
+        },
       ),
     );
   }
@@ -82,10 +92,18 @@ export class OrganizerStructureService {
     );
   }
 
-  listTeams(organizationId: string, tournamentId: string, categoryId: string) {
+  listTeams(
+    organizationId: string,
+    tournamentId: string,
+    categoryId: string,
+    divisionId?: string | null,
+  ) {
     return firstValueFrom(
       this.http.get<StructureTeam[]>(`${this.base(organizationId, tournamentId)}/teams`, {
-        params: { categoryId },
+        params: {
+          categoryId,
+          ...(divisionId !== undefined ? { divisionId: divisionId ?? 'none' } : {}),
+        },
       }),
     );
   }

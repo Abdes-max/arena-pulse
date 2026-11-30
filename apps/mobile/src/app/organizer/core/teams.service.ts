@@ -21,11 +21,14 @@ export class OrganizerTeamsService {
     organizationId: string,
     tournamentId: string,
     categoryId: string,
-    divisionId?: string,
+    divisionId?: string | null,
   ): Promise<OrganizerTeam[]> {
     return firstValueFrom(
       this.http.get<OrganizerTeam[]>(this.base(organizationId, tournamentId), {
-        params: { categoryId, ...(divisionId !== undefined ? { divisionId } : {}) },
+        params: {
+          categoryId,
+          ...(divisionId !== undefined ? { divisionId: divisionId ?? 'none' } : {}),
+        },
       }),
     );
   }
