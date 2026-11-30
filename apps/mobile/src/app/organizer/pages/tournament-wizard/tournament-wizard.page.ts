@@ -263,6 +263,7 @@ export class OrganizerTournamentWizardPage {
     const options: SelectOption[] = [];
     for (const category of this.categoryDrafts()) {
       if (this.divisionsAsSeparateCompetitions() && category.divisions.length) {
+        if (category.id) options.push({ value: `${category.id}|none`, label: `${category.name} · —` });
         for (const division of category.divisions) if (category.id && division.id) options.push({ value: `${category.id}|${division.id}`, label: `${category.name} · ${division.name}` });
       } else if (category.id) options.push({ value: `${category.id}|none`, label: category.name });
     }
@@ -1259,9 +1260,15 @@ export class OrganizerTournamentWizardPage {
         all.filter((r) => r.status === 'PENDING' || r.status === 'WAITLIST'),
       );
       if (action === 'confirm' && this.categoryId) {
-        const teams = await this.teamsApi.listTeams(organizationId, tournamentId, this.categoryId);
+        const scope = this.selectedCompetition();
+        const teams = await this.teamsApi.listTeams(
+          organizationId,
+          tournamentId,
+          scope?.categoryId ?? this.categoryId,
+          this.divisionsAsSeparateCompetitions() ? (scope?.divisionId ?? 'none') : undefined,
+        );
         this.teams.set(
-          teams.map((team) => ({ id: team.id, name: team.name, logoUrl: team.logoUrl })),
+          teams.map((team) => ({ id: team.id, name: team.name, logoUrl: team.logoUrl, categoryId: team.categoryId, divisionId: team.divisionId })),
         );
       }
     } catch {
@@ -1395,7 +1402,7 @@ export class OrganizerTournamentWizardPage {
       });
       this.teams.update((teams) => [
         ...teams,
-        { id: team.id, name: team.name, externalClubId, logoUrl: team.logoUrl },
+        { id: team.id, name: team.name, externalClubId, logoUrl: team.logoUrl, categoryId: team.categoryId, divisionId: team.divisionId },
       ]);
       this.resetTeamInput();
     } catch {
@@ -1512,11 +1519,11 @@ export class OrganizerTournamentWizardPage {
         const team = await this.teamsApi.createTeam(organizationId, tournamentId, {
           name,
           categoryId,
-          divisionId: this.divisionsAsSeparateCompetitions() ? (this.selectedCompetition()?.divisionId ?? undefined) : undefined,
+          divisionId: this.divisionsAsSeparateCompetitions() ? (this.selectedCompetition()?.divisionId ?? undefined) : (this.newTeamDivisionId() || undefined),
         });
         this.teams.update((teams) => [
           ...teams,
-          { id: team.id, name: team.name, logoUrl: team.logoUrl },
+          { id: team.id, name: team.name, logoUrl: team.logoUrl, categoryId: team.categoryId, divisionId: team.divisionId },
         ]);
       }
       this.pastedNames.set('');
@@ -1880,7 +1887,7 @@ export class OrganizerTournamentWizardPage {
       throw new Error('Wizard state not initialized');
     }
     const queued = [...this.queuedTeamsByScope.values()].flat().concat(this.teams());
-    for (const team of new Map(queued.map((team) => [`${team.categoryId ?? categoryId}|${team.name}|${team.externalClubId ?? ''}`, team])).values()) {
+    for (const team of new Map(queued.map((team) => [`${team.categoryId ?? categoryId}|${team.divisionId ?? 'none'}|${team.name}|${team.externalClubId ?? ''}`, team])).values()) {
       const scopeCategoryId = team.categoryId ?? categoryId;
       if (!scopeCategoryId) continue;
       await this.teamsApi.createTeam(organizationId, tournamentId, {
