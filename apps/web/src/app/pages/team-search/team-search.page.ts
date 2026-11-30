@@ -96,8 +96,7 @@ export class TeamSearchPage {
     const initialSelection = this.context.selectedScopeKeys();
     if (initialSelection !== null) {
       const favorite = this.favorites.favoriteToOpen(this.context.slug());
-      const explicitCategory = initialSelection.length > 0;
-      if (favorite && !explicitCategory) {
+      if (favorite) {
         void this.router.navigate(['../team', favorite.teamId], {
           relativeTo: this.route,
           replaceUrl: true,

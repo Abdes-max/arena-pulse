@@ -93,10 +93,9 @@ export class TournamentShell {
     /\/register(\/|$)/.test(this.navigation().url.split(/[?#]/)[0]),
   );
   protected readonly showsCompetitionScope = computed(() => {
-    const [, tab, detail] = this.navigation().url.split(/[?#]/)[0].split('/').filter(Boolean);
+    const [, tab] = this.navigation().url.split(/[?#]/)[0].split('/').filter(Boolean);
     return (
       !this.onRegistration() &&
-      !detail &&
       (tab === undefined ||
         tab === 'team' ||
         tab === 'standings' ||

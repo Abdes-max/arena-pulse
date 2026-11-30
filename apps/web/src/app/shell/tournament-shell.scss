@@ -325,6 +325,7 @@
 
 .tournament-shell__scope-option,
 .tournament-shell__scope-value {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
