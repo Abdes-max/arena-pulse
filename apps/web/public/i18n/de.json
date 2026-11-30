@@ -315,6 +315,7 @@
     }
   },
   "schedule": {
+    "retry": "Erneut versuchen",
     "statusFilter": {
       "label": "Nach Status filtern",
       "upcoming": "Anstehend",

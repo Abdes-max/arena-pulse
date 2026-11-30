@@ -315,6 +315,7 @@
     }
   },
   "schedule": {
+    "retry": "Tentar novamente",
     "statusFilter": {
       "label": "Filtrar por estado",
       "upcoming": "Próximos",

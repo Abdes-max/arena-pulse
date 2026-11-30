@@ -417,6 +417,7 @@
     }
   },
   "schedule": {
+    "retry": "Réessayer",
     "statusFilter": {
       "label": "Filtrer par état",
       "upcoming": "À venir",

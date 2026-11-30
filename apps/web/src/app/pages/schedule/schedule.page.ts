@@ -5,8 +5,9 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
-import { MatchCard, MatchCardTeam, MatchCardVariant, Tabs, TextField } from 'design-system';
+import { Button, MatchCard, MatchCardTeam, MatchCardVariant, Tabs, TextField } from 'design-system';
 import { AssetUrlService, PublicApiService } from 'api-client';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { LanguageService } from 'design-tokens';
@@ -26,6 +27,9 @@ import {
 
 const ALL_PHASES_TAB = 'all';
 const KNOCKOUT_TAB = 'knockout';
+// Leave headroom below the API's 100 requests per minute default.
+const MATCH_REQUEST_INTERVAL_MS = 1_250;
+const UNKNOWN_MATCH_SWEEP_INTERVAL_MS = 60_000;
 
 interface ScopedPhase extends CompetitionPhase {
   scope: CompetitionScope;
@@ -35,9 +39,19 @@ interface ScheduleMatch extends Match {
   phase: ScopedPhase;
 }
 
+interface MatchRefreshSession {
+  slug: string;
+  phases: ScopedPhase[];
+  pending: Set<ScopedPhase>;
+  loading: Set<ScopedPhase>;
+  failed: Set<ScopedPhase>;
+  nextSweepAt: number;
+  sweepTimer?: ReturnType<typeof setTimeout>;
+}
+
 @Component({
   selector: 'app-schedule-page',
-  imports: [MatchCard, Tabs, TextField, TranslocoPipe],
+  imports: [Button, MatchCard, Tabs, TextField, TranslocoPipe],
   templateUrl: './schedule.page.html',
   styleUrl: './schedule.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,7 +67,12 @@ export class SchedulePage {
   protected readonly categories = this.context.categories;
   protected readonly phases = signal<ScopedPhase[]>([]);
   protected readonly selectedPhaseId = signal('');
-  private readonly matches = signal<ScheduleMatch[]>([]);
+  private readonly matchesByPhase = signal(new Map<ScopedPhase, ScheduleMatch[]>());
+  private readonly matches = computed(() => [...this.matchesByPhase().values()].flat());
+  private readonly phaseListRetry = signal(0);
+  private refreshSession?: MatchRefreshSession;
+  private refreshing = false;
+  private nextMatchRequestAt = 0;
   protected readonly query = signal('');
 
   protected readonly matchesByDay = computed(() => {
@@ -148,11 +167,12 @@ export class SchedulePage {
       const selection = this.context.selectedScope();
       const scopes = selection === 'all' ? this.context.competitionScopes() : [selection];
       const separateDivisions = this.separateDivisions();
+      this.phaseListRetry();
       this.loadStatus.set(scopes.length > 0 ? 'scope' : 'ready');
       this.phases.set([]);
       this.selectedPhaseId.set('');
       this.statusFilter.set(null);
-      this.matches.set([]);
+      this.matchesByPhase.set(new Map());
       if (!scopes.length) {
         return;
       }
@@ -192,34 +212,124 @@ export class SchedulePage {
     effect((onCleanup) => {
       const slug = this.context.slug();
       const phases = this.phasesToLoad();
-      this.context.lastMatchEvent();
       if (!phases.length) {
         return;
       }
 
-      let active = true;
+      const session: MatchRefreshSession = {
+        slug,
+        phases,
+        pending: new Set(phases),
+        loading: new Set(phases),
+        failed: new Set(),
+        nextSweepAt: 0,
+      };
+      this.refreshSession = session;
+      this.loadStatus.set('phase');
       onCleanup(() => {
-        active = false;
+        clearTimeout(session.sweepTimer);
+        this.refreshSession = undefined;
       });
-      void Promise.all(
-        phases.map(async (phase) => {
-          const matches = phase.knockoutBracket
-            ? await this.api.listBracketMatches(slug, phase.knockoutBracket.id)
-            : await this.api.listPhaseMatches(slug, phase.id);
-          return matches.map((match) => ({ ...match, phase }));
-        }),
-      ).then(
-        (results) => {
-          if (!active) return;
-          this.matches.set(results.flat());
-          this.loadStatus.set('ready');
-        },
-        () => {
-          if (!active) return;
-          this.loadStatus.set('error');
-        },
-      );
+      void this.drainMatchQueue();
     });
+
+    let lastBatch = this.context.lastMatchBatch();
+    effect(() => {
+      const batch = this.context.lastMatchBatch();
+      if (batch === lastBatch) return;
+      lastBatch = batch;
+      untracked(() => this.refreshMatches(batch));
+    });
+  }
+
+  private refreshMatches(matchIds: readonly string[]): void {
+    const session = this.refreshSession;
+    if (!session) return;
+
+    const matchPhases = new Map<string, ScopedPhase>(
+      this.matches().map((match) => [match.id, match.phase]),
+    );
+    for (const matchId of matchIds) {
+      const phase = matchPhases.get(matchId);
+      if (phase) {
+        if (session.phases.includes(phase)) session.pending.add(phase);
+      } else {
+        this.scheduleUnknownMatchSweep(session);
+      }
+    }
+    void this.drainMatchQueue();
+  }
+
+  private scheduleUnknownMatchSweep(session: MatchRefreshSession): void {
+    if (session.sweepTimer !== undefined) return;
+
+    // SSE only carries the match ID. An unseen match may belong to any active
+    // phase (or another competition), so coalesce such events into a sweep.
+    session.sweepTimer = setTimeout(
+      () => {
+        session.sweepTimer = undefined;
+        session.nextSweepAt = performance.now() + UNKNOWN_MATCH_SWEEP_INTERVAL_MS;
+        for (const phase of session.phases) session.pending.add(phase);
+        void this.drainMatchQueue();
+      },
+      Math.max(0, session.nextSweepAt - performance.now()),
+    );
+  }
+
+  private async drainMatchQueue(): Promise<void> {
+    if (this.refreshing) return;
+    this.refreshing = true;
+    try {
+      while (this.refreshSession?.pending.size) {
+        const delay = Math.ceil(this.nextMatchRequestAt - performance.now());
+        if (delay > 0) await new Promise<void>((resolve) => setTimeout(resolve, delay));
+
+        // A scope or phase switch can replace the queue while we wait.
+        const session = this.refreshSession;
+        const phase = session?.pending.values().next().value;
+        if (!session || !phase) return;
+        session.pending.delete(phase);
+        this.nextMatchRequestAt = performance.now() + MATCH_REQUEST_INTERVAL_MS;
+
+        try {
+          const matches = phase.knockoutBracket
+            ? await this.api.listBracketMatches(session.slug, phase.knockoutBracket.id)
+            : await this.api.listPhaseMatches(session.slug, phase.id);
+          if (this.refreshSession !== session) continue;
+          this.matchesByPhase.update((current) =>
+            new Map(current).set(
+              phase,
+              matches.map((match) => ({ ...match, phase })),
+            ),
+          );
+          session.failed.delete(phase);
+        } catch {
+          if (this.refreshSession !== session) continue;
+          session.failed.add(phase);
+        }
+        session.loading.delete(phase);
+        if (!session.loading.size) {
+          this.loadStatus.set(session.failed.size ? 'error' : 'ready');
+        }
+      }
+    } finally {
+      this.refreshing = false;
+    }
+  }
+
+  protected retryLoad(): void {
+    const session = this.refreshSession;
+    if (!session) {
+      this.phaseListRetry.update((attempt) => attempt + 1);
+      return;
+    }
+
+    this.loadStatus.set('phase');
+    for (const phase of session.failed) {
+      session.loading.add(phase);
+      session.pending.add(phase);
+    }
+    void this.drainMatchQueue();
   }
 
   private readonly separateDivisions = computed(
@@ -278,9 +388,6 @@ export class SchedulePage {
 
   protected onPhaseChange(phaseId: string): void {
     this.selectedPhaseId.set(phaseId === KNOCKOUT_TAB ? this.knockoutPhases()[0].id : phaseId);
-    if (!this.showAllScopes()) {
-      this.loadStatus.set('phase');
-    }
   }
 
   protected scopeLabel(scope: CompetitionScope): string {

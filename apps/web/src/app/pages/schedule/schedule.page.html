@@ -55,11 +55,16 @@
 
   @if (loadStatus() === 'error') {
     <p role="alert">{{ 'feedback.error' | transloco }}</p>
+    <ap-button variant="secondary" size="sm" (click)="retryLoad()">
+      {{ 'schedule.retry' | transloco }}
+    </ap-button>
   }
 
   @if (loadStatus() === 'phase') {
     <p>{{ 'shell.loading' | transloco }}</p>
-  } @else if (filteredMatches().length === 0 && loadStatus() === 'ready') {
+  }
+
+  @if (filteredMatches().length === 0 && loadStatus() === 'ready') {
     <p class="schedule-page__empty">
       {{
         (statusFilter() ? 'schedule.statusFilter.empty.' + statusFilter() : 'schedule.noMatches')

@@ -315,6 +315,7 @@
     }
   },
   "schedule": {
+    "retry": "Riprova",
     "statusFilter": {
       "label": "Filtra per stato",
       "upcoming": "In programma",

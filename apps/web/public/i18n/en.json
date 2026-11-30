@@ -417,6 +417,7 @@
     }
   },
   "schedule": {
+    "retry": "Try again",
     "statusFilter": {
       "label": "Filter by status",
       "upcoming": "Upcoming",

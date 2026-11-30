@@ -71,6 +71,7 @@ export class TournamentContextService implements OnDestroy {
    * already have (docs/architecture/realtime-strategy.md).
    */
   readonly lastMatchEvent = this.stream.lastEvent;
+  readonly lastMatchBatch = this.stream.lastMatchBatch;
 
   selectScope(scope: 'all' | CompetitionScope): void {
     const scopes = this.competitionScopes();
@@ -78,7 +79,8 @@ export class TournamentContextService implements OnDestroy {
       scopes.length < 2 ||
       (scope !== 'all' &&
         !scopes.some(
-          (option) => option.categoryId === scope.categoryId && option.divisionId === scope.divisionId,
+          (option) =>
+            option.categoryId === scope.categoryId && option.divisionId === scope.divisionId,
         ))
     ) {
       return;
