@@ -1,19 +1,8 @@
-@if (loading()) {
+@if (loadStatus() === 'scope') {
   <p>{{ 'shell.loading' | transloco }}</p>
 } @else if (categories().length === 0) {
   <p>{{ 'schedule.noCategories' | transloco }}</p>
 } @else {
-  <!-- A single category needs no picker: nothing to choose between. -->
-  @if (categories().length > 1) {
-    <ap-tabs
-      class="schedule-page__filters"
-      [label]="'schedule.categoryLabel' | transloco"
-      [value]="selectedCategoryId()"
-      [options]="categoryOptions()"
-      (valueChange)="onCategoryChange($event)"
-    />
-  }
-
   @if (phases().length > 0) {
     <ap-tabs
       class="schedule-page__filters"
@@ -64,14 +53,25 @@
     </div>
   </div>
 
-  @if (filteredMatches().length === 0) {
+  @if (loadStatus() === 'error') {
+    <p role="alert">{{ 'feedback.error' | transloco }}</p>
+    <ap-button variant="secondary" size="sm" (click)="retryLoad()">
+      {{ 'schedule.retry' | transloco }}
+    </ap-button>
+  }
+
+  @if (loadStatus() === 'phase') {
+    <p>{{ 'shell.loading' | transloco }}</p>
+  }
+
+  @if (filteredMatches().length === 0 && loadStatus() === 'ready') {
     <p class="schedule-page__empty">
       {{
         (statusFilter() ? 'schedule.statusFilter.empty.' + statusFilter() : 'schedule.noMatches')
           | transloco
       }}
     </p>
-  } @else {
+  } @else if (filteredMatches().length > 0) {
     @for (day of matchesByDay().days; track day.label) {
       <section class="schedule-page__day">
         <h3 class="schedule-page__day-label">{{ day.label }}</h3>
@@ -79,6 +79,9 @@
           @for (match of day.matches; track match.id) {
             @if (match.status === 'FORFEITED') {
               <p class="schedule-page__forfeit">
+                @if (scopeLabel(match.phase.scope); as scope) {
+                  <strong class="schedule-page__forfeit-scope">{{ scope }} · </strong>
+                }
                 {{ match.homeTeam?.name }} vs {{ match.awayTeam?.name }},
                 {{ 'schedule.forfeit' | transloco }}: {{ match.forfeitedTeam?.name }}
               </p>
@@ -107,6 +110,9 @@
           @for (match of matchesByDay().unscheduled; track match.id) {
             @if (match.status === 'FORFEITED') {
               <p class="schedule-page__forfeit">
+                @if (scopeLabel(match.phase.scope); as scope) {
+                  <strong class="schedule-page__forfeit-scope">{{ scope }} · </strong>
+                }
                 {{ match.homeTeam?.name }} vs {{ match.awayTeam?.name }},
                 {{ 'schedule.forfeit' | transloco }}: {{ match.forfeitedTeam?.name }}
               </p>

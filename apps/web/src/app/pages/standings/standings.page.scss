@@ -1,5 +1,14 @@
-.standings-page__category-tabs {
-  margin-bottom: var(--ap-space-4);
+:host {
+  display: block;
+}
+
+:host(:not(:first-of-type)) {
+  margin-top: var(--ap-space-12);
+}
+
+.standings-page__scope-title {
+  margin: 0 0 var(--ap-space-4);
+  font-size: 1.5rem;
 }
 
 .standings-page__phase-tabs {

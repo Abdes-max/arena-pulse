@@ -267,6 +267,12 @@
       "schedule": "Spiele",
       "wrapped": "Statistiken"
     },
+    "scope": {
+      "loadError": "Die Wettbewerbe konnten nicht geladen werden.",
+      "label": "Wettbewerb",
+      "all": "Alle",
+      "noDivision": "Ohne Division"
+    },
     "menu": "Menü",
     "openInMaps": "In der Navigations-App öffnen",
     "navigationTitle": "Route öffnen mit",
@@ -310,6 +316,7 @@
     }
   },
   "schedule": {
+    "retry": "Erneut versuchen",
     "statusFilter": {
       "label": "Nach Status filtern",
       "upcoming": "Anstehend",

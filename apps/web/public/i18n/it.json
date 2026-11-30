@@ -267,6 +267,12 @@
       "schedule": "Partite",
       "wrapped": "Statistiche"
     },
+    "scope": {
+      "loadError": "Impossibile caricare le competizioni.",
+      "label": "Competizione",
+      "all": "Tutte",
+      "noDivision": "Senza divisione"
+    },
     "menu": "Menu",
     "openInMaps": "Apri nell'app di navigazione",
     "navigationTitle": "Apri il percorso con",
@@ -310,6 +316,7 @@
     }
   },
   "schedule": {
+    "retry": "Riprova",
     "statusFilter": {
       "label": "Filtra per stato",
       "upcoming": "In programma",

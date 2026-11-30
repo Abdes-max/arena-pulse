@@ -369,6 +369,12 @@
       "schedule": "Matchs",
       "wrapped": "Statistiques"
     },
+    "scope": {
+      "loadError": "Impossible de charger les compétitions.",
+      "label": "Compétition",
+      "all": "Toutes",
+      "noDivision": "Sans division"
+    },
     "menu": "Menu",
     "openInMaps": "Ouvrir dans l'application de navigation",
     "navigationTitle": "Ouvrir l'itinéraire avec",
@@ -412,6 +418,7 @@
     }
   },
   "schedule": {
+    "retry": "Réessayer",
     "statusFilter": {
       "label": "Filtrer par état",
       "upcoming": "À venir",

@@ -3,7 +3,12 @@
 } @else if (errorMessage(); as message) {
   <p class="team-detail-page__error" role="alert">{{ message | transloco }}</p>
 } @else if (team(); as t) {
-  <a class="team-detail-page__back" [routerLink]="teamsLink()" (click)="showTeamList()">
+  <a
+    class="team-detail-page__back"
+    [routerLink]="teamsLink()"
+    queryParamsHandling="preserve"
+    (click)="showTeamList()"
+  >
     ‹ {{ 'teamDetail.allTeams' | transloco }}
   </a>
   <div class="team-detail-page__header">

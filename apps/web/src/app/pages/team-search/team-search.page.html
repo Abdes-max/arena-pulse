@@ -1,38 +1,42 @@
-@if (loading()) {
+<div class="team-search-page__controls">
+  <ap-text-field
+    class="team-search-page__search"
+    type="search"
+    [label]="'teamSearch.searchLabel' | transloco"
+    [placeholder]="'teamSearch.searchPlaceholder' | transloco"
+    [hideLabel]="true"
+    [value]="query()"
+    (valueChange)="onQueryChange($event)"
+  />
+</div>
+
+@if (loadStatus() === 'loading') {
   <p>{{ 'shell.loading' | transloco }}</p>
+} @else if (loadStatus() === 'error') {
+  <p role="alert">{{ 'feedback.error' | transloco }}</p>
 } @else {
-  @if (categories().length > 1) {
-    <ap-tabs
-      class="team-search-page__filters"
-      [label]="'schedule.categoryLabel' | transloco"
-      [value]="selectedCategoryId()"
-      [options]="categoryOptions()"
-      (valueChange)="onCategoryChange($event)"
-    />
-  }
-
-  <div class="team-search-page__controls">
-    <ap-text-field
-      class="team-search-page__search"
-      type="search"
-      [label]="'teamSearch.searchLabel' | transloco"
-      [placeholder]="'teamSearch.searchPlaceholder' | transloco"
-      [hideLabel]="true"
-      [value]="query()"
-      (valueChange)="onQueryChange($event)"
-    />
-  </div>
-
-  @if (filteredTeams().length === 0) {
-    <p class="team-search-page__empty">{{ 'teamSearch.noTeams' | transloco }}</p>
-  } @else {
+  @for (group of teamGroups(); track group.key) {
+    @if (group.categoryName; as categoryName) {
+      <h2 class="team-search-page__group-heading">
+        {{ categoryName }}
+        @if (group.divisionName; as divisionName) {
+          · {{ divisionName }}
+        } @else if (separateDivisions()) {
+          · {{ 'shell.scope.noDivision' | transloco }}
+        }
+      </h2>
+    }
     <div class="team-search-page__grid">
-      @for (team of filteredTeams(); track team.id) {
+      @for (team of group.teams; track team.id) {
         <div
           class="team-search-page__team-wrapper"
           [class.team-search-page__team-wrapper--favorite]="isFavorite(team)"
         >
-          <a class="team-search-page__team" [routerLink]="['../team', team.id]">
+          <a
+            class="team-search-page__team"
+            [routerLink]="['../team', team.id]"
+            queryParamsHandling="preserve"
+          >
             @if (assetUrl.resolve(team.logoUrl); as logo) {
               <img class="team-search-page__team-logo" [src]="logo" alt="" />
             }
@@ -41,6 +45,8 @@
               {{ team.categoryName }}
               @if (team.divisionName) {
                 , {{ team.divisionName }}
+              } @else if (separateDivisions()) {
+                , {{ 'shell.scope.noDivision' | transloco }}
               }
             </span>
           </a>
@@ -60,5 +66,7 @@
         </div>
       }
     </div>
+  } @empty {
+    <p class="team-search-page__empty">{{ 'teamSearch.noTeams' | transloco }}</p>
   }
 }

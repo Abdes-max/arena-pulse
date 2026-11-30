@@ -158,7 +158,13 @@ export class TeamDetailPage {
             // Qualification badges are a bonus on top of the table -- never
             // a reason to drop it.
             this.api.getQualifications(slug, groupId).catch(() => []),
-            this.api.listPhases(slug, team.categoryId).catch(() => []),
+            this.api
+              .listPhases(
+                slug,
+                team.categoryId,
+                tournament?.divisionsAsSeparateCompetitions ? team.divisionId : undefined,
+              )
+              .catch(() => []),
           ])
         : [null, [], []];
       this.groupStandings.set(standings);

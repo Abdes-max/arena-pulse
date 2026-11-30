@@ -369,6 +369,12 @@
       "schedule": "Matches",
       "wrapped": "Statistics"
     },
+    "scope": {
+      "loadError": "Competitions could not be loaded.",
+      "label": "Competition",
+      "all": "All",
+      "noDivision": "No division"
+    },
     "menu": "Menu",
     "openInMaps": "Open in your maps app",
     "navigationTitle": "Get directions with",
@@ -412,6 +418,7 @@
     }
   },
   "schedule": {
+    "retry": "Try again",
     "statusFilter": {
       "label": "Filter by status",
       "upcoming": "Upcoming",

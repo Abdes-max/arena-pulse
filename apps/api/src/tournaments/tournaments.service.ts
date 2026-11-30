@@ -1931,6 +1931,8 @@ export class TournamentsService {
       organizationId: tournament.organizationId,
       tournamentId: tournament.id,
       ...this.toSummary(tournament),
+      divisionsAsSeparateCompetitions:
+        tournament.divisionsAsSeparateCompetitions,
       // Not on toSummary() itself -- that would also load onto every row of
       // the admin's own tournament list (list() above uses toSummary too),
       // wasteful for a list view. This is the only public endpoint

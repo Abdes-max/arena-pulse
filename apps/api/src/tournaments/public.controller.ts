@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   Get,
   MessageEvent,
@@ -10,6 +11,14 @@ import { ApiTags } from '@nestjs/swagger';
 import { Observable } from 'rxjs';
 import { Public } from '../auth/decorators/public.decorator';
 import { PublicService } from './public.service';
+
+function parseDivisionFilter(divisionId: unknown): string | null | undefined {
+  if (divisionId === undefined) return undefined;
+  if (typeof divisionId !== 'string' || divisionId.trim() === '') {
+    throw new BadRequestException('Division invalide.');
+  }
+  return divisionId === 'none' ? null : divisionId;
+}
 
 /**
  * Read-only, unauthenticated endpoints for the public tournament site —
@@ -70,16 +79,26 @@ export class PublicController {
   listPhases(
     @Param('slug') slug: string,
     @Param('categoryId') categoryId: string,
+    @Query('divisionId') divisionId?: string,
   ) {
-    return this.publicService.listPhases(slug, categoryId);
+    return this.publicService.listPhases(
+      slug,
+      categoryId,
+      parseDivisionFilter(divisionId),
+    );
   }
 
   @Get(':slug/teams')
   listTeams(
     @Param('slug') slug: string,
     @Query('categoryId') categoryId?: string,
+    @Query('divisionId') divisionId?: string,
   ) {
-    return this.publicService.listTeams(slug, categoryId);
+    return this.publicService.listTeams(
+      slug,
+      categoryId,
+      parseDivisionFilter(divisionId),
+    );
   }
 
   @Get(':slug/teams/:teamId')
