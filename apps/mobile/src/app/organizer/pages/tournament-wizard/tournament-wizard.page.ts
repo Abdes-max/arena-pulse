@@ -2020,6 +2020,7 @@ export class OrganizerTournamentWizardPage {
   protected async generateSchedule(): Promise<void> {
     const organizationId = this.organizationId;
     const tournamentId = this.tournamentId;
+    const scopeKey = this.selectedCompetitionKey();
     const groupPhaseId = this.groupPhaseId;
     if (!organizationId || !tournamentId || !groupPhaseId || this.generatingSchedule()) {
       return;
@@ -2049,9 +2050,13 @@ export class OrganizerTournamentWizardPage {
           ...(breakDuration >= 0 && { breakDurationMinutes: breakDuration }),
         },
       );
-      this.matches.set(matches);
+      if (scopeKey === this.selectedCompetitionKey()) {
+        this.matches.set(matches);
+      }
     } catch {
-      this.errorMessage.set('organizer.wizard.calendar.errorGeneric');
+      if (scopeKey === this.selectedCompetitionKey()) {
+        this.errorMessage.set('organizer.wizard.calendar.errorGeneric');
+      }
     } finally {
       this.generatingSchedule.set(false);
     }
@@ -2061,6 +2066,7 @@ export class OrganizerTournamentWizardPage {
   protected async shiftSchedule(minutes: number): Promise<void> {
     const organizationId = this.organizationId;
     const tournamentId = this.tournamentId;
+    const scopeKey = this.selectedCompetitionKey();
     const groupPhaseId = this.groupPhaseId;
     if (!organizationId || !tournamentId || !groupPhaseId || this.shiftingSchedule()) {
       return;
@@ -2068,11 +2074,14 @@ export class OrganizerTournamentWizardPage {
     this.shiftingSchedule.set(true);
     this.errorMessage.set(null);
     try {
-      this.matches.set(
-        await this.creationApi.shiftSchedule(organizationId, tournamentId, groupPhaseId, minutes),
-      );
+      const matches = await this.creationApi.shiftSchedule(organizationId, tournamentId, groupPhaseId, minutes);
+      if (scopeKey === this.selectedCompetitionKey()) {
+        this.matches.set(matches);
+      }
     } catch {
-      this.errorMessage.set('organizer.wizard.calendar.shiftError');
+      if (scopeKey === this.selectedCompetitionKey()) {
+        this.errorMessage.set('organizer.wizard.calendar.shiftError');
+      }
     } finally {
       this.shiftingSchedule.set(false);
     }
