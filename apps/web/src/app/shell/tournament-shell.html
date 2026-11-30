@@ -169,7 +169,12 @@
       <div class="tournament-shell__scope">
         @if (scopes.length > 1) {
           <label for="competition-scope">{{ 'shell.scope.label' | transloco }}</label>
-          <select id="competition-scope" #scopeSelect (change)="selectScope(scopeSelect.value)">
+          <select
+            id="competition-scope"
+            #scopeSelect
+            [style.color-scheme]="mode()"
+            (change)="selectScope(scopeSelect.value)"
+          >
             <option value="all" [selected]="selectedScopeKey() === 'all'">
               {{ 'shell.scope.all' | transloco }}
             </option>
