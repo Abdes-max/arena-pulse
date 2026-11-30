@@ -16,15 +16,16 @@ export class OrganizerTeamsService {
     return `${environment.apiUrl}/organizations/${organizationId}/tournaments/${tournamentId}/teams`;
   }
 
-  /** Edit-mode wizard's preload (tournament-wizard.page.ts) -- categoryId scopes to the wizard's one implicit category, same query param apps/web's own team-list.page.ts uses. */
+  /** Edit-mode wizard preload; categoryId scopes the list, with divisionId optionally narrowing it further. */
   listTeams(
     organizationId: string,
     tournamentId: string,
     categoryId: string,
+    divisionId?: string,
   ): Promise<OrganizerTeam[]> {
     return firstValueFrom(
       this.http.get<OrganizerTeam[]>(this.base(organizationId, tournamentId), {
-        params: { categoryId },
+        params: { categoryId, ...(divisionId !== undefined ? { divisionId } : {}) },
       }),
     );
   }
@@ -32,7 +33,7 @@ export class OrganizerTeamsService {
   createTeam(
     organizationId: string,
     tournamentId: string,
-    payload: { name: string; categoryId: string; externalClubId?: string },
+    payload: { name: string; categoryId: string; divisionId?: string; externalClubId?: string },
   ): Promise<OrganizerTeam> {
     return firstValueFrom(
       this.http.post<OrganizerTeam>(this.base(organizationId, tournamentId), payload),
@@ -49,6 +50,19 @@ export class OrganizerTeamsService {
     return firstValueFrom(
       this.http.patch<OrganizerTeam>(`${this.base(organizationId, tournamentId)}/${teamId}`, {
         name,
+      }),
+    );
+  }
+
+  updateTeamDivision(
+    organizationId: string,
+    tournamentId: string,
+    teamId: string,
+    divisionId: string | null,
+  ): Promise<OrganizerTeam> {
+    return firstValueFrom(
+      this.http.patch<OrganizerTeam>(`${this.base(organizationId, tournamentId)}/${teamId}`, {
+        divisionId: divisionId ?? '',
       }),
     );
   }

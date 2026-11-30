@@ -143,6 +143,7 @@ export class OrganizerTournamentsService {
       startDate?: string | null;
       endDate?: string | null;
       format?: string | null;
+      divisionsAsSeparateCompetitions?: boolean;
     },
   ): Promise<OrganizerTournament> {
     return firstValueFrom(

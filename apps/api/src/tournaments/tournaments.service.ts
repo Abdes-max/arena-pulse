@@ -1970,9 +1970,9 @@ export class TournamentsService {
   }
 
   /**
-   * Publishing requires a structure to have been chosen for at least one
-   * category, and -- for whichever of those categories has a real (non-seed)
-   * pool phase -- a calendar generated for it (feat/XXX, product request:
+   * Publishing requires a structure for every configured category/scope, and
+   * -- for each scope with a real (non-seed) pool phase -- a calendar generated
+   * for it (feat/XXX, product request:
    * "la publication doit être possible uniquement si on a choisi la
    * structure et que le calendrier des poules au moins est généré"). A pure
    * KNOCKOUT_ONLY category has no pool phase to schedule ahead of time at
@@ -1983,7 +1983,11 @@ export class TournamentsService {
   private async assertReadyToPublish(tournamentId: string): Promise<void> {
     const categories = await this.prisma.category.findMany({
       where: { tournamentId },
-      select: { id: true },
+      select: {
+        id: true,
+        divisions: { select: { id: true } },
+        tournament: { select: { divisionsAsSeparateCompetitions: true } },
+      },
     });
     if (categories.length === 0) {
       throw new ConflictException({
@@ -1992,45 +1996,45 @@ export class TournamentsService {
         code: 'PUBLISH_NO_CATEGORY',
       });
     }
-    const categoryIds = categories.map((category) => category.id);
-
-    const phaseCount = await this.prisma.competitionPhase.count({
-      where: { categoryId: { in: categoryIds } },
-    });
-    if (phaseCount === 0) {
-      throw new ConflictException({
-        message:
-          'Choisissez une structure (poules ou tableau) avant de publier.',
-        code: 'PUBLISH_NO_STRUCTURE',
-      });
-    }
-
-    const realGroupStagePhases = await this.prisma.competitionPhase.findMany({
-      where: {
-        categoryId: { in: categoryIds },
-        type: CompetitionPhaseType.GROUP_STAGE,
-        isSeedPhase: false,
-      },
-      select: { id: true },
-    });
-    if (realGroupStagePhases.length === 0) {
-      // Pure KNOCKOUT_ONLY (or some other structure with no real pool
-      // phase) -- nothing to schedule ahead of time, see this method's own
-      // doc comment.
-      return;
-    }
-    const matchCount = await this.prisma.match.count({
-      where: {
-        group: {
-          phaseId: { in: realGroupStagePhases.map((phase) => phase.id) },
-        },
-      },
-    });
-    if (matchCount === 0) {
-      throw new ConflictException({
-        message: 'Générez le calendrier des poules avant de publier.',
-        code: 'PUBLISH_NO_CALENDAR',
-      });
+    // Each category is its own competition unless divisions are explicitly
+    // separated. In separated mode, the unassigned (null division) scope is
+    // also real whenever the category has divisions, matching the organizer
+    // selectors and team assignment behavior.
+    for (const category of categories) {
+      const separated = category.tournament.divisionsAsSeparateCompetitions;
+      const scopes: (string | null)[] = separated && category.divisions.length
+        ? [null, ...category.divisions.map((division) => division.id)]
+        : [null];
+      for (const divisionId of scopes) {
+        const phaseWhere = {
+          categoryId: category.id,
+          ...(separated ? { divisionId } : {}),
+          isSeedPhase: false,
+        };
+        const phases = await this.prisma.competitionPhase.findMany({
+          where: phaseWhere,
+          select: { id: true, type: true },
+        });
+        if (phases.length === 0) {
+          throw new ConflictException({
+            message: 'Choisissez une structure (poules ou tableau) avant de publier.',
+            code: 'PUBLISH_NO_STRUCTURE',
+          });
+        }
+        const groupStageIds = phases
+          .filter((phase) => phase.type === CompetitionPhaseType.GROUP_STAGE)
+          .map((phase) => phase.id);
+        if (groupStageIds.length === 0) continue;
+        const matchCount = await this.prisma.match.count({
+          where: { group: { phaseId: { in: groupStageIds } } },
+        });
+        if (matchCount === 0) {
+          throw new ConflictException({
+            message: 'Générez le calendrier des poules avant de publier.',
+            code: 'PUBLISH_NO_CALENDAR',
+          });
+        }
+      }
     }
   }
 

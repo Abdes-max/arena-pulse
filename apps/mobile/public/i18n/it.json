@@ -245,7 +245,17 @@
           "hint": "Il logo del club diventa quello del torneo.",
           "logoFromClub": "Logo di {{club}}"
         },
-        "formatLabel": "Formato di gioco"
+        "formatLabel": "Formato di gioco",
+        "categoriesTitle": "Categorie",
+        "categoryName": "Nome categoria",
+        "addCategory": "Aggiungi categoria",
+        "removeCategory": "Rimuovi categoria",
+        "divisionName": "Nome divisione",
+        "addDivision": "Aggiungi divisione",
+        "removeDivision": "Rimuovi divisione",
+        "separateDivisions": "Considera le divisioni come competizioni separate",
+        "categoryMinimum": "È necessaria almeno una categoria.",
+        "nameRequired": "Inserisci un nome per continuare."
       },
       "teams": {
         "title": "Squadre partecipanti",
