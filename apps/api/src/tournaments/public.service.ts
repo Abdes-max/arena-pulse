@@ -1,4 +1,4 @@
-import { Injectable, MessageEvent } from '@nestjs/common';
+import { Injectable, MessageEvent, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import { Observable, from, map, switchMap } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
@@ -112,6 +112,8 @@ export class PublicService {
       endDate: tournament.endDate,
       firstMatchTime,
       isOnline: tournament.isOnline,
+      divisionsAsSeparateCompetitions:
+        tournament.divisionsAsSeparateCompetitions,
       theme: tournament.theme,
       logoUrl: tournament.logoUrl,
       headerBackgroundUrl: tournament.headerBackgroundUrl,
@@ -177,21 +179,40 @@ export class PublicService {
     );
   }
 
-  async listPhases(slug: string, categoryId: string) {
+  async listPhases(
+    slug: string,
+    categoryId: string,
+    divisionId?: string | null,
+  ) {
     const tournament = await this.resolveTournament(slug);
+    await this.assertDivisionScope(
+      tournament.tournamentId,
+      categoryId,
+      divisionId,
+    );
     return this.phasesService.list(
       tournament.organizationId,
       tournament.tournamentId,
       categoryId,
+      divisionId === null ? 'none' : divisionId,
     );
   }
 
-  async listTeams(slug: string, categoryId?: string) {
+  async listTeams(
+    slug: string,
+    categoryId?: string,
+    divisionId?: string | null,
+  ) {
     const tournament = await this.resolveTournament(slug);
+    await this.assertDivisionScope(
+      tournament.tournamentId,
+      categoryId,
+      divisionId,
+    );
     const teams = await this.teamsService.list(
       tournament.organizationId,
       tournament.tournamentId,
-      { categoryId },
+      { categoryId, divisionId },
     );
     return teams.map(toPublicTeam);
   }
@@ -348,5 +369,21 @@ export class PublicService {
 
   private resolveTournament(slug: string) {
     return this.tournamentsService.getPublicBySlug(slug);
+  }
+
+  private async assertDivisionScope(
+    tournamentId: string,
+    categoryId: string | undefined,
+    divisionId?: string | null,
+  ): Promise<void> {
+    if (divisionId === undefined || divisionId === null) return;
+
+    const division = await this.prisma.division.findFirst({
+      where: { id: divisionId, category: { id: categoryId, tournamentId } },
+      select: { id: true },
+    });
+    if (!division) {
+      throw new NotFoundException('Division introuvable.');
+    }
   }
 }

@@ -71,14 +71,26 @@ export class PublicApiService {
     return firstValueFrom(this.http.get<Category[]>(`${this.base(slug)}/categories`));
   }
 
-  listPhases(slug: string, categoryId: string): Promise<CompetitionPhase[]> {
+  listPhases(
+    slug: string,
+    categoryId: string,
+    divisionId?: string | null,
+  ): Promise<CompetitionPhase[]> {
+    const params =
+      divisionId !== undefined
+        ? new HttpParams().set('divisionId', divisionId ?? 'none')
+        : undefined;
     return firstValueFrom(
-      this.http.get<CompetitionPhase[]>(`${this.base(slug)}/categories/${categoryId}/phases`),
+      this.http.get<CompetitionPhase[]>(`${this.base(slug)}/categories/${categoryId}/phases`, {
+        params,
+      }),
     );
   }
 
-  listTeams(slug: string, categoryId?: string): Promise<PublicTeam[]> {
-    const params = categoryId ? new HttpParams().set('categoryId', categoryId) : undefined;
+  listTeams(slug: string, categoryId?: string, divisionId?: string | null): Promise<PublicTeam[]> {
+    let params = new HttpParams();
+    if (categoryId) params = params.set('categoryId', categoryId);
+    if (divisionId !== undefined) params = params.set('divisionId', divisionId ?? 'none');
     return firstValueFrom(this.http.get<PublicTeam[]>(`${this.base(slug)}/teams`, { params }));
   }
 

@@ -134,6 +134,7 @@ export interface PublicTournament {
   level?: string | null;
   firstMatchTime: string | null;
   isOnline: boolean;
+  divisionsAsSeparateCompetitions: boolean;
   theme: PublicTheme;
   logoUrl: string | null;
   // Wide photo behind the public site's header (TournamentShell hero) and
@@ -237,10 +238,24 @@ export type TournamentWrapped =
       };
     };
 
+export interface Division {
+  id: string;
+  name: string;
+  colorHex: string | null;
+  position: number;
+}
+
+export interface CompetitionScope {
+  categoryId: string;
+  divisionId: string | null;
+  key: string;
+}
+
 export interface Category {
   id: string;
   name: string;
   position: number;
+  divisions: Division[];
   // Null = free to join (no online registration/payment step required).
   // Smallest currency unit (cents), matching Stripe's own convention.
   registrationFeeCents: number | null;
@@ -268,6 +283,7 @@ export interface CompetitionGroup {
 
 export interface CompetitionPhase {
   id: string;
+  divisionId: string | null;
   name: string;
   type: CompetitionPhaseType;
   position: number;
