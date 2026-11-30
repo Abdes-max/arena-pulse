@@ -245,7 +245,15 @@
           "hint": "Das Vereinslogo wird zum Turnierlogo.",
           "logoFromClub": "Logo von {{club}}"
         },
-        "formatLabel": "Spielformat"
+        "formatLabel": "Spielformat",
+        "categoriesTitle": "Kategorien",
+        "categoryName": "Kategoriename",
+        "addCategory": "Kategorie hinzuf?gen",
+        "removeCategory": "Kategorie entfernen",
+        "divisionName": "Divisionsname",
+        "addDivision": "Division hinzuf?gen",
+        "removeDivision": "Division entfernen",
+        "separateDivisions": "Divisionen als separate Wettbewerbe behandeln"
       },
       "teams": {
         "title": "Teilnehmende Teams",

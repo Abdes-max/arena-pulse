@@ -217,6 +217,28 @@
             <input type="checkbox" [checked]="isOnline()" (change)="isOnline.set(!isOnline())" />
           </label>
 
+          <h3 class="wizard-page__section-title">{{ 'organizer.wizard.infos.categoriesTitle' | transloco }}</h3>
+          @for (category of categoryDrafts(); track category.localKey; let ci = $index) {
+            <section class="wizard-page__category-editor">
+              <ap-text-field [label]="'organizer.wizard.infos.categoryName' | transloco" [value]="category.name" (valueChange)="updateCategoryDraft(ci, $event)" />
+              @if (categoryDrafts().length > 1) {
+                <button type="button" class="wizard-page__linkbutton" (click)="removeCategory(ci)">{{ 'organizer.wizard.infos.removeCategory' | transloco }}</button>
+              }
+              @for (division of category.divisions; track division.localKey; let di = $index) {
+                <div class="wizard-page__division-editor">
+                  <ap-text-field [label]="'organizer.wizard.infos.divisionName' | transloco" [value]="division.name" (valueChange)="updateDivisionDraft(ci, di, $event)" />
+                  <button type="button" class="wizard-page__linkbutton" (click)="removeDivision(ci, di)">{{ 'organizer.wizard.infos.removeDivision' | transloco }}</button>
+                </div>
+              }
+              <button type="button" class="wizard-page__linkbutton" (click)="addDivision(ci)">{{ 'organizer.wizard.infos.addDivision' | transloco }}</button>
+            </section>
+          }
+          <button type="button" class="wizard-page__linkbutton" (click)="addCategory()">{{ 'organizer.wizard.infos.addCategory' | transloco }}</button>
+          <label class="wizard-page__switchrow">
+            <span class="wizard-page__switchrow-label">{{ 'organizer.wizard.infos.separateDivisions' | transloco }}</span>
+            <input type="checkbox" [checked]="divisionsAsSeparateCompetitions()" (change)="divisionsAsSeparateCompetitions.set(!divisionsAsSeparateCompetitions())" />
+          </label>
+
           <h3 class="wizard-page__section-title">
             {{ 'organizer.wizard.infos.personalizationTitle' | transloco }}
           </h3>

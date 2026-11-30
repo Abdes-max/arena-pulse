@@ -55,6 +55,8 @@ import { OrganizerScheduleService, ScheduleSlot } from '../../core/schedule.serv
 import { IapCancelledError, IapService } from '../../core/iap.service';
 import {
   OrganizerPhase,
+  OrganizerCategory,
+  OrganizerDivision,
   PublicationQuote,
   TournamentStatus,
   WizardStructureFormat,
@@ -100,6 +102,13 @@ interface WizardTeam {
   logoUrl?: string | null;
 }
 
+interface WizardDivisionDraft extends Partial<OrganizerDivision> { localKey: string; name: string; }
+interface WizardCategoryDraft extends Partial<OrganizerCategory> {
+  localKey: string;
+  name: string;
+  divisions: WizardDivisionDraft[];
+}
+
 /** Club search is on unless the organizer turned it off (remembered per device). */
 function readClubSearchPreference(): boolean {
   try {
@@ -127,11 +136,9 @@ const DEFAULT_THEME: PublicTheme = 'INK_SIGNAL';
 // resource rather than losing work on a mid-wizard app close.
 //
 // The wizard's steps are a deliberately narrowed "fast path" onto a richer
-// real domain model (categories, venues/fields, multi-tier brackets --
-// see tournament-creation.service.ts's own comment): one implicit category
-// and one implicit venue/field get created transparently, never surfaced
-// as their own screens here. The full editor for all of that stays
-// admin-web-only for now.
+// real domain model (venues/fields, multi-tier brackets -- see
+// tournament-creation.service.ts's own comment): category/division setup is
+// surfaced in Infos while venues and fields remain implicit.
 //
 // Also doubles as the edit-mode entry point for an EXISTING tournament
 // (route 'organizer/tournaments/:id/edit', see app.routes.ts) instead of a
@@ -247,6 +254,8 @@ export class OrganizerTournamentWizardPage {
   protected readonly name = signal('');
   protected readonly sportId = signal('');
   protected readonly isOnline = signal(false);
+  protected readonly divisionsAsSeparateCompetitions = signal(false);
+  protected readonly categoryDrafts = signal<WizardCategoryDraft[]>([]);
   protected readonly venueName = signal('');
   // Full address of the picked search suggestion (saved as Venue.address),
   // dropped as soon as the name is retyped by hand.
@@ -297,6 +306,7 @@ export class OrganizerTournamentWizardPage {
   private existingVenue: { id: string; name: string; address: string | null } | null = null;
   private organizationId: string | null = null;
   private categoryId: string | null = null;
+  private localDraftKey = 0;
 
   // ---- Step 2: Équipes ----
   protected readonly teamInput = signal('');
@@ -897,7 +907,10 @@ export class OrganizerTournamentWizardPage {
     });
     const organizationId = this.auth.organizations()[0]?.id;
     this.organizationId = organizationId ?? null;
-    void this.publicApi.listSports().then((sports) => this.sports.set(sports));
+    void this.publicApi.listSports().then((sports) => {
+      this.sports.set(sports);
+      if (this.categoryDrafts().length === 0) this.categoryDrafts.set([this.newCategory(sports.find((s) => s.id === this.sportId())?.name ?? sports[0]?.name ?? '')]);
+    });
     if (organizationId) {
       void this.organizationsApi
         .getSubscriptionStatus(organizationId)
@@ -920,6 +933,7 @@ export class OrganizerTournamentWizardPage {
       this.sportId.set(tournament.sportId);
       this.gameFormat.set(tournament.format ?? '');
       this.isOnline.set(tournament.isOnline);
+      this.divisionsAsSeparateCompetitions.set(tournament.divisionsAsSeparateCompetitions);
       this.isListed.set(tournament.isListed);
       this.theme.set(tournament.theme);
       this.organizerClubId.set(tournament.organizerClubId ?? '');
@@ -949,13 +963,17 @@ export class OrganizerTournamentWizardPage {
       this.headerBackgroundChoice.set(this.headerBackgroundSaved);
 
       const categories = await this.creationApi.listCategories(organizationId, tournamentId);
-      const category = categories[0];
-      if (!category) {
+      if (!categories.length) {
         // Created but abandoned before Infos ever finished (no category yet)
         // -- nothing further to preload, the rest of the wizard just runs
         // the normal create flow from here.
         return;
       }
+      this.categoryDrafts.set(categories.map((category) => ({
+        ...category, localKey: `saved-${category.id}`,
+        divisions: (category.divisions ?? []).map((division) => ({ ...division, localKey: `saved-${division.id}` })),
+      })));
+      const category = categories[0];
       this.categoryId = category.id;
 
       const [teams, phases] = await Promise.all([
@@ -1013,6 +1031,30 @@ export class OrganizerTournamentWizardPage {
       }
     }
   }
+
+  private newCategory(name = ''): WizardCategoryDraft {
+    return { localKey: `draft-${++this.localDraftKey}`, name, divisions: [], registrationFeeCents: null, registrationFeeCurrency: null, maxTeams: null };
+  }
+  protected addCategory(): void { this.categoryDrafts.update((items) => [...items, this.newCategory()]); }
+  protected async removeCategory(index: number): Promise<void> {
+    const item = this.categoryDrafts()[index];
+    if (!item) return;
+    try {
+      if (item.id && this.mode() === 'edit' && this.organizationId && this.tournamentId) await this.creationApi.removeCategory(this.organizationId, this.tournamentId, item.id);
+      this.categoryDrafts.update((items) => items.filter((_, i) => i !== index));
+    } catch (error) { this.errorMessage.set(this.boardApiMessage(error) ?? 'organizer.wizard.errorGeneric'); }
+  }
+  protected updateCategoryDraft(index: number, name: string): void { this.categoryDrafts.update((items) => items.map((item, i) => i === index ? { ...item, name } : item)); }
+  protected addDivision(index: number): void { this.categoryDrafts.update((items) => items.map((item, i) => i === index ? { ...item, divisions: [...item.divisions, { localKey: `draft-${++this.localDraftKey}`, name: '' }] } : item)); }
+  protected async removeDivision(categoryIndex: number, divisionIndex: number): Promise<void> {
+    const item = this.categoryDrafts()[categoryIndex]; const division = item?.divisions[divisionIndex];
+    if (!item || !division) return;
+    try {
+      if (division.id && this.mode() === 'edit' && this.organizationId && this.tournamentId) await this.creationApi.removeDivision(this.organizationId, this.tournamentId, division.id);
+      this.categoryDrafts.update((items) => items.map((row, i) => i === categoryIndex ? { ...row, divisions: row.divisions.filter((_, j) => j !== divisionIndex) } : row));
+    } catch (error) { this.errorMessage.set(this.boardApiMessage(error) ?? 'organizer.wizard.errorGeneric'); }
+  }
+  protected updateDivisionDraft(categoryIndex: number, divisionIndex: number, name: string): void { this.categoryDrafts.update((items) => items.map((item, i) => i === categoryIndex ? { ...item, divisions: item.divisions.map((d, j) => j === divisionIndex ? { ...d, name } : d) } : item)); }
 
   /** One-line, best-effort description of an already-generated structure for the read-only Structure step -- not trying to reproduce the full admin-web Structure page, just enough context that "you already have one" reads as more than a bare fact. */
   private summarizeStructure(realPhases: OrganizerPhase[]): string {
@@ -1616,43 +1658,80 @@ export class OrganizerTournamentWizardPage {
     // best-effort follow-up PATCH below instead, same pattern as the logo
     // upload right after it: a rejected customization shouldn't block
     // tournament creation over a color choice.
-    const tournament = await this.tournamentsApi.createTournament(organizationId, {
-      name: this.name().trim(),
-      sportId: this.sportId(),
-      isOnline: this.isOnline(),
-      startDate: this.startDate(),
-      organizerClubId: this.organizerClubToSave() || undefined,
-      format: this.gameFormat(),
-    });
-    this.tournamentId = tournament.id;
+    let tournamentId = this.tournamentId;
+    if (!tournamentId) {
+      const tournament = await this.tournamentsApi.createTournament(organizationId, {
+        name: this.name().trim(), sportId: this.sportId(), isOnline: this.isOnline(),
+        startDate: this.startDate(), organizerClubId: this.organizerClubToSave() || undefined,
+        format: this.gameFormat(),
+      });
+      tournamentId = tournament.id;
+      this.tournamentId = tournamentId;
+    }
     void this.loadRegistrationSettings();
     this.scheduleDate.set(this.startDate());
     if (this.theme() !== DEFAULT_THEME) {
       try {
-        await this.tournamentsApi.updateTournament(organizationId, tournament.id, {
+        await this.tournamentsApi.updateTournament(organizationId, tournamentId, {
           theme: this.theme(),
         });
       } catch {
         this.theme.set(DEFAULT_THEME);
       }
     }
-    const category = await this.creationApi.createCategory(
-      organizationId,
-      tournament.id,
-      tournament.sportName,
-    );
-    this.categoryId = category.id;
+    await this.saveCategoryDrafts(organizationId, tournamentId);
     const logo = this.logoFile();
     if (logo) {
       // Best-effort -- a rejected upload (e.g. free-tier gate, see
       // PremiumFeaturesStatus) shouldn't block the wizard from continuing.
       try {
-        await this.tournamentsApi.uploadLogo(organizationId, tournament.id, logo);
+        await this.tournamentsApi.uploadLogo(organizationId, tournamentId, logo);
       } catch {
         // Intentionally swallowed -- see comment above.
       }
     }
-    await this.saveHeaderBackground(organizationId, tournament.id);
+    await this.saveHeaderBackground(organizationId, tournamentId);
+  }
+
+  private async saveCategoryDrafts(organizationId: string, tournamentId: string): Promise<void> {
+    const drafts = this.categoryDrafts();
+    for (let i = 0; i < drafts.length; i++) {
+      let category = drafts[i];
+      const categoryName = category.name.trim();
+      if (!categoryName) continue;
+      if (category.id) {
+        const saved = await this.creationApi.updateCategory(organizationId, tournamentId, category.id, { name: categoryName, position: i });
+        category = { ...category, ...saved, localKey: category.localKey, divisions: category.divisions };
+      } else {
+        const saved = await this.creationApi.createCategory(organizationId, tournamentId, categoryName, {
+          registrationFeeCents: category.registrationFeeCents ?? undefined,
+          registrationFeeCurrency: category.registrationFeeCurrency ?? undefined,
+        });
+        category = { ...category, ...saved, localKey: category.localKey, divisions: category.divisions };
+        this.categoryDrafts.update((items) => items.map((item) => item.localKey === category.localKey ? category : item));
+      }
+      const savedDivisions = [...category.divisions];
+      for (let j = 0; j < savedDivisions.length; j++) {
+        let division = savedDivisions[j];
+        if (!division.name.trim()) continue;
+        if (division.id) {
+          const saved = await this.creationApi.updateDivision(organizationId, tournamentId, division.id, { name: division.name.trim(), position: j });
+          division = { ...division, ...saved, localKey: division.localKey };
+          savedDivisions[j] = division;
+        } else {
+          const saved = await this.creationApi.createDivision(organizationId, tournamentId, category.id!, { name: division.name.trim(), position: j });
+          division = { ...division, ...saved, localKey: division.localKey };
+          savedDivisions[j] = division;
+          const key = category.localKey;
+          this.categoryDrafts.update((items) => items.map((item) => item.localKey === key ? { ...item, divisions: item.divisions.map((d) => d.localKey === division.localKey ? division : d) } : item));
+        }
+      }
+      category = { ...category, divisions: savedDivisions };
+      this.categoryDrafts.update((items) => items.map((item) => item.localKey === category.localKey ? category : item));
+    }
+    const first = this.categoryDrafts().find((item) => item.id);
+    this.categoryId = first?.id ?? null;
+    await this.tournamentsApi.updateTournament(organizationId, tournamentId, { divisionsAsSeparateCompetitions: this.divisionsAsSeparateCompetitions() });
   }
 
   /** Edit mode's Infos step -- PATCH instead of POST, no category to (re-)create, logo upload replaces the existing one (already idempotent server-side). */
@@ -1668,9 +1747,11 @@ export class OrganizerTournamentWizardPage {
       isOnline: this.isOnline(),
       startDate,
       format: this.gameFormat(),
+      divisionsAsSeparateCompetitions: this.divisionsAsSeparateCompetitions(),
       organizerClubId: this.organizerClubToSave(),
       ...(this.loadedEndDate && this.loadedEndDate < startDate ? { endDate: startDate } : {}),
     });
+    await this.saveCategoryDrafts(organizationId, tournamentId);
     const venue = this.existingVenue;
     const venueName = this.venueName().trim();
     const venueAddress = this.venueAddress();
