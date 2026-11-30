@@ -36,7 +36,12 @@ import { TimeSlotsService } from '../../core/timeslots.service';
 import { TournamentsService } from '../../core/tournaments.service';
 import { FieldSelector } from '../../shared/field-selector';
 import { summarizeSchedule } from '../../shared/schedule-summary';
-import { matchRoundLabel, RoundLabelLang } from 'shared-models';
+import {
+  buildCompetitionScopes,
+  CompetitionScope,
+  matchRoundLabel,
+  RoundLabelLang,
+} from 'shared-models';
 import { showErrorsInSnackbar } from '../../../core/error-snackbar';
 
 // Adding a slot: just a length; it goes right after the field's last slot.
@@ -92,6 +97,7 @@ export class SchedulePage {
   protected readonly categories = signal<Category[]>([]);
   protected readonly selectedCategoryId = signal('');
   protected readonly selectedDivisionId = signal<string | null>(null);
+  protected readonly scopes = signal<CompetitionScope[]>([]);
   protected readonly divisionsSeparated = computed(
     () => this.tournament()?.divisionsAsSeparateCompetitions ?? false,
   );
@@ -157,28 +163,10 @@ export class SchedulePage {
   );
 
   protected readonly categoryOptions = computed<SelectOption[]>(() =>
-    this.categories().flatMap((category) => {
-      if (!this.divisionsSeparated()) {
-        return [{ value: `${category.id}|`, label: category.name }];
-      }
-      if (category.divisions.length === 0) {
-        return [{ value: `${category.id}|none`, label: category.name }];
-      }
-      return [
-        ...category.divisions.map((division) => ({
-          value: `${category.id}|${division.id}`,
-          label: `${category.name} – ${division.name}`,
-        })),
-        {
-          value: `${category.id}|none`,
-          label: `${category.name} – ${this.transloco.translate('admin.structure.noDivision')}`,
-        },
-      ];
-    }),
+    this.scopes().map((scope) => ({ value: scope.key, label: this.scopeLabel(scope) })),
   );
   protected readonly selectedCategoryOption = computed(
-    () =>
-      `${this.selectedCategoryId()}|${this.divisionsSeparated() ? (this.selectedDivisionId() ?? 'none') : ''}`,
+    () => `${this.selectedCategoryId()}|${this.selectedDivisionId() ?? 'none'}`,
   );
   protected readonly phaseTypeOptions = computed<SelectOption[]>(() => {
     const lang = this.languageService.language();
@@ -262,6 +250,21 @@ export class SchedulePage {
       this.tournament.set(tournament);
       this.teamsCanReferee.set(tournament.teamsCanReferee);
       this.referees.set(referees);
+      const allTeams = await this.teamsService.listTeams(organizationId, this.tournamentId);
+      const categoriesWithUnassignedTeams = new Set(
+        categories
+          .filter((category) =>
+            allTeams.some((team) => team.categoryId === category.id && team.divisionId === null),
+          )
+          .map((category) => category.id),
+      );
+      const previousScopeKey = this.selectedCategoryOption();
+      const scopes = buildCompetitionScopes(
+        categories,
+        tournament.divisionsAsSeparateCompetitions ?? false,
+        categoriesWithUnassignedTeams,
+      );
+      this.scopes.set(scopes);
       // Pre-fills the generation form's own start field with Général's
       // startDate (date only -- datetime-local still needs a time, defaulted to a
       // typical 09:00 kickoff for the organizer to adjust) so there's one less thing to
@@ -273,9 +276,9 @@ export class SchedulePage {
       }
       await this.loadTimeSlots();
       if (categories.length > 0) {
-        const firstOption = this.categoryOptions()[0]?.value;
-        if (firstOption) {
-          this.setCategorySelection(firstOption);
+        const selectedScope = scopes.find((scope) => scope.key === previousScopeKey) ?? scopes[0];
+        if (selectedScope) {
+          this.setScope(selectedScope);
         }
         await this.loadTeams();
         await this.loadPhases();
@@ -305,15 +308,25 @@ export class SchedulePage {
   }
 
   protected async onCategoryChange(value: string): Promise<void> {
-    this.setCategorySelection(value);
+    const scope = this.scopes().find((item) => item.key === value);
+    if (!scope) return;
+    this.setScope(scope);
     await this.loadTeams();
     await this.loadPhases();
   }
 
-  private setCategorySelection(value: string): void {
-    const [categoryId, divisionId] = value.split('|');
-    this.selectedCategoryId.set(categoryId);
-    this.selectedDivisionId.set(divisionId === 'none' ? null : divisionId || null);
+  private setScope(scope: CompetitionScope): void {
+    this.selectedCategoryId.set(scope.categoryId);
+    this.selectedDivisionId.set(scope.divisionId);
+  }
+
+  private scopeLabel(scope: CompetitionScope): string {
+    const category = this.categories().find((item) => item.id === scope.categoryId);
+    const division = category?.divisions.find((item) => item.id === scope.divisionId);
+    if (!this.divisionsSeparated() || (!division && category?.divisions.length === 0)) {
+      return category?.name ?? '';
+    }
+    return `${category?.name ?? ''} – ${division?.name ?? this.transloco.translate('admin.structure.noDivision')}`;
   }
 
   private async loadTeams(): Promise<void> {
@@ -576,6 +589,7 @@ export class SchedulePage {
         categoryId,
         {
           fieldIds,
+          ...(this.divisionsSeparated() ? { divisionId: this.selectedDivisionId() } : {}),
           ...(hasPoolPhase
             ? { breakAfterPoolsMinutes: Number(breakAfterPoolsMinutes) }
             : { startDateTime: new Date(startDateTime).toISOString() }),

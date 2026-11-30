@@ -157,7 +157,11 @@ export class BracketsService {
     await this.categoriesService.assertCategoryExists(tournamentId, categoryId);
 
     const knockoutPhases = await this.prisma.competitionPhase.findMany({
-      where: { categoryId, type: CompetitionPhaseType.KNOCKOUT },
+      where: {
+        categoryId,
+        type: CompetitionPhaseType.KNOCKOUT,
+        ...(dto.divisionId !== undefined ? { divisionId: dto.divisionId } : {}),
+      },
       include: { knockoutBracket: true, category: true },
       orderBy: { position: 'asc' },
     });
@@ -182,7 +186,11 @@ export class BracketsService {
     await this.assertFieldsBelongToTournament(tournamentId, dto.fieldIds);
 
     const poolPhase = await this.prisma.competitionPhase.findFirst({
-      where: { categoryId, type: CompetitionPhaseType.GROUP_STAGE },
+      where: {
+        categoryId,
+        type: CompetitionPhaseType.GROUP_STAGE,
+        ...(dto.divisionId !== undefined ? { divisionId: dto.divisionId } : {}),
+      },
     });
 
     // A real pool phase feeds the knockout start time (last scheduled pool

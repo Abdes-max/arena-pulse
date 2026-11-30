@@ -65,6 +65,8 @@ export interface GenerateBracketMatchesPayload {
 
 export interface GenerateAllBracketMatchesPayload {
   fieldIds: string[];
+  /** Scopes knockout and pool phases to one division when divisions are separate. */
+  divisionId?: string | null;
   // The knockout stage's start usually isn't entered by hand -- it's
   // computed from the pool phase's last scheduled match plus this break.
   // Omit it and pass startDateTime instead for a category with no real pool
