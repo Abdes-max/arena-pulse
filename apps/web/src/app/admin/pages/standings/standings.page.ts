@@ -48,6 +48,10 @@ interface GroupStandings {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StandingsPage {
+  private scopeGeneration = 0;
+  private phaseSelectionGeneration = 0;
+  private standingsGeneration = 0;
+  private tiesGeneration = 0;
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
   private readonly tournamentsService = inject(TournamentsService);
@@ -311,7 +315,14 @@ export class StandingsPage {
     this.selectedDivisionId.set(scope.divisionId);
   }
 
+  private isCurrentScope(generation: number, scopeKey: string): boolean {
+    return this.scopeGeneration === generation && this.selectedScopeKey() === scopeKey;
+  }
+
   private async loadPhases(): Promise<void> {
+    const generation = ++this.scopeGeneration;
+    const phaseSelectionGeneration = ++this.phaseSelectionGeneration;
+    const scopeKey = this.selectedScopeKey();
     const organizationId = this.organization()?.id;
     const categoryId = this.selectedCategoryId();
     if (!organizationId || !categoryId) {
@@ -330,6 +341,7 @@ export class StandingsPage {
         categoryId,
         this.divisionsSeparated() ? this.selectedDivisionId() : undefined,
       );
+      if (!this.isCurrentScope(generation, scopeKey)) return;
       this.phases.set(phases);
 
       const groupStandingsByPhase = new Map<string, GroupStandings[]>();
@@ -350,8 +362,10 @@ export class StandingsPage {
             ),
           })),
         );
+        if (!this.isCurrentScope(generation, scopeKey)) return;
         groupStandingsByPhase.set(phase.id, perGroup);
       }
+      if (!this.isCurrentScope(generation, scopeKey)) return;
       this.groupStandingsByPhase.set(groupStandingsByPhase);
 
       const bracketRawByPhase = new Map<string, { matches: Match[]; totalRounds: number }>();
@@ -362,9 +376,11 @@ export class StandingsPage {
           this.tournamentId,
           phase.knockoutBracket!.id,
         );
+        if (!this.isCurrentScope(generation, scopeKey)) return;
         const totalRounds = Math.log2(phase.knockoutBracket!.size);
         bracketRawByPhase.set(phase.id, { matches, totalRounds });
       }
+      if (!this.isCurrentScope(generation, scopeKey)) return;
       this.bracketRawByPhase.set(bracketRawByPhase);
       // Reuses the matches just fetched above for each tier's bracket rather
       // than fetching them a second time just to feed computeFinalRanking.
@@ -378,9 +394,15 @@ export class StandingsPage {
       const firstGroupStage = phases.find(
         (phase) => phase.type === 'GROUP_STAGE' && !phase.isSeedPhase,
       );
+      if (this.phaseSelectionGeneration !== phaseSelectionGeneration) return;
       if (firstGroupStage) {
         this.selectedPhaseId.set(firstGroupStage.id);
-        await this.loadCrossGroupTies(firstGroupStage.id);
+        await this.loadCrossGroupTies(
+          firstGroupStage.id,
+          generation,
+          phaseSelectionGeneration,
+          scopeKey,
+        );
       } else {
         const firstOption = this.phaseOptions()[0];
         if (firstOption) {
@@ -388,35 +410,52 @@ export class StandingsPage {
         }
       }
     } catch {
-      this.errorMessage.set('admin.standings.errors.loadPhases');
+      if (this.isCurrentScope(generation, scopeKey)) {
+        this.errorMessage.set('admin.standings.errors.loadPhases');
+      }
     }
   }
 
   protected async onPhaseChange(phaseId: string): Promise<void> {
+    const phaseSelectionGeneration = ++this.phaseSelectionGeneration;
     this.selectedPhaseId.set(phaseId);
+    this.crossGroupTies.set([]);
+    const generation = this.scopeGeneration;
+    const scopeKey = this.selectedScopeKey();
     const phase = this.phases().find((p) => p.id === phaseId);
     if (phase?.type === 'GROUP_STAGE') {
-      await this.loadCrossGroupTies(phaseId);
+      await this.loadCrossGroupTies(phaseId, generation, phaseSelectionGeneration, scopeKey);
     } else {
-      this.crossGroupTies.set([]);
+      this.tiesGeneration++;
     }
   }
 
-  private async loadCrossGroupTies(phaseId: string): Promise<void> {
+  private async loadCrossGroupTies(
+    phaseId: string,
+    scopeGeneration: number,
+    phaseSelectionGeneration: number,
+    scopeKey: string,
+  ): Promise<void> {
+    const tiesGeneration = ++this.tiesGeneration;
     const organizationId = this.organization()?.id;
     if (!organizationId) {
       return;
     }
+    const isCurrentRequest = () =>
+      this.isCurrentScope(scopeGeneration, scopeKey) &&
+      this.phaseSelectionGeneration === phaseSelectionGeneration &&
+      this.selectedPhaseId() === phaseId &&
+      this.tiesGeneration === tiesGeneration;
     try {
-      this.crossGroupTies.set(
-        await this.competitionFormatsService.getCrossGroupUnresolvedTies(
-          organizationId,
-          this.tournamentId,
-          phaseId,
-        ),
+      const ties = await this.competitionFormatsService.getCrossGroupUnresolvedTies(
+        organizationId,
+        this.tournamentId,
+        phaseId,
       );
+      if (!isCurrentRequest()) return;
+      this.crossGroupTies.set(ties);
     } catch {
-      this.errorMessage.set('admin.standings.errors.loadStandings');
+      if (isCurrentRequest()) this.errorMessage.set('admin.standings.errors.loadStandings');
     }
   }
 
@@ -472,6 +511,11 @@ export class StandingsPage {
   }
 
   private async loadStandings(): Promise<void> {
+    const scopeGeneration = this.scopeGeneration;
+    const phaseSelectionGeneration = this.phaseSelectionGeneration;
+    const scopeKey = this.selectedScopeKey();
+    const standingsGeneration = ++this.standingsGeneration;
+    const tiesGeneration = ++this.tiesGeneration;
     const organizationId = this.organization()?.id;
     const phase = this.phases().find((p) => p.id === this.selectedPhaseId());
     if (!organizationId || !phase) {
@@ -501,10 +545,27 @@ export class StandingsPage {
           phase.id,
         ),
       ]);
+      if (
+        !this.isCurrentScope(scopeGeneration, scopeKey) ||
+        this.phaseSelectionGeneration !== phaseSelectionGeneration ||
+        this.selectedPhaseId() !== phase.id ||
+        this.standingsGeneration !== standingsGeneration ||
+        this.tiesGeneration !== tiesGeneration
+      ) {
+        return;
+      }
       this.groupStandingsByPhase.update((map) => new Map(map).set(phase.id, groupStandings));
       this.crossGroupTies.set(crossGroupTies);
     } catch {
-      this.errorMessage.set('admin.standings.errors.loadStandings');
+      if (
+        this.isCurrentScope(scopeGeneration, scopeKey) &&
+        this.phaseSelectionGeneration === phaseSelectionGeneration &&
+        this.selectedPhaseId() === phase.id &&
+        this.standingsGeneration === standingsGeneration &&
+        this.tiesGeneration === tiesGeneration
+      ) {
+        this.errorMessage.set('admin.standings.errors.loadStandings');
+      }
     }
   }
 
@@ -523,6 +584,10 @@ export class StandingsPage {
   }
 
   protected async onPoolTieBreakChoice(group: GroupStandings, teamId: string): Promise<void> {
+    const scopeGeneration = this.scopeGeneration;
+    const phaseSelectionGeneration = this.phaseSelectionGeneration;
+    const scopeKey = this.selectedScopeKey();
+    const phaseId = this.selectedPhaseId();
     const organizationId = this.organization()?.id;
     if (!organizationId || !teamId) {
       return;
@@ -534,13 +599,30 @@ export class StandingsPage {
         group.groupId,
         teamId,
       );
+      if (
+        !this.isCurrentScope(scopeGeneration, scopeKey) ||
+        this.phaseSelectionGeneration !== phaseSelectionGeneration ||
+        this.selectedPhaseId() !== phaseId
+      ) {
+        return;
+      }
       await this.loadStandings();
     } catch {
-      this.errorMessage.set('admin.standings.errors.saveTieChoice');
+      if (
+        this.isCurrentScope(scopeGeneration, scopeKey) &&
+        this.phaseSelectionGeneration === phaseSelectionGeneration &&
+        this.selectedPhaseId() === phaseId
+      ) {
+        this.errorMessage.set('admin.standings.errors.saveTieChoice');
+      }
     }
   }
 
   protected async onPoolTieBreakClear(group: GroupStandings): Promise<void> {
+    const scopeGeneration = this.scopeGeneration;
+    const phaseSelectionGeneration = this.phaseSelectionGeneration;
+    const scopeKey = this.selectedScopeKey();
+    const phaseId = this.selectedPhaseId();
     const organizationId = this.organization()?.id;
     if (!organizationId) {
       return;
@@ -551,13 +633,30 @@ export class StandingsPage {
         this.tournamentId,
         group.groupId,
       );
+      if (
+        !this.isCurrentScope(scopeGeneration, scopeKey) ||
+        this.phaseSelectionGeneration !== phaseSelectionGeneration ||
+        this.selectedPhaseId() !== phaseId
+      ) {
+        return;
+      }
       await this.loadStandings();
     } catch {
-      this.errorMessage.set('admin.standings.errors.resetTieChoice');
+      if (
+        this.isCurrentScope(scopeGeneration, scopeKey) &&
+        this.phaseSelectionGeneration === phaseSelectionGeneration &&
+        this.selectedPhaseId() === phaseId
+      ) {
+        this.errorMessage.set('admin.standings.errors.resetTieChoice');
+      }
     }
   }
 
   protected async onCrossGroupTieBreakChoice(ruleId: string, teamId: string): Promise<void> {
+    const scopeGeneration = this.scopeGeneration;
+    const phaseSelectionGeneration = this.phaseSelectionGeneration;
+    const scopeKey = this.selectedScopeKey();
+    const phaseId = this.selectedPhaseId();
     const organizationId = this.organization()?.id;
     if (!organizationId || !teamId) {
       return;
@@ -569,13 +668,30 @@ export class StandingsPage {
         ruleId,
         teamId,
       );
+      if (
+        !this.isCurrentScope(scopeGeneration, scopeKey) ||
+        this.phaseSelectionGeneration !== phaseSelectionGeneration ||
+        this.selectedPhaseId() !== phaseId
+      ) {
+        return;
+      }
       await this.loadStandings();
     } catch {
-      this.errorMessage.set('admin.standings.errors.saveTieChoice');
+      if (
+        this.isCurrentScope(scopeGeneration, scopeKey) &&
+        this.phaseSelectionGeneration === phaseSelectionGeneration &&
+        this.selectedPhaseId() === phaseId
+      ) {
+        this.errorMessage.set('admin.standings.errors.saveTieChoice');
+      }
     }
   }
 
   protected async onCrossGroupTieBreakClear(ruleId: string): Promise<void> {
+    const scopeGeneration = this.scopeGeneration;
+    const phaseSelectionGeneration = this.phaseSelectionGeneration;
+    const scopeKey = this.selectedScopeKey();
+    const phaseId = this.selectedPhaseId();
     const organizationId = this.organization()?.id;
     if (!organizationId) {
       return;
@@ -586,9 +702,22 @@ export class StandingsPage {
         this.tournamentId,
         ruleId,
       );
+      if (
+        !this.isCurrentScope(scopeGeneration, scopeKey) ||
+        this.phaseSelectionGeneration !== phaseSelectionGeneration ||
+        this.selectedPhaseId() !== phaseId
+      ) {
+        return;
+      }
       await this.loadStandings();
     } catch {
-      this.errorMessage.set('admin.standings.errors.resetTieChoice');
+      if (
+        this.isCurrentScope(scopeGeneration, scopeKey) &&
+        this.phaseSelectionGeneration === phaseSelectionGeneration &&
+        this.selectedPhaseId() === phaseId
+      ) {
+        this.errorMessage.set('admin.standings.errors.resetTieChoice');
+      }
     }
   }
 }
