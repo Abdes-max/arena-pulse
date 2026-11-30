@@ -1,7 +1,3 @@
-.team-search-page__filters {
-  margin-bottom: var(--ap-space-2);
-}
-
 .team-search-page__controls {
   display: flex;
   flex-wrap: wrap;
@@ -18,6 +14,15 @@
 
 .team-search-page__empty {
   color: var(--ap-color-muted);
+}
+
+.team-search-page__group-heading {
+  margin: 0 0 var(--ap-space-2);
+  font-size: 1rem;
+}
+
+.team-search-page__grid + .team-search-page__group-heading {
+  margin-top: var(--ap-space-5);
 }
 
 .team-search-page__grid {
