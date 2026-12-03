@@ -60,15 +60,10 @@ async function setUpTournament(
   const sportsRes = await auth(
     request(app.getHttpServer()).get('/api/v1/sports'),
   ).expect(200);
-  const sportId = (
-    sportsRes.body as {
-      id: string;
-      scoreFormat: string;
-      participantType: string;
-    }[]
-  ).find(
-    (sport) =>
-      sport.scoreFormat === 'GOALS' && sport.participantType === 'TEAM',
+  // Football: a team sport scored in goals (the list doesn't say which
+  // sports are individual).
+  const sportId = (sportsRes.body as { id: string; name: string }[]).find(
+    (sport) => sport.name === 'Football',
   )!.id;
   const tournamentsBase = `/api/v1/organizations/${organizationId}/tournaments`;
   const tournamentRes = await auth(
