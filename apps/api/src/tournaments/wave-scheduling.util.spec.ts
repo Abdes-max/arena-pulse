@@ -241,3 +241,60 @@ describe('placeWaves with balanceFields', () => {
     );
   });
 });
+
+describe('placeWaves with balanceFields -- two levels, pools of 5, 4 fields', () => {
+  // Round robin of 5 (circle method with a bye): 5 rounds of 2 matches.
+  const roundRobin5 = (prefix: string) => {
+    const teams = [0, 1, 2, 3, 4, -1].map((i) =>
+      i < 0 ? null : `${prefix}${i}`,
+    );
+    return [0, 1, 2, 3, 4].map((round) => {
+      const line = [
+        teams[0],
+        ...teams.slice(1).map((_, i, rest) => rest[(i + round) % 5]),
+      ];
+      return [0, 1, 2]
+        .map((i) => [line[i], line[5 - i]])
+        .filter(
+          (pair): pair is [string, string] =>
+            pair[0] !== null && pair[1] !== null,
+        )
+        .map(([homeTeamId, awayTeamId]) => ({ homeTeamId, awayTeamId }));
+    });
+  };
+  // Niveau 1 then Niveau 2 in turn, each wave both pools of the level.
+  const levels = ['N1', 'N2'].map((level) => {
+    const a = roundRobin5(`${level}A`);
+    const b = roundRobin5(`${level}B`);
+    return a.map((round, i) => [...round, ...b[i]]);
+  });
+  const waves = [0, 1, 2, 3, 4].flatMap((round) =>
+    levels.map((level) => ({
+      items: level[round],
+      matchMinutes: 15,
+      breakMinutes: 5,
+    })),
+  );
+
+  it('puts every team at most twice on a field, almost all on all four', () => {
+    const placed = placeWaves(waves, ['f1', 'f2', 'f3', 'f4'], new Date(), [], {
+      balanceFields: true,
+    }).placed;
+    const byTeam = new Map<string, Map<string, number>>();
+    for (const p of placed) {
+      for (const team of [p.item.homeTeamId, p.item.awayTeamId]) {
+        const fields = byTeam.get(team) ?? new Map<string, number>();
+        fields.set(p.fieldId, (fields.get(p.fieldId) ?? 0) + 1);
+        byTeam.set(team, fields);
+      }
+    }
+    const worst = Math.max(
+      ...[...byTeam.values()].flatMap((f) => [...f.values()]),
+    );
+    const onAllFour = [...byTeam.values()].filter((f) => f.size === 4).length;
+    expect(worst).toBeLessThanOrEqual(2);
+    // A pool of 5 can't seat everyone once per field (10 matches = 20
+    // places, an even number per field): at most one team per pool repeats.
+    expect(onAllFour).toBeGreaterThanOrEqual(16);
+  });
+});
