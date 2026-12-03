@@ -118,13 +118,25 @@ export function placeWaves<T>(
 }
 
 /** The teams of a wave item, when it carries them (pool fixture, seeded knockout slot). */
-function teamsOf(item: unknown): string[] {
-  const source =
-    (item as { slotDef?: { homeTeamId?: unknown; awayTeamId?: unknown } })
-      ?.slotDef ?? (item as { homeTeamId?: unknown; awayTeamId?: unknown });
-  return [source?.homeTeamId, source?.awayTeamId].filter(
-    (id): id is string => typeof id === 'string',
-  );
+export function teamsOf(item: unknown): string[] {
+  // Wave items come bare (a fixture) or wrapped: the full-tournament
+  // generation's { kind, fixture } / { kind, item: { slotDef } }, a knockout
+  // { slotDef }. Looks through those wrappers for homeTeamId / awayTeamId.
+  let source: unknown = item;
+  for (
+    let depth = 0;
+    depth < 4 && source && typeof source === 'object';
+    depth++
+  ) {
+    const record = source as Record<string, unknown>;
+    if ('homeTeamId' in record || 'awayTeamId' in record) {
+      return [record['homeTeamId'], record['awayTeamId']].filter(
+        (id): id is string => typeof id === 'string',
+      );
+    }
+    source = record['fixture'] ?? record['slotDef'] ?? record['item'];
+  }
+  return [];
 }
 
 /**
