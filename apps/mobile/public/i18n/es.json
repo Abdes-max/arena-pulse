@@ -1033,7 +1033,10 @@
     "menu": "Menú",
     "openInMaps": "Abrir en la app de navegación",
     "navigationTitle": "Abrir la ruta con",
-    "navigationCancel": "Cancelar"
+    "navigationCancel": "Cancelar",
+    "scope": {
+      "noDivision": "Sin división"
+    }
   },
   "home": {
     "sections": {

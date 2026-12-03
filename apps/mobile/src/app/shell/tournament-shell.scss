@@ -256,15 +256,23 @@ ion-tab-button.tab-selected {
   margin-top: var(--ap-space-3);
 }
 
-.tournament-shell__scope-value {
+.tournament-shell__scope-option {
   display: inline-flex;
   align-items: center;
   min-height: 2rem;
   padding: var(--ap-space-1) var(--ap-space-3);
   border: var(--ap-border-width) solid color-mix(in srgb, var(--ap-color-signal) 55%, transparent);
   border-radius: 999px;
+  background: transparent;
   color: var(--ap-color-fg);
+  font: inherit;
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1;
+}
+
+.tournament-shell__scope-option--selected {
+  border-color: var(--ap-color-signal);
+  background: var(--ap-color-signal);
+  color: var(--ap-color-on-signal, var(--ap-color-bg));
 }

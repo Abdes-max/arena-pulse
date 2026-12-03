@@ -103,11 +103,28 @@
           </span>
         </p>
       }
-      @if (competitionLabels().length > 0) {
-        <!-- Categories (and levels), same pills as the web header. -->
-        <div class="tournament-shell__scope">
-          @for (label of competitionLabels(); track label) {
-            <span class="tournament-shell__scope-value">{{ label }}</span>
+      @let scopes = context.competitionScopes();
+      @if (scopes.length > 0) {
+        <!-- Categories (and levels), as on the web header: picking pills
+             filters Matchs and Classement; none picked = all. -->
+        @let noDivision = 'shell.scope.noDivision' | transloco;
+        <div class="tournament-shell__scope" role="group">
+          @if (scopes.length > 1) {
+            @for (scope of scopes; track scope.key) {
+              <button
+                type="button"
+                class="tournament-shell__scope-option"
+                [class.tournament-shell__scope-option--selected]="context.isScopeSelected(scope)"
+                [attr.aria-pressed]="context.isScopeSelected(scope)"
+                (click)="context.toggleScope(scope)"
+              >
+                {{ context.scopeLabel(scope, noDivision) }}
+              </button>
+            }
+          } @else {
+            <span class="tournament-shell__scope-option tournament-shell__scope-option--selected">{{
+              context.scopeLabel(scopes[0], noDivision)
+            }}</span>
           }
         </div>
       }

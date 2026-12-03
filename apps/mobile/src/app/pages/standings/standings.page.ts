@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { AssetUrlService, PublicApiService } from 'api-client';
 import {
@@ -22,7 +23,6 @@ import { Badge, MatchCard, MatchCardTeam, MatchCardVariant } from 'design-system
 import { LanguageService } from 'design-tokens';
 import {
   BracketView,
-  Category,
   CompetitionPhase,
   FinalRankingRow,
   Match,
@@ -42,6 +42,8 @@ interface GroupStandings {
   groupName: string;
   /** The pool's level (division); absent in snapshots cached before levels. */
   divisionId?: string | null;
+  /** Header pill (category / level) the pool belongs to. */
+  levelKey?: string;
   standings: Standings;
   qualifications: Qualification[];
 }
@@ -84,12 +86,15 @@ interface PagerDragState {
 // localStorage (OfflineCacheService) round-trips through JSON.stringify --
 // a Map wouldn't survive that, so the cached snapshot keeps bracketByPhase
 // as plain [phaseId, BracketView][] entries instead.
+/** A phase with the header pill (category / level) it belongs to. */
+type LevelPhase = CompetitionPhase & { levelKey?: string };
+
 interface CachedStandingsSnapshot {
-  phases: CompetitionPhase[];
+  phases: LevelPhase[];
   groupStandings: GroupStandings[];
   bracketByPhaseEntries: [string, BracketView][];
   finalRanking: FinalRankingRow[];
-  /** Final ranking of each level ("" = no level). */
+  /** Final ranking of each header pill (category / level). */
   rankingByLevelEntries?: [string, FinalRankingRow[]][];
 }
 
@@ -122,8 +127,8 @@ export class StandingsPage {
 
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly categories = signal<Category[]>([]);
-  protected readonly selectedCategoryId = signal('');
+  /** Categories come from the header, whose pills pick what is shown. */
+  protected readonly categories = this.context.categories;
   protected readonly cachedAt = signal<number | null>(null);
 
   protected readonly activeTab = signal<StandingsTab>('pools');
@@ -131,7 +136,7 @@ export class StandingsPage {
   protected readonly level = signal(ALL_LEVELS);
   private readonly rankingByLevel = signal(new Map<string, FinalRankingRow[]>());
 
-  protected readonly phases = signal<CompetitionPhase[]>([]);
+  protected readonly phases = signal<LevelPhase[]>([]);
   protected readonly groupStandings = signal<GroupStandings[]>([]);
   protected readonly bracketByPhase = signal<Map<string, BracketView>>(new Map());
   protected readonly finalRanking = signal<FinalRankingRow[]>([]);
@@ -185,24 +190,33 @@ export class StandingsPage {
   });
   // Same tabs as apps/web's standings page: Toutes, Phases de poules,
   // Phases finales, Classement final, then one sub-tab per level.
-  /** The category's levels (divisions) that have a phase, in division order. */
+  /**
+   * The header pills (category, or category + level) that have a phase, in
+   * header order -- « Niveau 1 », or « U8 · Niveau 1 » with several categories.
+   */
   protected readonly levels = computed(() => {
-    const category = this.categories().find((item) => item.id === this.selectedCategoryId());
     const used = new Set(
       this.phases()
         .filter((phase) => !phase.isSeedPhase)
-        .map((phase) => phase.divisionId ?? ''),
+        .map((phase) => phase.levelKey ?? ''),
     );
     if (used.size < 2) return [];
-    const named = (category?.divisions ?? [])
-      .filter((division) => used.has(division.id))
-      .map((division) => ({ key: division.id, name: division.name }));
-    return used.has('')
-      ? [
-          ...named,
-          { key: '', name: this.transloco.translate('standings.noDivision', {}, this.language()) },
-        ]
-      : named;
+    const scopes = this.context.competitionScopes().filter((scope) => used.has(scope.key));
+    const severalCategories = new Set(scopes.map((scope) => scope.categoryId)).size > 1;
+    const noDivision = this.transloco.translate('standings.noDivision', {}, this.language());
+    return scopes.map((scope) => {
+      const category = this.categories().find((item) => item.id === scope.categoryId);
+      const division = category?.divisions.find((item) => item.id === scope.divisionId);
+      const level = scope.key.endsWith('|none')
+        ? category?.divisions.length && this.context.tournament()?.divisionsAsSeparateCompetitions
+          ? noDivision
+          : null
+        : (division?.name ?? null);
+      const name = severalCategories
+        ? [category?.name, level].filter(Boolean).join(' · ')
+        : (level ?? category?.name ?? '');
+      return { key: scope.key, name };
+    });
   });
   protected readonly levelOptions = computed(() =>
     this.levels().length > 1 && this.activeTab() !== 'all'
@@ -215,48 +229,47 @@ export class StandingsPage {
         ]
       : [],
   );
-  private inLevel(divisionId: string | null | undefined): boolean {
+  private inLevel(levelKey: string | undefined): boolean {
     const level = this.level();
-    return level === ALL_LEVELS || this.activeTab() === 'all' || (divisionId ?? '') === level;
+    return level === ALL_LEVELS || this.activeTab() === 'all' || (levelKey ?? '') === level;
   }
-  private levelName(divisionId: string | null | undefined): string | null {
+  private levelName(levelKey: string | undefined): string | null {
     if (this.levels().length < 2) return null;
-    return this.levels().find((level) => level.key === (divisionId ?? ''))?.name ?? null;
+    return this.levels().find((level) => level.key === (levelKey ?? ''))?.name ?? null;
   }
-  /** Position of a level in the category (Niveau 1 before Niveau 2). */
-  private levelRank(divisionId: string | null | undefined): number {
-    const index = this.levels().findIndex((level) => level.key === (divisionId ?? ''));
+  /** Position of a level in the header (Niveau 1 before Niveau 2). */
+  private levelRank(levelKey: string | undefined): number {
+    const index = this.levels().findIndex((level) => level.key === (levelKey ?? ''));
     return index < 0 ? Number.MAX_SAFE_INTEGER : index;
   }
   protected readonly shownGroups = computed(() =>
     this.groupStandings()
-      .filter((group) => this.inLevel(group.divisionId))
+      .filter((group) => this.inLevel(group.levelKey))
       .map((group, index) => ({ group, index }))
       .sort(
         (a, b) =>
-          this.levelRank(a.group.divisionId) - this.levelRank(b.group.divisionId) ||
-          a.index - b.index,
+          this.levelRank(a.group.levelKey) - this.levelRank(b.group.levelKey) || a.index - b.index,
       )
       .map(({ group }) => group),
   );
   protected readonly shownKnockoutPhases = computed(() =>
     this.knockoutPhases()
-      .filter((phase) => this.inLevel(phase.divisionId))
-      .sort((a, b) => this.levelRank(a.divisionId) - this.levelRank(b.divisionId)),
+      .filter((phase) => this.inLevel(phase.levelKey))
+      .sort((a, b) => this.levelRank(a.levelKey) - this.levelRank(b.levelKey)),
   );
   /** « Niveau 1 · Poule A » while several levels are on screen. */
   protected groupTitle(group: GroupStandings): string {
     const level =
       this.level() === ALL_LEVELS || this.activeTab() === 'all'
-        ? this.levelName(group.divisionId)
+        ? this.levelName(group.levelKey)
         : null;
     return level ? `${level} · ${group.groupName}` : group.groupName;
   }
   /** The level is enough under Phases finales -- the bracket name only when a level has several. */
-  protected bracketTitle(phase: CompetitionPhase): string {
-    const level = this.levelName(phase.divisionId);
+  protected bracketTitle(phase: LevelPhase): string {
+    const level = this.levelName(phase.levelKey);
     const sameLevel = this.knockoutPhases().filter(
-      (other) => other.divisionId === phase.divisionId,
+      (other) => other.levelKey === phase.levelKey,
     ).length;
     if (!level) return phase.name;
     return sameLevel > 1 ? `${level} · ${phase.name}` : level;
@@ -283,7 +296,12 @@ export class StandingsPage {
   });
 
   constructor() {
-    void this.loadCategories();
+    // Reloads whenever the header pills change (or the categories arrive).
+    effect(() => {
+      this.context.selectedScopes();
+      const count = this.categories().length;
+      untracked(() => void this.reload(count));
+    });
     effect(() => {
       if (this.context.lastMatchEvent()) {
         void this.loadStandings();
@@ -336,43 +354,22 @@ export class StandingsPage {
     this.activePageHeightPx.set(heights);
   }
 
-  private async loadCategories(): Promise<void> {
-    const slug = this.context.slug();
-    const cacheKey = `standings-categories:${slug}`;
+  private reloadToken = 0;
+
+  private async reload(categoryCount: number): Promise<void> {
+    const token = ++this.reloadToken;
+    if (categoryCount === 0) {
+      this.loading.set(!this.context.tournament());
+      return;
+    }
     this.loading.set(true);
     this.errorMessage.set(null);
     try {
-      const categories = await this.api.listCategories(slug);
-      this.categories.set(categories);
-      this.cache.set(cacheKey, categories);
-      this.cachedAt.set(null);
-      if (categories.length > 0) {
-        this.selectedCategoryId.set(categories[0].id);
-        await this.loadStandings();
-        this.syncActiveTabToAvailability();
-      }
-    } catch (error) {
-      const cached = this.cache.get<Category[]>(cacheKey);
-      if (this.cache.isNetworkFailure(error) && cached) {
-        this.categories.set(cached.data);
-        this.cachedAt.set(cached.cachedAt);
-        if (cached.data.length > 0) {
-          this.selectedCategoryId.set(cached.data[0].id);
-          await this.loadStandings();
-          this.syncActiveTabToAvailability();
-        }
-      } else {
-        this.errorMessage.set('publicApp.loadStandings');
-      }
+      await this.loadStandings(token);
+      if (token === this.reloadToken) this.syncActiveTabToAvailability();
     } finally {
-      this.loading.set(false);
+      if (token === this.reloadToken) this.loading.set(false);
     }
-  }
-
-  protected async onCategoryChange(categoryId: string): Promise<void> {
-    this.selectedCategoryId.set(categoryId);
-    await this.loadStandings();
-    this.syncActiveTabToAvailability();
   }
 
   // The "Phase de poules" segment button doesn't exist for a KNOCKOUT_ONLY
@@ -540,15 +537,25 @@ export class StandingsPage {
   }
 
   protected retry(): void {
-    void this.loadCategories();
+    void this.reload(this.categories().length);
   }
 
-  private async loadStandings(): Promise<void> {
+  private async loadStandings(token = this.reloadToken): Promise<void> {
     const slug = this.context.slug();
-    const categoryId = this.selectedCategoryId();
-    const cacheKey = `standings:${slug}:${categoryId}`;
+    const scopes = this.context.selectedScopes();
+    const keys = new Set(scopes.map((scope) => scope.key));
+    const categoryIds = [...new Set(scopes.map((scope) => scope.categoryId))];
+    const cacheKey = `standings:${slug}:${[...keys].sort().join(',')}`;
     try {
-      const phases = await this.api.listPhases(slug, categoryId);
+      const lists = await Promise.all(
+        categoryIds.map(async (categoryId) =>
+          (await this.api.listPhases(slug, categoryId)).map((phase): LevelPhase => ({
+            ...phase,
+            levelKey: this.context.scopeKeyOf(categoryId, phase.divisionId),
+          })),
+        ),
+      );
+      const phases = lists.flat().filter((phase) => keys.has(phase.levelKey ?? ''));
 
       const groupPhases = phases.filter((p) => p.type === 'GROUP_STAGE' && !p.isSeedPhase);
       const groupStandings = await Promise.all(
@@ -557,6 +564,7 @@ export class StandingsPage {
             groupId: group.id,
             groupName: group.name,
             divisionId: phase.divisionId,
+            levelKey: phase.levelKey,
             standings: await this.api.getStandings(slug, group.id),
             qualifications: await this.api.getQualifications(slug, group.id),
           })),
@@ -585,17 +593,18 @@ export class StandingsPage {
         );
         finalRanking = computeFinalRanking(allBracketMatches, this.language() as RoundLabelLang);
         // Each level has its own final ranking: its teams never meet the other's.
-        for (const key of new Set(knockoutPhases.map((phase) => phase.divisionId ?? ''))) {
+        for (const key of new Set(knockoutPhases.map((phase) => phase.levelKey ?? ''))) {
           rankingByLevel.set(
             key,
             computeFinalRanking(
-              allBracketMatches.filter(({ phase }) => (phase.divisionId ?? '') === key),
+              allBracketMatches.filter(({ phase }) => (phase.levelKey ?? '') === key),
               this.language() as RoundLabelLang,
             ),
           );
         }
       }
 
+      if (token !== this.reloadToken) return;
       this.phases.set(phases);
       this.groupStandings.set(groupStandings);
       this.bracketByPhase.set(bracketByPhase);
@@ -612,6 +621,7 @@ export class StandingsPage {
       } satisfies CachedStandingsSnapshot);
     } catch (error) {
       const cached = this.cache.get<CachedStandingsSnapshot>(cacheKey);
+      if (token !== this.reloadToken) return;
       if (this.cache.isNetworkFailure(error) && cached) {
         this.phases.set(cached.data.phases);
         this.groupStandings.set(cached.data.groupStandings);
