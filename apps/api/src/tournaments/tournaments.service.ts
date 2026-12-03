@@ -1998,13 +1998,24 @@ export class TournamentsService {
     }
     // Each category is its own competition unless divisions are explicitly
     // separated. In separated mode, the unassigned (null division) scope is
-    // also real whenever the category has divisions, matching the organizer
-    // selectors and team assignment behavior.
+    // a real competition only while some of the category's teams have no
+    // division -- every team placed in a division leaves nothing to
+    // structure there (same rule as the organizer's selectors).
     for (const category of categories) {
       const separated = category.tournament.divisionsAsSeparateCompetitions;
-      const scopes: (string | null)[] = separated && category.divisions.length
-        ? [null, ...category.divisions.map((division) => division.id)]
-        : [null];
+      const hasUnassignedTeams =
+        separated && category.divisions.length
+          ? (await this.prisma.team.count({
+              where: { categoryId: category.id, divisionId: null },
+            })) > 0
+          : false;
+      const scopes: (string | null)[] =
+        separated && category.divisions.length
+          ? [
+              ...(hasUnassignedTeams ? [null] : []),
+              ...category.divisions.map((division) => division.id),
+            ]
+          : [null];
       for (const divisionId of scopes) {
         const phaseWhere = {
           categoryId: category.id,
@@ -2017,7 +2028,8 @@ export class TournamentsService {
         });
         if (phases.length === 0) {
           throw new ConflictException({
-            message: 'Choisissez une structure (poules ou tableau) avant de publier.',
+            message:
+              'Choisissez une structure (poules ou tableau) avant de publier.',
             code: 'PUBLISH_NO_STRUCTURE',
           });
         }

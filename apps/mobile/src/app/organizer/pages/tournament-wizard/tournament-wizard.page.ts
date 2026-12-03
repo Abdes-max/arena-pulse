@@ -278,11 +278,33 @@ export class OrganizerTournamentWizardPage {
   protected readonly divisionsAsSeparateCompetitions = signal(false);
   protected readonly categoryDrafts = signal<WizardCategoryDraft[]>([]);
   protected readonly selectedCompetitionKey = signal('');
+  /** Categories that still have teams without a division. */
+  private readonly categoriesWithUnassignedTeams = signal<ReadonlySet<string>>(new Set());
+
+  private async refreshUnassignedTeams(): Promise<void> {
+    const organizationId = this.organizationId;
+    const tournamentId = this.tournamentId;
+    if (!organizationId || !tournamentId || !this.divisionsAsSeparateCompetitions()) return;
+    const withDivisions = this.categoryDrafts().filter(
+      (category) => category.id && category.divisions.length,
+    );
+    const found = await Promise.all(
+      withDivisions.map(async (category) =>
+        (await this.teamsApi.listTeams(organizationId, tournamentId, category.id!, null)).length
+          ? category.id!
+          : null,
+      ),
+    );
+    this.categoriesWithUnassignedTeams.set(
+      new Set(found.filter((id): id is string => id !== null)),
+    );
+  }
   protected readonly competitionOptions = computed<SelectOption[]>(() => {
     const options: SelectOption[] = [];
     for (const category of this.categoryDrafts()) {
       if (this.divisionsAsSeparateCompetitions() && category.divisions.length) {
-        if (category.id)
+        // « Sans division » only while some of its teams have no division.
+        if (category.id && this.categoriesWithUnassignedTeams().has(category.id))
           options.push({ value: `${category.id}|none`, label: `${category.name} · —` });
         for (const division of category.divisions)
           if (category.id && division.id)
@@ -1056,6 +1078,7 @@ export class OrganizerTournamentWizardPage {
       );
       const category = categories[0];
       this.categoryId = category.id;
+      await this.refreshUnassignedTeams();
 
       const [teams] = await Promise.all([
         this.teamsApi.listTeams(
@@ -1269,9 +1292,35 @@ export class OrganizerTournamentWizardPage {
     const groupPhaseId = realPhases.find((phase) => phase.type === 'GROUP_STAGE')?.id ?? null;
     this.structureSummariesByScope.set(key, summary);
     this.groupPhaseIdsByScope.set(key, groupPhaseId);
+    this.markStructured(key, summary !== null);
     if (key === this.selectedCompetitionKey()) {
       this.structureSummary.set(summary);
       this.groupPhaseId = groupPhaseId;
+    }
+  }
+
+  /** Competitions (option values) that have a structure, i.e. something to schedule. */
+  protected readonly structuredScopes = signal<ReadonlySet<string>>(new Set());
+
+  private markStructured(key: string, structured: boolean): void {
+    this.structuredScopes.update((scopes) => {
+      const next = new Set(scopes);
+      if (structured) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }
+
+  /** Loads every competition's structure once, for the calendar's order list. */
+  private async loadAllStructures(): Promise<void> {
+    for (const option of this.competitionOptions()) {
+      if (this.structureSummariesByScope.has(option.value)) continue;
+      const [categoryId, divisionKey] = option.value.split('|');
+      await this.loadStructureForScope(
+        categoryId,
+        divisionKey === 'none' ? null : divisionKey,
+        option.value,
+      );
     }
   }
 
@@ -1290,6 +1339,7 @@ export class OrganizerTournamentWizardPage {
     this.boardMatches.set([]);
     const [categoryId, divisionKey] = key.split('|');
     if (!categoryId || !this.organizationId || !this.tournamentId) return;
+    void this.refreshUnassignedTeams().then(() => this.loadAllStructures());
     if (!this.groupPhaseIdsByScope.has(key)) {
       await this.loadStructureForScope(
         categoryId,
@@ -2413,6 +2463,7 @@ export class OrganizerTournamentWizardPage {
       this.transloco.getActiveLang(),
     );
     this.structureSummariesByScope.set(key, summary);
+    this.markStructured(key, summary !== null);
     this.structureSummary.set(summary);
     this.saveStructureDraft(key);
   }
@@ -2426,7 +2477,10 @@ export class OrganizerTournamentWizardPage {
   /** The organizer's turn order of categories (option values), remembered per tournament. */
   private readonly competitionOrder = signal<string[]>(this.readCompetitionOrder());
   protected readonly orderedCompetitions = computed(() => {
-    const options = this.competitionOptions();
+    // Only what has a structure: an empty "no division" scope (every team
+    // placed in a division) has nothing to schedule.
+    const structured = this.structuredScopes();
+    const options = this.competitionOptions().filter((option) => structured.has(option.value));
     const order = this.competitionOrder();
     const known = order
       .map((value) => options.find((option) => option.value === value))

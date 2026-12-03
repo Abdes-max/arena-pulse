@@ -1031,8 +1031,34 @@ describe('TournamentsService', () => {
             },
           );
 
+        it('ignores the null-division scope once every team has a division', async () => {
+          prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
+          prisma.category.findMany.mockResolvedValue([category]);
+          prisma.team.count.mockResolvedValue(0);
+          phasesForEveryScope(null);
+
+          await service.publish('org-1', 'tournament-1').catch(() => undefined);
+          expect(prisma.competitionPhase.findMany).not.toHaveBeenCalledWith({
+            where: {
+              categoryId: 'category-1',
+              divisionId: null,
+              isSeedPhase: false,
+            },
+            select: { id: true, type: true },
+          });
+          expect(prisma.competitionPhase.findMany).toHaveBeenCalledWith({
+            where: {
+              categoryId: 'category-1',
+              divisionId: 'division-b',
+              isSeedPhase: false,
+            },
+            select: { id: true, type: true },
+          });
+        });
+
         it('requires a structure for the unassigned null-division scope', async () => {
           prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
+          prisma.team.count.mockResolvedValue(1);
           prisma.category.findMany.mockResolvedValue([category]);
           phasesForEveryScope(null);
 
@@ -1073,6 +1099,7 @@ describe('TournamentsService', () => {
 
         it('requires a pool calendar for the unassigned null-division scope', async () => {
           prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
+          prisma.team.count.mockResolvedValue(1);
           prisma.category.findMany.mockResolvedValue([category]);
           phasesForEveryScope();
           prisma.match.count.mockImplementation(
