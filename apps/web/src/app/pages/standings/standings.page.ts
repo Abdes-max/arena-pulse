@@ -754,20 +754,29 @@ export class StandingsScope {
       <p>{{ 'shell.loading' | transloco }}</p>
     } @else {
       @if (sections().length > 1) {
-        <!-- One tab bar for every level, at the top like the Matchs page. -->
+        <!-- Every tab at the top, like the Matchs page: the view, then the level. -->
         <ap-tabs
           class="standings-page__shared-tabs"
           [label]="'schedule.phaseLabel' | transloco"
           [value]="sharedView()"
           [options]="sharedViewOptions()"
-          (valueChange)="sharedView.set($any($event))"
+          (valueChange)="selectView($event)"
         />
+        @if (levelOptions().length > 0) {
+          <ap-tabs
+            class="standings-page__shared-tabs"
+            [label]="'standings.levelLabel' | transloco"
+            [value]="levelFilter()"
+            [options]="levelOptions()"
+            (valueChange)="levelFilter.set($event)"
+          />
+        }
       }
-      @for (section of sections(); track section.key) {
+      @for (section of shownSections(); track section.key) {
         <app-standings-scope
           [scope]="section.scope"
           [label]="section.label"
-          [view]="sections().length > 1 ? sharedView() : null"
+          [view]="section.view"
         />
       } @empty {
         <p>{{ 'schedule.noCategories' | transloco }}</p>
@@ -789,18 +798,71 @@ export class StandingsPage {
   private readonly transloco = inject(TranslocoService);
 
   protected readonly loading = computed(() => this.context.selectedScopes() === null);
-  /** Shared by every level shown together; a finished tournament opens on the final ranking. */
-  protected readonly sharedView = signal<StandingsView>(
-    this.context.tournament()?.isFinished ? 'final' : 'pools',
+  /**
+   * Shared by every level shown together. Toutes: each level's pools, then
+   * its knockouts. A finished tournament opens on the final ranking.
+   */
+  protected readonly sharedView = signal<'all' | StandingsView>(
+    this.context.tournament()?.isFinished ? 'final' : 'all',
   );
-  protected readonly sharedViewOptions = computed(() => {
-    const t = (key: string) => this.transloco.translate(key, {}, this.language());
+  /** 'all' or one section's key. */
+  protected readonly levelFilter = signal('all');
+  private t(key: string): string {
+    return this.transloco.translate(key, {}, this.language());
+  }
+  private viewName(view: StandingsView): string {
+    return this.t(
+      view === 'pools'
+        ? 'standings.poolsTab'
+        : view === 'knockout'
+          ? 'standings.knockoutTab'
+          : 'standings.finalRankingTab',
+    );
+  }
+  protected readonly sharedViewOptions = computed(() => [
+    { value: 'all', label: this.t('shell.scope.all') },
+    { value: 'pools', label: this.t('schedule.poolsTab') },
+    { value: 'knockout', label: this.t('schedule.knockoutTab') },
+    { value: 'final', label: this.t('standings.finalRankingTab') },
+  ]);
+  /** Toutes, then one tab per level (« U8 · Niveau 1 · Phase de poules »). */
+  protected readonly levelOptions = computed(() => {
+    const view = this.sharedView();
+    if (view === 'all') return [];
     return [
-      { value: 'pools', label: t('standings.poolsTab') },
-      { value: 'knockout', label: t('schedule.knockoutTab') },
-      { value: 'final', label: t('standings.finalRankingTab') },
+      { value: 'all', label: this.t('shell.scope.all') },
+      ...this.sections().map((section) => ({
+        value: section.key,
+        label: `${section.label} · ${this.viewName(view)}`,
+      })),
     ];
   });
+  protected readonly shownSections = computed(() => {
+    const sections = this.sections();
+    if (sections.length < 2) {
+      return sections.map((section) => ({ ...section, view: null as StandingsView | null }));
+    }
+    const view = this.sharedView();
+    if (view === 'all') {
+      return sections.flatMap((section) =>
+        (['pools', 'knockout'] as const).map((item) => ({
+          ...section,
+          key: `${section.key}:${item}`,
+          label: `${section.label} · ${this.viewName(item)}`,
+          view: item as StandingsView | null,
+        })),
+      );
+    }
+    const level = this.levelFilter();
+    return sections
+      .filter((section) => level === 'all' || section.key === level)
+      .map((section) => ({ ...section, view: view as StandingsView | null }));
+  });
+
+  protected selectView(view: string): void {
+    this.sharedView.set(view as 'all' | StandingsView);
+  }
+
   protected readonly sections = computed(() => {
     const slug = this.context.slug();
     const selected = this.context.selectedScopes();

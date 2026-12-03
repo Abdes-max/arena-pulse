@@ -377,7 +377,9 @@
       "pointDiffFull": "Punktdifferenz"
     },
     "poolsTab": "Gruppenphase",
-    "noPhaseForView": "Keine solche Phase für dieses Niveau."
+    "noPhaseForView": "Keine solche Phase für dieses Niveau.",
+    "knockoutTab": "Finalrunden",
+    "levelLabel": "Niveau"
   },
   "teamDetail": {
     "loadError": "Dieses Team konnte nicht geladen werden.",

@@ -479,7 +479,9 @@
       "pointDiffFull": "Différence de points"
     },
     "poolsTab": "Phase de poules",
-    "noPhaseForView": "Pas de phase de ce type pour ce niveau."
+    "noPhaseForView": "Pas de phase de ce type pour ce niveau.",
+    "knockoutTab": "Phases finales",
+    "levelLabel": "Niveau"
   },
   "teamDetail": {
     "loadError": "Impossible de charger cette équipe.",

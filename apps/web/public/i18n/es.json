@@ -377,7 +377,9 @@
       "pointDiffFull": "Diferencia de puntos"
     },
     "poolsTab": "Fase de grupos",
-    "noPhaseForView": "No hay esta fase para este nivel."
+    "noPhaseForView": "No hay esta fase para este nivel.",
+    "knockoutTab": "Fases finales",
+    "levelLabel": "Nivel"
   },
   "teamDetail": {
     "loadError": "No se pudo cargar este equipo.",
