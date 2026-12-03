@@ -1523,7 +1523,9 @@
         "resetTitleTournament": "Spielplan des ganzen Turniers leeren?",
         "resetTitleCategory": "Spielplan von {{name}} leeren?",
         "resetBody": "Alle Spiele (Gruppen und K.-o.-Runden) werden gelöscht, Ergebnisse inklusive.",
-        "resetConfirm": "Spielplan leeren"
+        "resetConfirm": "Spielplan leeren",
+        "balanceFields": "Teams über alle Plätze rotieren",
+        "balanceFieldsHint": "Jedes Team wechselt im Lauf seiner Spiele den Platz, statt immer auf demselben zu spielen."
       }
     },
     "scores": {

@@ -1523,7 +1523,9 @@
         "resetTitleTournament": "Esvaziar o calendário de todo o torneio?",
         "resetTitleCategory": "Esvaziar o calendário de {{name}}?",
         "resetBody": "Todos os jogos (grupos e fases finais) serão apagados, resultados incluídos.",
-        "resetConfirm": "Esvaziar o calendário"
+        "resetConfirm": "Esvaziar o calendário",
+        "balanceFields": "Fazer as equipas rodar por todos os campos",
+        "balanceFieldsHint": "Cada equipa muda de campo ao longo dos jogos em vez de jogar sempre no mesmo."
       }
     },
     "scores": {

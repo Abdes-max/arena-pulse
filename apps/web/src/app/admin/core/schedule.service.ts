@@ -18,6 +18,8 @@ export interface GenerateFullSchedulePayload extends GenerateSchedulePayload {
   competitions?: string[];
   /** Categories take turns wave by wave (default true). */
   alternate?: boolean;
+  /** Each team moves around the fields instead of staying on the same one. */
+  balanceFields?: boolean;
   breakBetweenPhasesMinutes?: number;
   /** Confirms replacing the existing calendar (scores included). */
   overwrite?: boolean;

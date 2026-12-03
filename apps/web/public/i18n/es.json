@@ -1523,7 +1523,9 @@
         "resetTitleTournament": "¿Vaciar el calendario de todo el torneo?",
         "resetTitleCategory": "¿Vaciar el calendario de {{name}}?",
         "resetBody": "Se borrarán todos los partidos (grupos y fases finales), resultados incluidos.",
-        "resetConfirm": "Vaciar el calendario"
+        "resetConfirm": "Vaciar el calendario",
+        "balanceFields": "Rotar los equipos por todos los campos",
+        "balanceFieldsHint": "Cada equipo cambia de campo a lo largo de sus partidos en lugar de jugar siempre en el mismo."
       }
     },
     "scores": {

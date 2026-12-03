@@ -195,3 +195,49 @@ describe('chunkWaves', () => {
     ).toEqual([[1, 2], [3, 4], [5]]);
   });
 });
+
+describe('placeWaves with balanceFields', () => {
+  const start = new Date('2026-06-01T09:00:00Z');
+  // Round robin of 6 teams on 3 fields (circle method): team T0 always
+  // opens the wave, so without balancing it stays on field 1 all day.
+  const teams = ['T0', 'T1', 'T2', 'T3', 'T4', 'T5'];
+  const waves = [0, 1, 2, 3, 4].map((round) => {
+    const others = teams.slice(1);
+    const rotated = others.map((_, i) => others[(i + round) % others.length]);
+    const line = ['T0', ...rotated];
+    return {
+      items: [0, 1, 2].map((i) => ({
+        homeTeamId: line[i],
+        awayTeamId: line[5 - i],
+      })),
+      matchMinutes: 10,
+      breakMinutes: 0,
+    };
+  });
+  const fields = ['f1', 'f2', 'f3'];
+  type Placed = ReturnType<
+    typeof placeWaves<(typeof waves)[0]['items'][0]>
+  >['placed'];
+  const worstRepeat = (placed: Placed) => {
+    const counts = new Map<string, number>();
+    for (const p of placed) {
+      for (const team of [p.item.homeTeamId, p.item.awayTeamId]) {
+        const key = `${team}@${p.fieldId}`;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+    }
+    return Math.max(...counts.values());
+  };
+
+  it('spreads each team over the fields, same times as without', () => {
+    const plain = placeWaves(waves, fields, start).placed;
+    const balanced = placeWaves(waves, fields, start, [], {
+      balanceFields: true,
+    }).placed;
+    expect(worstRepeat(plain)).toBe(5);
+    expect(worstRepeat(balanced)).toBeLessThanOrEqual(2);
+    expect(balanced.map((p) => p.start.getTime())).toEqual(
+      plain.map((p) => p.start.getTime()),
+    );
+  });
+});

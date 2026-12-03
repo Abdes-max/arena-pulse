@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   ArrayMinSize,
   IsArray,
   IsInt,
@@ -31,4 +32,9 @@ export class GenerateScheduleDto {
   @IsInt()
   @Min(1)
   refereesPerMatch?: number;
+
+  /** Spread each team over every field instead of the same one all day (default false). */
+  @IsOptional()
+  @IsBoolean()
+  balanceFields?: boolean;
 }

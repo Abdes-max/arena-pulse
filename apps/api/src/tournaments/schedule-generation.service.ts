@@ -164,6 +164,7 @@ export class ScheduleGenerationService {
       dto.fieldIds,
       new Date(dto.startDateTime),
       busy,
+      { balanceFields: dto.balanceFields },
     );
 
     const createdMatches = await this.prisma.$transaction(async (tx) => {
@@ -446,6 +447,7 @@ export class ScheduleGenerationService {
       dto.fieldIds,
       new Date(dto.startDateTime),
       busy,
+      { balanceFields: dto.balanceFields },
     );
     if (pools.placed.length === 0 && secondPart.every((list) => !list.length)) {
       throw new BadRequestException(
@@ -472,6 +474,7 @@ export class ScheduleGenerationService {
           end,
         })),
       ],
+      { balanceFields: dto.balanceFields },
     );
     const placed = [...pools.placed, ...knockouts.placed];
 

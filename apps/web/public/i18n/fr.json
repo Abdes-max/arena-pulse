@@ -1625,7 +1625,9 @@
         "resetTitleTournament": "Vider le calendrier de tout le tournoi ?",
         "resetTitleCategory": "Vider le calendrier de {{name}} ?",
         "resetBody": "Tous les matchs (poules et phases finales) seront supprimés, scores compris.",
-        "resetConfirm": "Vider le calendrier"
+        "resetConfirm": "Vider le calendrier",
+        "balanceFields": "Faire tourner les équipes sur tous les terrains",
+        "balanceFieldsHint": "Chaque équipe change de terrain au fil de ses matchs au lieu de rester toujours sur le même."
       }
     },
     "scores": {

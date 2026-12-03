@@ -48,6 +48,7 @@ export function placeWaves<T>(
   fieldIds: readonly string[],
   start: Date,
   busy: readonly BusyInterval[] = [],
+  options: { balanceFields?: boolean } = {},
 ): WavePlacement<T> {
   if (fieldIds.length === 0) {
     throw new Error('At least one field is required');
@@ -56,6 +57,7 @@ export function placeWaves<T>(
   const placed: PlacedItem<T>[] = [];
   let cursor = start.getTime();
   let lastEnd: number | null = null;
+  const balancer = options.balanceFields ? new FieldBalancer() : null;
 
   for (const wave of waves) {
     if (wave.items.length === 0) {
@@ -84,10 +86,11 @@ export function placeWaves<T>(
       at = latestEnd + wave.breakMinutes * MINUTE_MS;
     }
 
+    const assigned = balancer ? balancer.assign(wave.items, fields) : fields;
     wave.items.forEach((item, index) => {
       const slot = {
         item,
-        fieldId: fields[index],
+        fieldId: assigned[index],
         start: new Date(at),
         end: new Date(at + matchMs),
       };
@@ -103,6 +106,95 @@ export function placeWaves<T>(
     lastEnd: lastEnd === null ? null : new Date(lastEnd),
     next: new Date(cursor),
   };
+}
+
+/** The teams of a wave item, when it carries them (pool fixture, seeded knockout slot). */
+function teamsOf(item: unknown): string[] {
+  const source =
+    (item as { slotDef?: { homeTeamId?: unknown; awayTeamId?: unknown } })
+      ?.slotDef ?? (item as { homeTeamId?: unknown; awayTeamId?: unknown });
+  return [source?.homeTeamId, source?.awayTeamId].filter(
+    (id): id is string => typeof id === 'string',
+  );
+}
+
+/**
+ * « Répartir les équipes sur tous les terrains »: within a wave, each match
+ * takes the field its teams have played on least so far (then the field
+ * used least overall), so a team doesn't stay on field 1 all day. The set
+ * of fields a wave uses doesn't change, only who plays where.
+ */
+export class FieldBalancer {
+  private readonly byTeam = new Map<string, Map<string, number>>();
+  private readonly byField = new Map<string, number>();
+
+  assign<T>(items: readonly T[], fields: readonly string[]): string[] {
+    const teams = items.map((item) => teamsOf(item));
+    // Cost of a team playing again on a field: grows with how often it
+    // already did, so repeats are spread rather than piled on one team.
+    const cost = (index: number, fieldId: string) =>
+      teams[index].reduce((sum, team) => {
+        const played = this.byTeam.get(team)?.get(fieldId) ?? 0;
+        return sum + played * played * 1000;
+      }, 0) + (this.byField.get(fieldId) ?? 0);
+    const result =
+      fields.length <= 6
+        ? this.bestPermutation(items.length, fields, cost)
+        : this.greedy(items.length, fields, cost);
+    result.forEach((fieldId, index) => {
+      this.byField.set(fieldId, (this.byField.get(fieldId) ?? 0) + 1);
+      for (const team of teams[index]) {
+        const counts = this.byTeam.get(team) ?? new Map<string, number>();
+        counts.set(fieldId, (counts.get(fieldId) ?? 0) + 1);
+        this.byTeam.set(team, counts);
+      }
+    });
+    return result;
+  }
+
+  /** Every way to seat the wave on its fields (at most 6! = 720). */
+  private bestPermutation(
+    count: number,
+    fields: readonly string[],
+    cost: (index: number, fieldId: string) => number,
+  ): string[] {
+    let best: string[] = [...fields].slice(0, count);
+    let bestCost = Infinity;
+    const walk = (chosen: string[], free: string[], total: number) => {
+      if (total >= bestCost) return;
+      if (chosen.length === count) {
+        best = chosen;
+        bestCost = total;
+        return;
+      }
+      free.forEach((fieldId, index) => {
+        walk(
+          [...chosen, fieldId],
+          free.filter((_, other) => other !== index),
+          total + cost(chosen.length, fieldId),
+        );
+      });
+    };
+    walk([], [...fields], 0);
+    return best;
+  }
+
+  private greedy(
+    count: number,
+    fields: readonly string[],
+    cost: (index: number, fieldId: string) => number,
+  ): string[] {
+    const free = [...fields];
+    const result: string[] = [];
+    for (let index = 0; index < count; index++) {
+      let best = 0;
+      free.forEach((fieldId, candidate) => {
+        if (cost(index, fieldId) < cost(index, free[best])) best = candidate;
+      });
+      result.push(free.splice(best, 1)[0]);
+    }
+    return result;
+  }
 }
 
 /**

@@ -73,4 +73,9 @@ export class GenerateFullScheduleDto {
   @IsOptional()
   @IsBoolean()
   overwrite?: boolean;
+
+  /** Spread each team over every field instead of the same one all day (default false). */
+  @IsOptional()
+  @IsBoolean()
+  balanceFields?: boolean;
 }

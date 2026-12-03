@@ -370,7 +370,9 @@
         "resetTitleCategory": "Spielplan von {{name}} leeren?",
         "resetBody": "Alle Spiele (Gruppen und K.-o.-Runden) werden gelöscht, Ergebnisse inklusive.",
         "resetConfirm": "Spielplan leeren",
-        "resetError": "Der Spielplan konnte nicht geleert werden."
+        "resetError": "Der Spielplan konnte nicht geleert werden.",
+        "balanceFields": "Teams über alle Plätze rotieren",
+        "balanceFieldsHint": "Jedes Team wechselt im Lauf seiner Spiele den Platz, statt immer auf demselben zu spielen."
       },
       "publish": {
         "visibilityTitle": "Sichtbarkeit",

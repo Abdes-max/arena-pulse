@@ -171,6 +171,8 @@ export class SchedulePage {
         ?.label ?? '',
   );
   protected readonly breakBetweenPhasesMinutes = signal('15');
+  /** « Faire tourner les équipes sur tous les terrains ». */
+  protected readonly balanceFields = signal(false);
   /** Set while asking to replace the existing calendar (what it holds). */
   protected readonly overwriteConfirm = signal<{ matches: number; played: number } | null>(null);
   protected readonly matchDurationMinutes = signal('');
@@ -630,6 +632,7 @@ export class SchedulePage {
           fieldIds,
           startDateTime: new Date(startDateTime).toISOString(),
           alternate: true,
+          balanceFields: this.balanceFields(),
           competitions: this.generationCompetitions(),
           breakBetweenPhasesMinutes: Number(this.breakBetweenPhasesMinutes()) || 0,
           matchDurationMinutes: this.matchDurationMinutes()
