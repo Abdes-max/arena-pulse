@@ -156,7 +156,13 @@ export class SchedulePage {
     const query = this.query().trim().toLowerCase();
     const phaseId = this.selectedPhaseId();
     const sorted = this.matches()
-      .filter((match) => phaseId === ALL_PHASES_TAB || match.phase.id === phaseId)
+      .filter(
+        (match) =>
+          phaseId === ALL_PHASES_TAB ||
+          match.phase.id === phaseId ||
+          (phaseId === KNOCKOUT_TAB &&
+            this.knockoutPhases().some((phase) => phase.id === match.phase.id)),
+      )
       .sort((a, b) => {
         const aTime = a.timeSlot?.startTime ?? '';
         const bTime = b.timeSlot?.startTime ?? '';
@@ -424,11 +430,15 @@ export class SchedulePage {
     if (this.showAllScopes()) {
       return phases;
     }
+    if (this.selectedPhaseId() === KNOCKOUT_TAB) {
+      return phases.filter((phase) => phase.type === 'KNOCKOUT');
+    }
     return phases.filter((phase) => phase.id === this.selectedPhaseId());
   });
 
-  // Every knockout phase sits under a single "Phases finales" tab, with its
-  // own sub-picker when there are several (main cup, consolation...).
+  // Every knockout phase sits under a single "Phases finales" tab, which
+  // shows them all (like "Toutes" for the pools), with a sub-picker for one
+  // of them when there are several (levels, main cup, consolation...).
   private readonly knockoutPhases = computed(() =>
     this.phases().filter((phase) => phase.type === 'KNOCKOUT'),
   );
@@ -458,19 +468,24 @@ export class SchedulePage {
       : []),
   ]);
   protected readonly phaseTab = computed(() =>
+    this.selectedPhaseId() === KNOCKOUT_TAB ||
     this.knockoutPhases().some((phase) => phase.id === this.selectedPhaseId())
       ? KNOCKOUT_TAB
       : this.selectedPhaseId(),
   );
-  protected readonly knockoutOptions = computed(() =>
-    this.knockoutPhases().map((phase) => ({
+  protected readonly knockoutOptions = computed(() => [
+    {
+      value: KNOCKOUT_TAB,
+      label: this.transloco.translate('shell.scope.all', {}, this.languageService.language()),
+    },
+    ...this.knockoutPhases().map((phase) => ({
       value: phase.id,
       label: this.phaseOptionLabel(phase),
     })),
-  );
+  ]);
 
   protected onPhaseChange(phaseId: string): void {
-    this.selectedPhaseId.set(phaseId === KNOCKOUT_TAB ? this.knockoutPhases()[0].id : phaseId);
+    this.selectedPhaseId.set(phaseId);
   }
 
   protected scopeLabel(scope: CompetitionScope): string {
