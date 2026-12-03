@@ -377,7 +377,9 @@
       "pointDiffFull": "Differenza punti"
     },
     "poolsTab": "Fase a gironi",
-    "noPhaseForView": "Nessuna fase di questo tipo per questo livello."
+    "noPhaseForView": "Nessuna fase di questo tipo per questo livello.",
+    "knockoutTab": "Fasi finali",
+    "levelLabel": "Livello"
   },
   "teamDetail": {
     "loadError": "Impossibile caricare questa squadra.",

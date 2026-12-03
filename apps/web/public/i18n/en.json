@@ -479,7 +479,9 @@
       "pointDiffFull": "Points difference"
     },
     "poolsTab": "Group stage",
-    "noPhaseForView": "No such phase for this level."
+    "noPhaseForView": "No such phase for this level.",
+    "knockoutTab": "Knockout stage",
+    "levelLabel": "Level"
   },
   "teamDetail": {
     "loadError": "Couldn't load this team.",

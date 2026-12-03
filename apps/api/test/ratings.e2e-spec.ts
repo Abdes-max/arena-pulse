@@ -74,13 +74,23 @@ function findMatch(
   home: string,
   away: string,
 ): MatchResponseBody {
+  // The generator may put either team at home.
   const match = matches.find(
-    (m) => m.homeTeam?.name === home && m.awayTeam?.name === away,
+    (m) =>
+      (m.homeTeam?.name === home && m.awayTeam?.name === away) ||
+      (m.homeTeam?.name === away && m.awayTeam?.name === home),
   );
   if (!match) {
     throw new Error(`Match ${home} vs ${away} not found`);
   }
   return match;
+}
+
+/** Score body where `winner` scores `goals` and the other team none. */
+function winBy(match: MatchResponseBody, winner: string, goals: number) {
+  return match.homeTeam?.name === winner
+    ? { homeScore: goals, awayScore: 0 }
+    : { homeScore: 0, awayScore: goals };
 }
 
 describe('Team ratings (e2e)', () => {
@@ -214,7 +224,7 @@ describe('Team ratings (e2e)', () => {
         `${base}/${tournamentId}/matches/${alphaBeta.id}/score`,
       ),
     )
-      .send({ homeScore: 2, awayScore: 0 })
+      .send(winBy(alphaBeta, 'Alpha', 2))
       .expect(200);
     await auth(
       request(app.getHttpServer()).post(
@@ -254,7 +264,7 @@ describe('Team ratings (e2e)', () => {
         `${base}/${first.tournamentId}/matches/${firstMatch.id}/score`,
       ),
     )
-      .send({ homeScore: 3, awayScore: 0 })
+      .send(winBy(firstMatch, 'Alpha', 3))
       .expect(200);
     await auth(
       request(app.getHttpServer()).post(
