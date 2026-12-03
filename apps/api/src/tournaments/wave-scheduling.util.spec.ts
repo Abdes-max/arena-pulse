@@ -8,6 +8,7 @@ import {
   interleaveWaves,
   placeWaves,
   rotationsToWaves,
+  teamsOf,
 } from './wave-scheduling.util';
 
 const at = (hhmm: string) => new Date(`2026-12-05T${hhmm}:00.000Z`);
@@ -296,5 +297,20 @@ describe('placeWaves with balanceFields -- two levels, pools of 5, 4 fields', ()
     // A pool of 5 can't seat everyone once per field (10 matches = 20
     // places, an even number per field): at most one team per pool repeats.
     expect(onAllFour).toBeGreaterThanOrEqual(16);
+  });
+});
+
+describe('teamsOf', () => {
+  it('finds the teams through the generation wrappers', () => {
+    const fixture = { homeTeamId: 'a', awayTeamId: 'b' };
+    expect(teamsOf(fixture)).toEqual(['a', 'b']);
+    expect(teamsOf({ kind: 'pool', fixture })).toEqual(['a', 'b']);
+    expect(
+      teamsOf({
+        kind: 'knockout',
+        item: { slotDef: { homeTeamId: 'c', awayTeamId: null } },
+      }),
+    ).toEqual(['c']);
+    expect(teamsOf({ kind: 'knockout', item: { slotDef: {} } })).toEqual([]);
   });
 });

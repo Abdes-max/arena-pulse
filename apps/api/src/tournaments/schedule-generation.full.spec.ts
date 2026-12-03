@@ -327,6 +327,50 @@ describe('ScheduleGenerationService.generateAll', () => {
     expectNoTeamTwiceAtOnce(slots, matches);
   });
 
+  it('turns each team around the fields when balanceFields is on', async () => {
+    // ES Milloise U8: two levels, two pools of 5 each, 4 fields.
+    const level = (id: string, position: number) =>
+      poolPhase('cat-u8', `u8${id}`, [5, 5], {
+        categoryPosition: 0,
+        division: { id: `div-${id}`, position },
+      });
+    const fieldsByTeam = async (balanceFields: boolean) => {
+      const { service, slots, matches } = setup([
+        level('n1', 0),
+        level('n2', 1),
+      ]);
+      await service.generateAll('o1', 't1', {
+        fieldIds: FIELDS,
+        startDateTime: START,
+        balanceFields,
+      });
+      const fieldBySlot = new Map(slots.map((slot) => [slot.id, slot.fieldId]));
+      const byTeam = new Map<string, Map<string, number>>();
+      for (const match of matches) {
+        const fieldId = fieldBySlot.get(match.timeSlotId)!;
+        for (const team of [match.homeTeamId, match.awayTeamId]) {
+          const counts = byTeam.get(team) ?? new Map<string, number>();
+          counts.set(fieldId, (counts.get(fieldId) ?? 0) + 1);
+          byTeam.set(team, counts);
+        }
+      }
+      return [...byTeam.values()];
+    };
+
+    const plain = await fieldsByTeam(false);
+    expect(Math.max(...plain.flatMap((counts) => [...counts.values()]))).toBe(
+      4,
+    );
+
+    const balanced = await fieldsByTeam(true);
+    expect(
+      Math.max(...balanced.flatMap((counts) => [...counts.values()])),
+    ).toBeLessThanOrEqual(2);
+    expect(
+      balanced.filter((counts) => counts.size === 4).length,
+    ).toBeGreaterThanOrEqual(16);
+  });
+
   it('plays categories one after the other without alternation', async () => {
     const { service, slots, matches } = setup([u11(), u10()]);
 
