@@ -13,13 +13,18 @@
       <p>{{ 'standings.noPhase' | transloco }}</p>
     }
   } @else {
-    <ap-tabs
-      class="standings-page__phase-tabs"
-      [label]="'schedule.phaseLabel' | transloco"
-      [value]="phaseTab()"
-      [options]="tabs()"
-      (valueChange)="selectTab($event)"
-    />
+    @if (!view()) {
+      <ap-tabs
+        class="standings-page__phase-tabs"
+        [label]="'schedule.phaseLabel' | transloco"
+        [value]="phaseTab()"
+        [options]="tabs()"
+        (valueChange)="selectTab($event)"
+      />
+    }
+    @if (viewUnavailable()) {
+      <p class="standings-page__unavailable">{{ 'standings.noPhaseForView' | transloco }}</p>
+    }
     @if (phaseTab() === 'knockout' && knockoutOptions().length > 1) {
       <ap-tabs
         class="standings-page__phase-tabs"

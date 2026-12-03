@@ -476,7 +476,9 @@
       "gameDiffFull": "Game difference",
       "pointDiff": "Pts diff.",
       "pointDiffFull": "Points difference"
-    }
+    },
+    "poolsTab": "Group stage",
+    "noPhaseForView": "No such phase for this level."
   },
   "teamDetail": {
     "loadError": "Couldn't load this team.",

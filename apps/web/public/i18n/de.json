@@ -374,7 +374,9 @@
       "gameDiffFull": "Spieldifferenz",
       "pointDiff": "Punktdiff.",
       "pointDiffFull": "Punktdifferenz"
-    }
+    },
+    "poolsTab": "Gruppenphase",
+    "noPhaseForView": "Keine solche Phase für dieses Niveau."
   },
   "teamDetail": {
     "loadError": "Dieses Team konnte nicht geladen werden.",

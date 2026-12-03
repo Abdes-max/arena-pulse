@@ -476,7 +476,9 @@
       "gameDiffFull": "Différence de jeux",
       "pointDiff": "Diff. pts",
       "pointDiffFull": "Différence de points"
-    }
+    },
+    "poolsTab": "Phase de poules",
+    "noPhaseForView": "Pas de phase de ce type pour ce niveau."
   },
   "teamDetail": {
     "loadError": "Impossible de charger cette équipe.",
