@@ -93,7 +93,6 @@
                     <th class="standings-page__table-team">
                       {{ 'standings.table.team' | transloco }}
                     </th>
-                    <th class="standings-page__table-qualified"></th>
                     <th>{{ 'standings.table.played' | transloco }}</th>
                     <th>{{ 'standings.table.points' | transloco }}</th>
                     <th>+/-</th>
@@ -110,22 +109,24 @@
                       [style.background]="zoneTier(group, row.position)?.soft ?? null"
                     >
                       <td class="standings-page__table-team">
-                        {{ row.position }}.
-                        @if (logoUrl(row.teamLogoUrl); as logo) {
-                          <img class="standings-page__team-logo" [src]="logo" alt="" />
-                        }
-                        {{ row.teamName }}
-                      </td>
-                      <td class="standings-page__table-qualified">
-                        @if (qualificationTierPhases().length < 2) {
-                          @if (isQualified(group, row.teamId)) {
-                            <ap-badge status="qualified" />
+                        <span class="standings-page__team-cell">
+                          <span class="standings-page__rank">{{ row.position }}</span>
+                          @if (logoUrl(row.teamLogoUrl); as logo) {
+                            <img class="standings-page__team-logo" [src]="logo" alt="" />
                           }
-                        } @else if (tier) {
-                          <span class="standings-page__tier-badge" [style.color]="tier.color">{{
-                            tier.label
-                          }}</span>
-                        }
+                          <span class="standings-page__team-name">
+                            {{ row.teamName }}
+                            @if (qualificationTierPhases().length < 2) {
+                              @if (isQualified(group, row.teamId)) {
+                                <ap-badge status="qualified" />
+                              }
+                            } @else if (tier) {
+                              <span class="standings-page__tier-badge" [style.color]="tier.color">{{
+                                tier.label
+                              }}</span>
+                            }
+                          </span>
+                        </span>
                       </td>
                       <td>{{ row.played }}</td>
                       <td class="standings-page__points">{{ row.points }}</td>

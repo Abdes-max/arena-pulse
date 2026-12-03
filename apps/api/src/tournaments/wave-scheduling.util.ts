@@ -58,6 +58,8 @@ export function placeWaves<T>(
   let cursor = start.getTime();
   let lastEnd: number | null = null;
   const balancer = options.balanceFields ? new FieldBalancer() : null;
+  /** Each wave's slots, for the whole-day pass below. */
+  const waveSlots: PlacedItem<T>[][] = [];
 
   for (const wave of waves) {
     if (wave.items.length === 0) {
@@ -87,6 +89,8 @@ export function placeWaves<T>(
     }
 
     const assigned = balancer ? balancer.assign(wave.items, fields) : fields;
+    const slots: PlacedItem<T>[] = [];
+    waveSlots.push(slots);
     wave.items.forEach((item, index) => {
       const slot = {
         item,
@@ -95,10 +99,15 @@ export function placeWaves<T>(
         end: new Date(at + matchMs),
       };
       placed.push(slot);
+      slots.push(slot);
       taken.push({ fieldId: slot.fieldId, start: slot.start, end: slot.end });
     });
     lastEnd = at + matchMs;
     cursor = at + matchMs + wave.breakMinutes * MINUTE_MS;
+  }
+
+  if (balancer) {
+    rebalanceWholeDay(waveSlots);
   }
 
   return {
@@ -264,4 +273,74 @@ export function chunkWaves<T>(
     });
   }
   return waves;
+}
+
+/**
+ * Second pass of « faire tourner les équipes »: the first one decides wave by
+ * wave without seeing the rest of the day, so a team playing late can end
+ * up twice on the same field. Each wave is reseated knowing every other
+ * wave, until nothing improves. Times and the fields each wave uses stay
+ * the same; taken ranges are per field and time, so a swap within a wave
+ * never creates a clash. Busy ranges from elsewhere are unaffected: the
+ * wave's set of fields was already checked as free.
+ */
+function rebalanceWholeDay<T>(waves: PlacedItem<T>[][]): void {
+  localSearch(waves);
+}
+
+/** Reseats each wave, knowing every other one, until nothing improves. */
+function localSearch<T>(waves: PlacedItem<T>[][]): void {
+  const counts = new Map<string, number>();
+  const key = (team: string, fieldId: string) => `${team}\u0000${fieldId}`;
+  const add = (slot: PlacedItem<T>, fieldId: string, delta: number) => {
+    for (const team of teamsOf(slot.item)) {
+      const k = key(team, fieldId);
+      counts.set(k, (counts.get(k) ?? 0) + delta);
+    }
+  };
+  for (const wave of waves) for (const slot of wave) add(slot, slot.fieldId, 1);
+
+  // Cost of a team playing once more on a field it already played n times.
+  const cost = (slot: PlacedItem<T>, fieldId: string) =>
+    teamsOf(slot.item).reduce((sum, team) => {
+      const n = counts.get(key(team, fieldId)) ?? 0;
+      return sum + 2 * n + 1;
+    }, 0);
+
+  for (let pass = 0; pass < 20; pass++) {
+    let improved = false;
+    for (const wave of waves) {
+      if (wave.length < 2 || wave.length > 6) continue;
+      for (const slot of wave) add(slot, slot.fieldId, -1);
+      const fields = wave.map((slot) => slot.fieldId);
+      const current = wave.reduce(
+        (sum, slot) => sum + cost(slot, slot.fieldId),
+        0,
+      );
+      let best = fields;
+      let bestCost = current;
+      const walk = (chosen: string[], free: string[], total: number) => {
+        if (total >= bestCost) return;
+        if (chosen.length === wave.length) {
+          best = chosen;
+          bestCost = total;
+          return;
+        }
+        free.forEach((fieldId, index) =>
+          walk(
+            [...chosen, fieldId],
+            free.filter((_, other) => other !== index),
+            total + cost(wave[chosen.length], fieldId),
+          ),
+        );
+      };
+      walk([], fields, 0);
+      if (bestCost < current) {
+        improved = true;
+        wave.forEach((slot, index) => (slot.fieldId = best[index]));
+      }
+      for (const slot of wave) add(slot, slot.fieldId, 1);
+    }
+    if (!improved) break;
+  }
 }

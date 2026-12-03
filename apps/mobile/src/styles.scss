@@ -89,9 +89,9 @@ ion-segment-button {
   --indicator-color: transparent;
   --indicator-height: 0;
   --border-radius: 12px;
-  --padding-start: var(--ap-space-4);
-  --padding-end: var(--ap-space-4);
-  min-height: 36px;
+  --padding-start: var(--ap-space-3);
+  --padding-end: var(--ap-space-3);
+  min-height: 32px;
   min-width: auto;
   border-radius: 12px;
   text-transform: none;
@@ -107,7 +107,8 @@ ion-segment-button {
 // filter tabs; ion-label is light-DOM content projected into
 // ion-segment-button, so font-size set here cascades into it normally.
 ion-segment-button ion-label {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  margin-block: 6px;
 }
 
 // « Nuit de match » header bar, the same on every app screen (organizer,

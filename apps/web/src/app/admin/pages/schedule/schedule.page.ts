@@ -172,7 +172,7 @@ export class SchedulePage {
   );
   protected readonly breakBetweenPhasesMinutes = signal('15');
   /** « Faire tourner les équipes sur tous les terrains ». */
-  protected readonly balanceFields = signal(false);
+  protected readonly balanceFields = signal(true);
   /** Set while asking to replace the existing calendar (what it holds). */
   protected readonly overwriteConfirm = signal<{ matches: number; played: number } | null>(null);
   protected readonly matchDurationMinutes = signal('');
