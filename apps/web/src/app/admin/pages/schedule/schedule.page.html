@@ -173,6 +173,9 @@
 
             <div class="schedule-page__actions">
               <ap-button type="button" [disabled]="generating()" (click)="generateFullSchedule()">
+                @if (generating()) {
+                  <span class="ap-inline-spinner" aria-hidden="true"></span>
+                }
                 {{ 'admin.schedule.full.generate' | transloco }}
               </ap-button>
               <ap-button type="button" variant="ghost" (click)="resetSchedule()">

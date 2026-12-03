@@ -96,7 +96,14 @@ function setup(
       findMany: jest
         .fn()
         .mockImplementation(({ where }: { where: { id: { in: string[] } } }) =>
-          Promise.resolve(where.id.in.map((id) => ({ id }))),
+          Promise.resolve(
+            where.id.in.map((id) => ({
+              id,
+              venueId: 'v1',
+              position: 0,
+              name: id,
+            })),
+          ),
         ),
     },
     referee: { findMany: jest.fn().mockResolvedValue([]) },

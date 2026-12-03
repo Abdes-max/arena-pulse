@@ -297,6 +297,15 @@ describe('placeWaves with balanceFields -- two levels, pools of 5, 4 fields', ()
     // A pool of 5 can't seat everyone once per field (10 matches = 20
     // places, an even number per field): at most one team per pool repeats.
     expect(onAllFour).toBeGreaterThanOrEqual(16);
+    // A team on two fields only gets ones apart (f1 + f3), not side by side.
+    const order = ['f1', 'f2', 'f3', 'f4'];
+    for (const fields of byTeam.values()) {
+      if (fields.size !== 2) continue;
+      const used = order.filter((field) => fields.has(field));
+      const [first, second] = used.map((field) => order.indexOf(field));
+      const sideBySide = second - first === 1;
+      expect(sideBySide).toBe(false);
+    }
   });
 });
 

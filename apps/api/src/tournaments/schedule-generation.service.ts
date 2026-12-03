@@ -52,6 +52,23 @@ type FullWaveItem =
   | { kind: 'pool'; fixture: PoolWaveItem }
   | { kind: 'knockout'; item: KnockoutWaveItem };
 
+/**
+ * Field ids in numbering order (« Terrain 1, 2, 3 » / « A, B, C »), for
+ * « faire tourner les équipes »: neighbours there count as side by side.
+ */
+function numberingOrder(
+  fields: { id: string; venueId: string; position: number; name: string }[],
+): string[] {
+  return [...fields]
+    .sort(
+      (a, b) =>
+        a.venueId.localeCompare(b.venueId) ||
+        a.position - b.position ||
+        a.name.localeCompare(b.name, 'fr', { numeric: true }),
+    )
+    .map((field) => field.id);
+}
+
 /** Default break between the last pool match and the first knockout match. */
 const DEFAULT_BREAK_BETWEEN_PHASES_MINUTES = 15;
 
@@ -102,7 +119,9 @@ export class ScheduleGenerationService {
         'Des matchs de cette phase ont déjà commencé. Videz le calendrier avant d’en générer un nouveau.',
       );
     }
-    await this.assertFieldsBelongToTournament(tournamentId, dto.fieldIds);
+    const fieldOrder = numberingOrder(
+      await this.assertFieldsBelongToTournament(tournamentId, dto.fieldIds),
+    );
 
     const matchDurationMinutes =
       dto.matchDurationMinutes ?? phase.matchDurationMinutes;
@@ -164,7 +183,7 @@ export class ScheduleGenerationService {
       dto.fieldIds,
       new Date(dto.startDateTime),
       busy,
-      { balanceFields: dto.balanceFields },
+      { balanceFields: dto.balanceFields, fieldOrder },
     );
 
     const createdMatches = await this.prisma.$transaction(async (tx) => {
@@ -246,7 +265,9 @@ export class ScheduleGenerationService {
       organizationId,
       tournamentId,
     );
-    await this.assertFieldsBelongToTournament(tournamentId, dto.fieldIds);
+    const fieldOrder = numberingOrder(
+      await this.assertFieldsBelongToTournament(tournamentId, dto.fieldIds),
+    );
 
     const phases = await this.prisma.competitionPhase.findMany({
       where: { category: { tournamentId } },
@@ -447,7 +468,7 @@ export class ScheduleGenerationService {
       dto.fieldIds,
       new Date(dto.startDateTime),
       busy,
-      { balanceFields: dto.balanceFields },
+      { balanceFields: dto.balanceFields, fieldOrder },
     );
     if (pools.placed.length === 0 && secondPart.every((list) => !list.length)) {
       throw new BadRequestException(
@@ -474,7 +495,7 @@ export class ScheduleGenerationService {
           end,
         })),
       ],
-      { balanceFields: dto.balanceFields },
+      { balanceFields: dto.balanceFields, fieldOrder },
     );
     const placed = [...pools.placed, ...knockouts.placed];
 

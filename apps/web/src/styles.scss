@@ -176,3 +176,28 @@ textarea {
     white-space: nowrap;
   }
 }
+
+/* Small spinner inside a button while the calendar is being generated. */
+.ap-inline-spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-inline-end: 0.4em;
+  vertical-align: -0.1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ap-inline-spin 0.7s linear infinite;
+}
+
+@keyframes ap-inline-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-inline-spinner {
+    animation-duration: 2s;
+  }
+}
