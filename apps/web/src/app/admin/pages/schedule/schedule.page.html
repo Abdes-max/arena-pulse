@@ -32,185 +32,209 @@
             <strong>{{ scope.label }}</strong>
           </div>
         }
-        @if (phaseTypeOptions().length > 0) {
-          <ap-select
-            class="schedule-page__select"
-            [label]="'admin.schedule.phaseLabel' | transloco"
-            [options]="phaseTypeOptions()"
-            [value]="selectedPhaseType()"
-            (valueChange)="onPhaseTypeChange($event)"
-          />
-        }
       </div>
 
       @if (phaseTypeOptions().length === 0) {
         <p>{{ 'admin.schedule.addPhaseFirst' | transloco }}</p>
       } @else {
-        @if (selectedPhaseType() !== 'ALL' || useFullSchedule()) {
-          <section class="schedule-page__section">
-            <h2>{{ 'admin.schedule.generate.title' | transloco }}</h2>
-            @if (venues().length === 0) {
-              <p>{{ 'admin.schedule.addVenueFirst' | transloco }}</p>
-            } @else {
-              @if (fullScheduleAvailable()) {
-                <label class="schedule-page__full-toggle">
+        <!-- One generation for pools and knockouts: the whole tournament in
+             the organizer's order (categories take turns on every field), or
+             the selected category alone, around the others' slots. -->
+        <section class="schedule-page__section">
+          <h2>{{ 'admin.schedule.generate.title' | transloco }}</h2>
+          @if (venues().length === 0) {
+            <p>{{ 'admin.schedule.addVenueFirst' | transloco }}</p>
+          } @else {
+            @if (fullScheduleAvailable()) {
+              <div
+                class="schedule-page__scope"
+                role="radiogroup"
+                [attr.aria-label]="'admin.schedule.full.scopeLabel' | transloco"
+              >
+                <label>
                   <input
-                    type="checkbox"
-                    [checked]="fullScheduleMode()"
-                    (change)="fullScheduleMode.set(!fullScheduleMode())"
+                    type="radio"
+                    name="schedule-scope"
+                    [checked]="generationScope() === 'tournament'"
+                    (change)="generationScope.set('tournament')"
                   />
-                  <span>
-                    <strong>{{
-                      (divisionsSeparated()
-                        ? 'admin.schedule.full.toggleDivisions'
-                        : 'admin.schedule.full.toggle'
-                      ) | transloco
-                    }}</strong>
-                    <small>{{ 'admin.schedule.full.hint' | transloco }}</small>
-                  </span>
+                  {{ 'admin.schedule.full.scopeTournament' | transloco }}
                 </label>
-              }
-              <app-field-selector
-                [fields]="fields()"
-                [selectedIds]="selectedFieldIds()"
-                (selectedIdsChange)="selectedFieldIds.set($event)"
-              />
-
-              <div class="schedule-page__inline-form schedule-page__inline-form--spaced">
-                @if (useFullSchedule()) {
-                  <ap-text-field
-                    [label]="'admin.schedule.generate.startLabel' | transloco"
-                    type="datetime-local"
-                    [value]="startDateTime()"
-                    (valueChange)="onStartDateTimeChange($event)"
+                <label>
+                  <input
+                    type="radio"
+                    name="schedule-scope"
+                    [checked]="generationScope() === 'category'"
+                    (change)="generationScope.set('category')"
                   />
-                  <ap-text-field
-                    [label]="'admin.schedule.full.breakBetweenPhasesLabel' | transloco"
-                    type="number"
-                    [min]="0"
-                    [value]="breakBetweenPhasesMinutes()"
-                    (valueChange)="breakBetweenPhasesMinutes.set($event)"
-                  />
-                } @else if (selectedPhaseType() === 'GROUP_STAGE' || !groupStagePhase()) {
-                  <ap-text-field
-                    [label]="'admin.schedule.generate.startLabel' | transloco"
-                    type="datetime-local"
-                    [value]="startDateTime()"
-                    (valueChange)="onStartDateTimeChange($event)"
-                  />
-                } @else {
-                  <ap-text-field
-                    [label]="'admin.schedule.generate.breakAfterPoolsLabel' | transloco"
-                    type="number"
-                    [min]="0"
-                    [value]="breakAfterPoolsMinutes()"
-                    (valueChange)="onBreakAfterPoolsMinutesChange($event)"
-                  />
-                }
-                <ap-text-field
-                  [label]="'admin.schedule.generate.matchDurationLabel' | transloco"
-                  type="number"
-                  [min]="1"
-                  [value]="matchDurationMinutes()"
-                  (valueChange)="onMatchDurationChange($event)"
-                />
-                <ap-text-field
-                  [label]="'admin.schedule.generate.breakDurationLabel' | transloco"
-                  type="number"
-                  [min]="0"
-                  [value]="breakDurationMinutes()"
-                  (valueChange)="onBreakDurationChange($event)"
-                />
-                @if (
-                  (useFullSchedule() || selectedPhaseType() === 'GROUP_STAGE') && hasReferees()
-                ) {
-                  <ap-text-field
-                    [label]="'admin.schedule.generate.refereesPerMatchLabel' | transloco"
-                    type="number"
-                    [min]="1"
-                    [value]="refereesPerMatch()"
-                    (valueChange)="onRefereesPerMatchChange($event)"
-                  />
-                }
+                  {{
+                    'admin.schedule.full.scopeCategory'
+                      | transloco: { name: selectedCategoryLabel() }
+                  }}
+                </label>
               </div>
 
-              <div class="schedule-page__actions">
-                @if (useFullSchedule()) {
-                  <ap-button
-                    type="button"
-                    [disabled]="generating()"
-                    (click)="generateFullSchedule()"
-                  >
-                    {{ 'admin.schedule.full.generate' | transloco }}
-                  </ap-button>
-                } @else if (selectedPhaseType() === 'GROUP_STAGE') {
-                  <ap-button type="button" [disabled]="generating()" (click)="generateSchedule()">
-                    {{ 'admin.schedule.generate.generatePools' | transloco }}
-                  </ap-button>
-                } @else {
-                  <ap-button
-                    type="button"
-                    [disabled]="generating()"
-                    (click)="generateAllKnockoutMatches()"
-                  >
-                    {{ 'admin.schedule.generate.generateKnockout' | transloco }}
-                  </ap-button>
-                }
-                <ap-button type="button" variant="ghost" (click)="resetSchedule()">
-                  {{ 'admin.schedule.generate.reset' | transloco }}
-                </ap-button>
-              </div>
-              @if (overwriteConfirm(); as confirm) {
-                <!-- The existing calendar is replaced only once confirmed;
-                     played matches lose their scores, said in red. -->
-                <div
-                  class="schedule-page__overwrite"
-                  [class.schedule-page__overwrite--played]="confirm.played > 0"
-                  role="alertdialog"
-                  aria-labelledby="schedule-overwrite-title"
-                >
-                  <strong id="schedule-overwrite-title">{{
-                    'admin.schedule.full.confirmTitle' | transloco
-                  }}</strong>
-                  <p>
-                    {{
-                      'admin.schedule.full.confirmBody' | transloco: { matches: confirm.matches }
-                    }}
-                  </p>
-                  @if (confirm.played > 0) {
-                    <p class="schedule-page__overwrite-warning">
-                      {{
-                        'admin.schedule.full.confirmPlayed' | transloco: { played: confirm.played }
-                      }}
-                    </p>
+              @if (generationScope() === 'tournament') {
+                <p class="schedule-page__hint">{{ 'admin.schedule.full.orderHint' | transloco }}</p>
+                <ol class="schedule-page__order">
+                  @for (
+                    item of orderedCompetitions();
+                    track item.value;
+                    let i = $index;
+                    let last = $last
+                  ) {
+                    <li>
+                      <span class="schedule-page__order-rank">{{ i + 1 }}</span>
+                      <span class="schedule-page__order-name">{{ item.label }}</span>
+                      <button
+                        type="button"
+                        class="schedule-page__order-move"
+                        [disabled]="i === 0"
+                        [attr.aria-label]="
+                          'admin.schedule.full.moveUp' | transloco: { name: item.label }
+                        "
+                        (click)="moveCompetition(i, -1)"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        class="schedule-page__order-move"
+                        [disabled]="last"
+                        [attr.aria-label]="
+                          'admin.schedule.full.moveDown' | transloco: { name: item.label }
+                        "
+                        (click)="moveCompetition(i, 1)"
+                      >
+                        ↓
+                      </button>
+                    </li>
                   }
-                  <div class="schedule-page__actions">
-                    <ap-button type="button" variant="ghost" (click)="cancelOverwrite()">
-                      {{ 'admin.schedule.full.confirmCancel' | transloco }}
-                    </ap-button>
-                    <ap-button
-                      type="button"
-                      [disabled]="generating()"
-                      (click)="generateFullSchedule(true)"
-                    >
-                      {{
-                        (confirm.played > 0
-                          ? 'admin.schedule.full.confirmOverwritePlayed'
-                          : 'admin.schedule.full.confirmOverwrite'
-                        ) | transloco
-                      }}
-                    </ap-button>
-                  </div>
-                </div>
-              }
-              @if (!useFullSchedule() && selectedPhaseType() === 'KNOCKOUT') {
-                <p class="schedule-page__hint">
-                  {{ 'admin.schedule.generate.knockoutHint' | transloco }}
-                </p>
+                </ol>
               }
             }
-          </section>
-        }
+
+            <app-field-selector
+              [fields]="fields()"
+              [selectedIds]="selectedFieldIds()"
+              (selectedIdsChange)="selectedFieldIds.set($event)"
+            />
+
+            <div class="schedule-page__inline-form schedule-page__inline-form--spaced">
+              <ap-text-field
+                [label]="'admin.schedule.generate.startLabel' | transloco"
+                type="datetime-local"
+                [value]="startDateTime()"
+                (valueChange)="onStartDateTimeChange($event)"
+              />
+              <ap-text-field
+                [label]="'admin.schedule.generate.matchDurationLabel' | transloco"
+                type="number"
+                [min]="1"
+                [value]="matchDurationMinutes()"
+                (valueChange)="onMatchDurationChange($event)"
+              />
+              <ap-text-field
+                [label]="'admin.schedule.generate.breakDurationLabel' | transloco"
+                type="number"
+                [min]="0"
+                [value]="breakDurationMinutes()"
+                (valueChange)="onBreakDurationChange($event)"
+              />
+              <ap-text-field
+                [label]="'admin.schedule.full.breakBetweenPhasesLabel' | transloco"
+                type="number"
+                [min]="0"
+                [value]="breakBetweenPhasesMinutes()"
+                (valueChange)="breakBetweenPhasesMinutes.set($event)"
+              />
+              @if (hasReferees()) {
+                <ap-text-field
+                  [label]="'admin.schedule.generate.refereesPerMatchLabel' | transloco"
+                  type="number"
+                  [min]="1"
+                  [value]="refereesPerMatch()"
+                  (valueChange)="onRefereesPerMatchChange($event)"
+                />
+              }
+            </div>
+
+            <div class="schedule-page__actions">
+              <ap-button type="button" [disabled]="generating()" (click)="generateFullSchedule()">
+                {{ 'admin.schedule.full.generate' | transloco }}
+              </ap-button>
+              <ap-button type="button" variant="ghost" (click)="resetSchedule()">
+                {{ 'admin.schedule.generate.reset' | transloco }}
+              </ap-button>
+            </div>
+
+            @if (resetConfirm()) {
+              <div
+                class="schedule-page__overwrite schedule-page__overwrite--played"
+                role="alertdialog"
+              >
+                <strong>{{
+                  (fullScheduleAvailable() && generationScope() === 'tournament'
+                    ? 'admin.schedule.full.resetTitleTournament'
+                    : 'admin.schedule.full.resetTitleCategory'
+                  ) | transloco: { name: selectedCategoryLabel() }
+                }}</strong>
+                <p class="schedule-page__overwrite-warning">
+                  {{ 'admin.schedule.full.resetBody' | transloco }}
+                </p>
+                <div class="schedule-page__actions">
+                  <ap-button type="button" variant="ghost" (click)="resetConfirm.set(false)">
+                    {{ 'admin.schedule.full.confirmCancel' | transloco }}
+                  </ap-button>
+                  <ap-button type="button" (click)="confirmResetSchedule()">
+                    {{ 'admin.schedule.full.resetConfirm' | transloco }}
+                  </ap-button>
+                </div>
+              </div>
+            }
+            @if (overwriteConfirm(); as confirm) {
+              <!-- The existing calendar is replaced only once confirmed;
+                   played matches lose their scores, said in red. -->
+              <div
+                class="schedule-page__overwrite"
+                [class.schedule-page__overwrite--played]="confirm.played > 0"
+                role="alertdialog"
+                aria-labelledby="schedule-overwrite-title"
+              >
+                <strong id="schedule-overwrite-title">{{
+                  'admin.schedule.full.confirmTitle' | transloco
+                }}</strong>
+                <p>
+                  {{ 'admin.schedule.full.confirmBody' | transloco: { matches: confirm.matches } }}
+                </p>
+                @if (confirm.played > 0) {
+                  <p class="schedule-page__overwrite-warning">
+                    {{
+                      'admin.schedule.full.confirmPlayed' | transloco: { played: confirm.played }
+                    }}
+                  </p>
+                }
+                <div class="schedule-page__actions">
+                  <ap-button type="button" variant="ghost" (click)="cancelOverwrite()">
+                    {{ 'admin.schedule.full.confirmCancel' | transloco }}
+                  </ap-button>
+                  <ap-button
+                    type="button"
+                    [disabled]="generating()"
+                    (click)="generateFullSchedule(true)"
+                  >
+                    {{
+                      (confirm.played > 0
+                        ? 'admin.schedule.full.confirmOverwritePlayed'
+                        : 'admin.schedule.full.confirmOverwrite'
+                      ) | transloco
+                    }}
+                  </ap-button>
+                </div>
+              </div>
+            }
+          }
+        </section>
 
         <section class="schedule-page__section">
           <h2>{{ 'admin.schedule.editor.title' | transloco }}</h2>

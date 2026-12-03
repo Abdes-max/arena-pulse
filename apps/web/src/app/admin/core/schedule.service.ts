@@ -14,6 +14,8 @@ export interface GenerateSchedulePayload {
 
 /** The whole tournament at once: every category and division, pools then knockouts. */
 export interface GenerateFullSchedulePayload extends GenerateSchedulePayload {
+  /** "categoryId|divisionId" keys, in turn order; omitted: every category. */
+  competitions?: string[];
   /** Categories take turns wave by wave (default true). */
   alternate?: boolean;
   breakBetweenPhasesMinutes?: number;
@@ -68,6 +70,20 @@ export class ScheduleService {
       this.http.post<FullScheduleResult>(
         `${this.base(organizationId, tournamentId)}/schedule/generate-all`,
         payload,
+      ),
+    );
+  }
+
+  /** Empties the calendar (pools and knockouts): every competition, or only `competitions`. */
+  resetFullSchedule(
+    organizationId: string,
+    tournamentId: string,
+    competitions?: string[],
+  ): Promise<{ removed: number }> {
+    return firstValueFrom(
+      this.http.post<{ removed: number }>(
+        `${this.base(organizationId, tournamentId)}/schedule/reset`,
+        competitions ? { competitions } : {},
       ),
     );
   }

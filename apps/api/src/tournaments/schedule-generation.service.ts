@@ -18,6 +18,7 @@ import {
 } from './brackets.service';
 import { GenerateFullScheduleDto } from './dto/generate-full-schedule.dto';
 import { GenerateScheduleDto } from './dto/generate-schedule.dto';
+import { ResetFullScheduleDto } from './dto/reset-full-schedule.dto';
 import { ShiftScheduleDto } from './dto/shift-schedule.dto';
 import { MATCH_INCLUDE, toMatchSummary } from './match-summary.util';
 import { PhasesService } from './phases.service';
@@ -232,7 +233,8 @@ export class ScheduleGenerationService {
    * U11...) unless `alternate` is false. Replaces the existing calendar,
    * played matches included, once the organizer confirmed (`overwrite`);
    * without it, an existing calendar answers 409 SCHEDULE_EXISTS with the
-   * match counts so the app can ask first.
+   * match counts so the app can ask first. `competitions` picks which
+   * categories/divisions take part and in what order (all, by default).
    */
   async generateAll(
     organizationId: string,
@@ -245,14 +247,71 @@ export class ScheduleGenerationService {
     );
     await this.assertFieldsBelongToTournament(tournamentId, dto.fieldIds);
 
-    const inTournament: Prisma.MatchWhereInput = {
-      OR: [
-        { group: { phase: { category: { tournamentId } } } },
-        { knockoutBracket: { phase: { category: { tournamentId } } } },
-      ],
-    };
+    const phases = await this.prisma.competitionPhase.findMany({
+      where: { category: { tournamentId } },
+      include: {
+        category: true,
+        division: true,
+        knockoutBracket: true,
+        groups: {
+          orderBy: { position: 'asc' },
+          include: { teams: { orderBy: { position: 'asc' } } },
+        },
+      },
+      orderBy: [{ category: { position: 'asc' } }, { position: 'asc' }],
+    });
+
+    // One "competition" per category, or per category and division when
+    // divisions play separately (each division then has its own phases),
+    // keyed "categoryId|divisionId" ("categoryId|" without division).
+    // Default turn order: category position, then creation (categories often
+    // all keep position 0), then division position.
+    const competitions = new Map<
+      string,
+      { order: [number, number, number]; phases: typeof phases }
+    >();
+    for (const phase of phases) {
+      const key = `${phase.categoryId}|${phase.divisionId ?? ''}`;
+      const entry = competitions.get(key) ?? {
+        order: [
+          phase.category.position,
+          phase.category.createdAt?.getTime() ?? 0,
+          phase.division?.position ?? Number.MAX_SAFE_INTEGER,
+        ] as [number, number, number],
+        phases: [],
+      };
+      entry.phases.push(phase);
+      competitions.set(key, entry);
+    }
+    let ordered = [...competitions.values()].sort(
+      (a, b) =>
+        a.order[0] - b.order[0] ||
+        a.order[1] - b.order[1] ||
+        a.order[2] - b.order[2],
+    );
+    // The organizer's own order -- and choice: only these competitions are
+    // (re)generated, the others' slots are kept and avoided.
+    if (dto.competitions?.length) {
+      const keys = [...new Set(dto.competitions)];
+      const unknown = keys.filter((key) => !competitions.has(key));
+      if (unknown.length > 0) {
+        throw new BadRequestException(
+          'Une catégorie ou un niveau demandé n’existe pas dans ce tournoi.',
+        );
+      }
+      ordered = keys.map((key) => competitions.get(key)!);
+    }
+    const phaseIds = ordered.flatMap((competition) =>
+      competition.phases.map((phase) => phase.id),
+    );
+
     const existing = await this.prisma.match.findMany({
-      where: inTournament,
+      where: {
+        OR: [
+          { group: { phaseId: { in: phaseIds } } },
+          { knockoutBracket: { phaseId: { in: phaseIds } } },
+        ],
+      },
       select: { id: true, timeSlotId: true, status: true },
     });
     const played = existing.filter(
@@ -275,63 +334,27 @@ export class ScheduleGenerationService {
       dto.breakDurationMinutes !== undefined ||
       dto.refereesPerMatch !== undefined
     ) {
-      await this.prisma.competitionPhase.updateMany({
-        where: { category: { tournamentId } },
-        data: {
-          ...(dto.matchDurationMinutes !== undefined && {
-            matchDurationMinutes: dto.matchDurationMinutes,
-          }),
-          ...(dto.breakDurationMinutes !== undefined && {
-            breakDurationMinutes: dto.breakDurationMinutes,
-          }),
-          ...(dto.refereesPerMatch !== undefined && {
-            refereesPerMatch: dto.refereesPerMatch,
-          }),
-        },
-      });
-    }
-
-    const phases = await this.prisma.competitionPhase.findMany({
-      where: { category: { tournamentId } },
-      include: {
-        category: true,
-        division: true,
-        knockoutBracket: true,
-        groups: {
-          orderBy: { position: 'asc' },
-          include: { teams: { orderBy: { position: 'asc' } } },
-        },
-      },
-      orderBy: [{ category: { position: 'asc' } }, { position: 'asc' }],
-    });
-
-    // One "competition" per category, or per category and division when
-    // divisions play separately (each division then has its own phases).
-    // Their turn order: category position, then creation (categories often
-    // all keep position 0), then division position.
-    const competitions = new Map<
-      string,
-      { order: [number, number, number]; phases: typeof phases }
-    >();
-    for (const phase of phases) {
-      const key = `${phase.categoryId}|${phase.divisionId ?? ''}`;
-      const entry = competitions.get(key) ?? {
-        order: [
-          phase.category.position,
-          phase.category.createdAt?.getTime() ?? 0,
-          phase.division?.position ?? Number.MAX_SAFE_INTEGER,
-        ] as [number, number, number],
-        phases: [],
+      const overrides = {
+        ...(dto.matchDurationMinutes !== undefined && {
+          matchDurationMinutes: dto.matchDurationMinutes,
+        }),
+        ...(dto.breakDurationMinutes !== undefined && {
+          breakDurationMinutes: dto.breakDurationMinutes,
+        }),
+        ...(dto.refereesPerMatch !== undefined && {
+          refereesPerMatch: dto.refereesPerMatch,
+        }),
       };
-      entry.phases.push(phase);
-      competitions.set(key, entry);
+      await this.prisma.competitionPhase.updateMany({
+        where: { id: { in: phaseIds } },
+        data: overrides,
+      });
+      for (const competition of ordered) {
+        for (const phase of competition.phases) {
+          Object.assign(phase, overrides);
+        }
+      }
     }
-    const ordered = [...competitions.values()].sort(
-      (a, b) =>
-        a.order[0] - b.order[0] ||
-        a.order[1] - b.order[1] ||
-        a.order[2] - b.order[2],
-    );
 
     const fieldCount = dto.fieldIds.length;
     const firstPart: Wave<FullWaveItem>[][] = [];
@@ -485,7 +508,7 @@ export class ScheduleGenerationService {
           });
           // Scores are gone: the pools are no longer "validated".
           await tx.competitionPhase.updateMany({
-            where: { category: { tournamentId } },
+            where: { id: { in: phaseIds } },
             data: { scoresValidatedAt: null },
           });
         }
@@ -536,6 +559,71 @@ export class ScheduleGenerationService {
       knockoutStartTime: knockouts.placed[0]?.start ?? null,
       endTime: knockouts.lastEnd ?? pools.lastEnd,
     };
+  }
+
+  /**
+   * Empties the calendar of the whole tournament, or of the given
+   * competitions ("categoryId|divisionId"): pools and knockouts, their time
+   * slots and referees -- scores included, so the app asks first. Returns
+   * how many matches were removed.
+   */
+  async resetAll(
+    organizationId: string,
+    tournamentId: string,
+    dto: ResetFullScheduleDto,
+  ): Promise<{ removed: number }> {
+    await this.tournamentsService.assertTournamentIsEditable(
+      organizationId,
+      tournamentId,
+    );
+    const phases = await this.prisma.competitionPhase.findMany({
+      where: { category: { tournamentId } },
+      select: { id: true, categoryId: true, divisionId: true },
+    });
+    let selected = phases;
+    if (dto.competitions?.length) {
+      const keys = new Set(dto.competitions);
+      const known = new Set(
+        phases.map((phase) => `${phase.categoryId}|${phase.divisionId ?? ''}`),
+      );
+      if ([...keys].some((key) => !known.has(key))) {
+        throw new BadRequestException(
+          'Une catégorie ou un niveau demandé n’existe pas dans ce tournoi.',
+        );
+      }
+      selected = phases.filter((phase) =>
+        keys.has(`${phase.categoryId}|${phase.divisionId ?? ''}`),
+      );
+    }
+    const phaseIds = selected.map((phase) => phase.id);
+    const matches = await this.prisma.match.findMany({
+      where: {
+        OR: [
+          { group: { phaseId: { in: phaseIds } } },
+          { knockoutBracket: { phaseId: { in: phaseIds } } },
+        ],
+      },
+      select: { id: true, timeSlotId: true },
+    });
+    const ids = matches.map((match) => match.id);
+    await this.prisma.$transaction([
+      this.prisma.matchOfficial.deleteMany({ where: { matchId: { in: ids } } }),
+      this.prisma.match.deleteMany({ where: { id: { in: ids } } }),
+      this.prisma.timeSlot.deleteMany({
+        where: {
+          id: {
+            in: matches
+              .map((match) => match.timeSlotId)
+              .filter((id): id is string => id !== null),
+          },
+        },
+      }),
+      this.prisma.competitionPhase.updateMany({
+        where: { id: { in: phaseIds } },
+        data: { scoresValidatedAt: null },
+      }),
+    ]);
+    return { removed: ids.length };
   }
 
   /**

@@ -1602,7 +1602,7 @@
         "toggleDivisions": "Générer tout le tournoi (toutes les catégories et niveaux en alternance)",
         "hint": "Les catégories jouent à tour de rôle sur tous les terrains (U11, puis U10, puis U11…), puis les phases finales après les poules et la pause.",
         "breakBetweenPhasesLabel": "Pause entre poules et phases finales (min)",
-        "generate": "Générer tout le calendrier",
+        "generate": "Générer le calendrier",
         "success": "Calendrier généré : {{matches}} matchs.",
         "confirmTitle": "Écraser le calendrier existant ?",
         "confirmBody": "Le calendrier actuel ({{matches}} matchs) sera effacé, puis régénéré pour toutes les catégories et toutes les phases.",
@@ -1610,7 +1610,17 @@
         "confirmCancel": "Annuler",
         "confirmOverwrite": "Écraser et régénérer",
         "confirmOverwritePlayed": "Effacer les scores et régénérer",
-        "errorGeneric": "Impossible de générer le calendrier du tournoi."
+        "errorGeneric": "Impossible de générer le calendrier du tournoi.",
+        "scopeLabel": "Calendrier à générer",
+        "scopeTournament": "Tout le tournoi",
+        "scopeCategory": "Seulement {{name}}",
+        "orderHint": "Ordre de passage des catégories : elles jouent à tour de rôle sur tous les terrains, dans cet ordre.",
+        "moveUp": "Monter {{name}}",
+        "moveDown": "Descendre {{name}}",
+        "resetTitleTournament": "Vider le calendrier de tout le tournoi ?",
+        "resetTitleCategory": "Vider le calendrier de {{name}} ?",
+        "resetBody": "Tous les matchs (poules et phases finales) seront supprimés, scores compris.",
+        "resetConfirm": "Vider le calendrier"
       }
     },
     "scores": {

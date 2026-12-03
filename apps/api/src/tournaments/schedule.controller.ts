@@ -16,6 +16,7 @@ import { OrganizationRoleGuard } from '../organizations/guards/organization-role
 import { RequireTournamentPermission } from './decorators/require-tournament-permission.decorator';
 import { GenerateFullScheduleDto } from './dto/generate-full-schedule.dto';
 import { GenerateScheduleDto } from './dto/generate-schedule.dto';
+import { ResetFullScheduleDto } from './dto/reset-full-schedule.dto';
 import { ShiftScheduleDto } from './dto/shift-schedule.dto';
 import { TournamentPermissionGuard } from './guards/tournament-permission.guard';
 import { ScheduleGenerationService } from './schedule-generation.service';
@@ -38,6 +39,23 @@ export class ScheduleController {
     @Body() dto: GenerateFullScheduleDto,
   ) {
     return this.scheduleGenerationService.generateAll(
+      organizationId,
+      tournamentId,
+      dto,
+    );
+  }
+
+  /** Empties the calendar: the whole tournament, or the given competitions. */
+  @RequireOrgRole(OrganizationRole.ORG_MEMBER)
+  @RequireTournamentPermission('MANAGE_SCHEDULE')
+  @HttpCode(HttpStatus.OK)
+  @Post('schedule/reset')
+  resetAll(
+    @Param('organizationId') organizationId: string,
+    @Param('tournamentId') tournamentId: string,
+    @Body() dto: ResetFullScheduleDto,
+  ) {
+    return this.scheduleGenerationService.resetAll(
       organizationId,
       tournamentId,
       dto,

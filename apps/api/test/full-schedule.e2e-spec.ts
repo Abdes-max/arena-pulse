@@ -284,6 +284,84 @@ describe('Full tournament schedule (e2e)', () => {
     ).toBe(true);
   });
 
+  it("follows the organizer's order of categories", async () => {
+    const setup = await setUpTournament(app, 2);
+    const preset = { format: 'POOLS_ONLY', poolCount: 1 };
+    const u11 = await addCategory(app, setup, 'U11', 4, preset);
+    const u10 = await addCategory(app, setup, 'U10', 4, preset);
+
+    await generateAll(setup, { competitions: [`${u10}|`, `${u11}|`] }).expect(
+      201,
+    );
+
+    const owners = waveOwners(await scheduledMatches(prisma));
+    expect(owners[0]).toBe(`${u10}|`);
+    expect(owners[1]).toBe(`${u11}|`);
+  });
+
+  it('regenerates one category on its own, the others untouched', async () => {
+    const setup = await setUpTournament(app, 2);
+    const preset = {
+      format: 'POOLS_AND_KNOCKOUT',
+      poolCount: 1,
+      tiers: [{ name: 'Finale', qualifiersPerPool: 2 }],
+    };
+    const u11 = await addCategory(app, setup, 'U11', 4, preset);
+    const u10 = await addCategory(app, setup, 'U10', 4, preset);
+    await generateAll(setup).expect(201);
+    const u10Before = (await scheduledMatches(prisma))
+      .filter((m) => m.categoryId === u10)
+      .map((m) => `${m.id}@${m.start.toISOString()}`)
+      .sort();
+
+    // Only U11 counts as "existing" for the confirmation.
+    const ask = await generateAll(setup, { competitions: [`${u11}|`] }).expect(
+      409,
+    );
+    expect(ask.body).toMatchObject({ matches: 7 });
+    await generateAll(setup, {
+      competitions: [`${u11}|`],
+      overwrite: true,
+    }).expect(201);
+
+    const after = await scheduledMatches(prisma);
+    expect(
+      after
+        .filter((m) => m.categoryId === u10)
+        .map((m) => `${m.id}@${m.start.toISOString()}`)
+        .sort(),
+    ).toEqual(u10Before);
+    expect(after.filter((m) => m.categoryId === u11)).toHaveLength(7);
+    expectCoherent(after);
+  });
+
+  it('empties one category (pools and knockouts), then the whole tournament', async () => {
+    const setup = await setUpTournament(app, 2);
+    const preset = {
+      format: 'POOLS_AND_KNOCKOUT',
+      poolCount: 1,
+      tiers: [{ name: 'Finale', qualifiersPerPool: 2 }],
+    };
+    const u11 = await addCategory(app, setup, 'U11', 4, preset);
+    const u10 = await addCategory(app, setup, 'U10', 4, preset);
+    await generateAll(setup).expect(201);
+    const reset = (body: Record<string, unknown>) =>
+      setup
+        .auth(request(app.getHttpServer()).post(`${setup.base}/schedule/reset`))
+        .send(body);
+
+    const one = await reset({ competitions: [`${u11}|`] }).expect(200);
+    expect((one.body as { removed: number }).removed).toBe(7);
+    const left = await scheduledMatches(prisma);
+    expect(left).toHaveLength(7);
+    expect(left.every((m) => m.categoryId === u10)).toBe(true);
+
+    const all = await reset({}).expect(200);
+    expect((all.body as { removed: number }).removed).toBe(7);
+    expect(await prisma.match.count()).toBe(0);
+    expect(await prisma.timeSlot.count()).toBe(0);
+  });
+
   it('one category after the other when alternation is off', async () => {
     const setup = await setUpTournament(app, 2);
     const preset = { format: 'POOLS_ONLY', poolCount: 1 };
