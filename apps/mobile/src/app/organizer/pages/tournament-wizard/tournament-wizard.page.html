@@ -1026,21 +1026,68 @@
           <ng-template #scheduleSettings>
             <div class="wizard-page__schedule-settings">
               @if (fullScheduleAvailable()) {
-                <label class="wizard-page__switchrow">
-                  <span>
-                    <span class="wizard-page__switchrow-label">{{
-                      'organizer.wizard.calendar.fullToggle' | transloco
-                    }}</span>
-                    <span class="wizard-page__switchrow-hint">{{
-                      'organizer.wizard.calendar.fullHint' | transloco
-                    }}</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    [checked]="fullScheduleMode()"
-                    (change)="fullScheduleMode.set(!fullScheduleMode())"
-                  />
-                </label>
+                <!-- Whole tournament in the chosen order, or this category alone. -->
+                <div class="ap-scope-choice" role="radiogroup">
+                  <label>
+                    <input
+                      type="radio"
+                      name="wizard-schedule-scope"
+                      [checked]="generationScope() === 'tournament'"
+                      (change)="generationScope.set('tournament')"
+                    />
+                    {{ 'organizer.wizard.calendar.scopeTournament' | transloco }}
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name="wizard-schedule-scope"
+                      [checked]="generationScope() === 'category'"
+                      (change)="generationScope.set('category')"
+                    />
+                    {{
+                      'organizer.wizard.calendar.scopeCategory'
+                        | transloco: { name: selectedCompetitionLabel() }
+                    }}
+                  </label>
+                </div>
+                @if (generationScope() === 'tournament') {
+                  <p class="wizard-page__hint">
+                    {{ 'organizer.wizard.calendar.orderHint' | transloco }}
+                  </p>
+                  <ol class="ap-order-list">
+                    @for (
+                      item of orderedCompetitions();
+                      track item.value;
+                      let i = $index;
+                      let last = $last
+                    ) {
+                      <li>
+                        <span class="ap-order-list__rank">{{ i + 1 }}</span>
+                        <span class="ap-order-list__name">{{ item.label }}</span>
+                        <button
+                          type="button"
+                          [disabled]="i === 0"
+                          [attr.aria-label]="
+                            'organizer.wizard.calendar.moveUp' | transloco: { name: item.label }
+                          "
+                          (click)="moveCompetition(i, -1)"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          [disabled]="last"
+                          [attr.aria-label]="
+                            'organizer.wizard.calendar.moveDown' | transloco: { name: item.label }
+                          "
+                          (click)="moveCompetition(i, 1)"
+                        >
+                          ↓
+                        </button>
+                      </li>
+                    }
+                  </ol>
+                }
               }
               <div class="wizard-page__row">
                 <ap-text-field
@@ -1083,14 +1130,33 @@
                   (valueChange)="breakDurationMinutes.set($event)"
                 />
               </div>
-              @if (useFullSchedule()) {
-                <ap-text-field
-                  type="number"
-                  [min]="0"
-                  [label]="'organizer.wizard.calendar.breakBetweenPhasesLabel' | transloco"
-                  [value]="breakBetweenPhasesMinutes()"
-                  (valueChange)="breakBetweenPhasesMinutes.set($event)"
-                />
+              <ap-text-field
+                type="number"
+                [min]="0"
+                [label]="'organizer.wizard.calendar.breakBetweenPhasesLabel' | transloco"
+                [value]="breakBetweenPhasesMinutes()"
+                (valueChange)="breakBetweenPhasesMinutes.set($event)"
+              />
+              @if (resetConfirm()) {
+                <div class="ap-overwrite-confirm ap-overwrite-confirm--played" role="alertdialog">
+                  <strong>{{
+                    (fullScheduleAvailable() && generationScope() === 'tournament'
+                      ? 'organizer.wizard.calendar.resetTitleTournament'
+                      : 'organizer.wizard.calendar.resetTitleCategory'
+                    ) | transloco: { name: selectedCompetitionLabel() }
+                  }}</strong>
+                  <p class="ap-overwrite-confirm__warning">
+                    {{ 'organizer.wizard.calendar.resetBody' | transloco }}
+                  </p>
+                  <div class="wizard-page__row">
+                    <ap-button type="button" variant="ghost" (click)="resetConfirm.set(false)">
+                      {{ 'organizer.wizard.calendar.confirmCancel' | transloco }}
+                    </ap-button>
+                    <ap-button type="button" (click)="confirmResetSchedule()">
+                      {{ 'organizer.wizard.calendar.resetConfirm' | transloco }}
+                    </ap-button>
+                  </div>
+                </div>
               }
               @if (overwriteConfirm(); as confirm) {
                 <div
@@ -1146,6 +1212,11 @@
                   ) | transloco
                 }}
               </ap-button>
+              @if (matches()) {
+                <ap-button type="button" variant="ghost" (click)="resetSchedule()">
+                  {{ 'organizer.wizard.calendar.reset' | transloco }}
+                </ap-button>
+              }
             </div>
           </ng-template>
         }
