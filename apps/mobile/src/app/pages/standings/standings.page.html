@@ -46,6 +46,9 @@
       (ionChange)="onTabChange($event.detail.value)"
       scrollable
     >
+      <ion-segment-button value="all">
+        <ion-label>{{ 'schedule.all' | transloco }}</ion-label>
+      </ion-segment-button>
       @if (hasGroupStagePhase()) {
         <ion-segment-button value="pools">
           <ion-label>{{ 'publicApp.poolStage' | transloco }}</ion-label>
@@ -56,22 +59,36 @@
           <ion-label>{{ 'schedule.knockoutTab' | transloco }}</ion-label>
         </ion-segment-button>
         <ion-segment-button value="ranking">
-          <ion-label>{{ 'shell.nav.standings' | transloco }}</ion-label>
+          <ion-label>{{ 'standings.finalRankingTab' | transloco }}</ion-label>
         </ion-segment-button>
       }
     </ion-segment>
+    @if (levelOptions().length > 0) {
+      <ion-segment
+        class="standings-page__filters"
+        [value]="level()"
+        (ionChange)="level.set(asString($event.detail.value))"
+        scrollable
+      >
+        @for (option of levelOptions(); track option.value) {
+          <ion-segment-button [value]="option.value">
+            <ion-label>{{ option.label }}</ion-label>
+          </ion-segment-button>
+        }
+      </ion-segment>
+    }
 
     @if (hasNoTabsYet()) {
       <p class="standings-page__empty">{{ 'publicApp.noStandings' | transloco }}</p>
     }
 
-    @if (activeTab() === 'pools') {
+    @if (activeTab() === 'pools' || (activeTab() === 'all' && hasGroupStagePhase())) {
       @if (!hasGroupStagePhase()) {
         <p class="standings-page__empty">{{ 'publicApp.noStandings' | transloco }}</p>
       } @else {
-        @for (group of groupStandings(); track group.groupId) {
+        @for (group of shownGroups(); track group.groupId) {
           <section class="standings-page__group">
-            <h2 class="standings-page__group-title">{{ group.groupName }}</h2>
+            <h2 class="standings-page__group-title">{{ groupTitle(group) }}</h2>
             <div class="ap-table-card">
               <table class="standings-page__table">
                 <thead>
@@ -126,15 +143,15 @@
       }
     }
 
-    @if (activeTab() === 'final') {
+    @if (activeTab() === 'final' || (activeTab() === 'all' && hasFinalPhase())) {
       @if (!hasFinalPhase()) {
         <p class="standings-page__empty">{{ 'publicApp.noKnockout' | transloco }}</p>
       } @else {
-        @for (phase of knockoutPhases(); track phase.id) {
+        @for (phase of shownKnockoutPhases(); track phase.id) {
           @let bracket = bracketByPhase().get(phase.id);
           @if (bracket) {
             <section class="standings-page__bracket-section">
-              <h2 class="standings-page__bracket-title">{{ phase.name }}</h2>
+              <h2 class="standings-page__bracket-title">{{ bracketTitle(phase) }}</h2>
 
               @if (bracket.rounds.length === 0) {
                 <p class="standings-page__empty">
@@ -226,10 +243,11 @@
     }
 
     @if (activeTab() === 'ranking') {
-      @if (finalRanking().length === 0) {
-        <p class="standings-page__empty">{{ 'standings.finalRankingEmpty' | transloco }}</p>
-      } @else {
-        @if (podium(); as p) {
+      @for (section of rankingSections(); track section.key) {
+        @if (section.label) {
+          <h2 class="standings-page__group-title">{{ section.label }}</h2>
+        }
+        @if (section.podium; as p) {
           <div class="standings-page__podium">
             <div class="standings-page__podium-step standings-page__podium-step--2">
               <span class="standings-page__podium-rank">2</span>
@@ -258,9 +276,9 @@
           </div>
         }
 
-        @if (finalRankingRest().length > 0) {
+        @if (section.rest.length > 0) {
           <ion-list>
-            @for (row of finalRankingRest(); track row.teamId + row.phaseId) {
+            @for (row of section.rest; track row.teamId + row.phaseId) {
               <ion-item>
                 <ion-label>
                   <h2>
@@ -276,6 +294,8 @@
             }
           </ion-list>
         }
+      } @empty {
+        <p class="standings-page__empty">{{ 'standings.finalRankingEmpty' | transloco }}</p>
       }
     }
   </ion-content>

@@ -1092,7 +1092,9 @@
     "noMatches": "Kein Spiel für diese Phase.",
     "unscheduled": "Nicht geplant",
     "forfeit": "Forfait",
-    "knockoutTab": "Finalrunde"
+    "knockoutTab": "Finalrunde",
+    "all": "Alle",
+    "poolsTab": "Gruppenphasen"
   },
   "standings": {
     "noPhase": "Keine Phase für diese Kategorie.",
@@ -1130,7 +1132,8 @@
       "gameDiffFull": "Spieldifferenz",
       "pointDiff": "Punktdiff.",
       "pointDiffFull": "Punktdifferenz"
-    }
+    },
+    "noDivision": "Ohne Niveau"
   },
   "teamSearch": {
     "allCategories": "Alle",
