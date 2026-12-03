@@ -187,6 +187,7 @@ function describeError(error: unknown): string {
     .slice(0, 200);
 }
 
+import { gameFormatLabel } from 'shared-models';
 @Component({
   selector: 'app-organizer-tournament-wizard-page',
   imports: [
@@ -412,7 +413,10 @@ export class OrganizerTournamentWizardPage {
     if (this.gameFormat() && !formats.includes(this.gameFormat())) {
       formats.unshift(this.gameFormat());
     }
-    return formats.map((format) => ({ value: format, label: format }));
+    return formats.map((format) => ({
+      value: format,
+      label: gameFormatLabel(format, this.sportName(), this.transloco.getActiveLang()),
+    }));
   });
   protected readonly clubSearch = inject(ClubSearchService).autocomplete(
     () => this.clubSport() ?? 'football',

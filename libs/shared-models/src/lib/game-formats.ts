@@ -49,3 +49,21 @@ export function defaultGameFormat(
   }
   return formats[0];
 }
+
+/**
+ * How a format reads: in French, football's « 8 vs 8 » shows as « Foot à 8 »
+ * (the value stored stays « 8 vs 8 », so every tournament reads the same).
+ * Other sports and languages keep the stored format.
+ */
+export function gameFormatLabel(
+  format: string | null | undefined,
+  sportName: string | null | undefined,
+  lang: string | null | undefined,
+): string {
+  if (!format) return '';
+  const players = /^(\d+) vs \1$/.exec(format.trim())?.[1];
+  if (players && lang?.startsWith('fr') && sportKey(sportName ?? '') === 'football') {
+    return `Foot à ${players}`;
+  }
+  return format;
+}

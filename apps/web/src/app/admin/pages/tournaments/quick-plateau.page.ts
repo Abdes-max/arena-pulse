@@ -37,6 +37,7 @@ function todayIsoDate(): string {
  * as "Équipe 1..N" so the calendar exists right away; the organizer renames
  * them afterwards (review step).
  */
+import { gameFormatLabel } from 'shared-models';
 @Component({
   selector: 'app-quick-plateau-page',
   imports: [AutocompleteField, Button, Select, TextField, TranslocoPipe, RouterLink],
@@ -119,7 +120,10 @@ export class QuickPlateauPage {
   // Game format, required: the sport's list, preselected for the category
   // (e.g. U11 football -> 8 vs 8) until the organizer picks another one.
   protected readonly formatOptions = computed<SelectOption[]>(() =>
-    gameFormatsFor(this.sportName()).map((format) => ({ value: format, label: format })),
+    gameFormatsFor(this.sportName()).map((format) => ({
+      value: format,
+      label: gameFormatLabel(format, this.sportName(), this.languageService.language()),
+    })),
   );
   protected readonly format = linkedSignal(() =>
     defaultGameFormat(this.sportName(), this.categoryName()),

@@ -130,7 +130,7 @@
               [logoUrl]="t.logoUrl"
               [organizerName]="t.organizerName"
               [categories]="t.categoryNames ?? []"
-              [format]="t.format ?? null"
+              [format]="(t.format | gameFormat: t.sportName) || null"
               [registrationLabel]="t.band.label"
               [priceLabel]="t.band.price"
             />

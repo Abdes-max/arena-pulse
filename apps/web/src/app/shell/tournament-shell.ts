@@ -55,9 +55,12 @@ const THEME_MAP: Record<PublicTheme, ThemeName> = {
   CRIMSON_CHARGE: 'crimson-charge',
 };
 
+import { GameFormatPipe } from '../shared/game-format.pipe';
+
 @Component({
   selector: 'app-tournament-shell',
   imports: [
+    GameFormatPipe,
     Button,
     RouterOutlet,
     RouterLink,

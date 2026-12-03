@@ -56,9 +56,13 @@ const SPORT_DESCRIPTION_KEYS: Record<string, string> = {
 };
 const DEFAULT_SPORT_DESCRIPTION_KEY = 'landing.sports.description.default';
 
+import { GameFormatPipe } from '../../shared/game-format.pipe';
+
+import { gameFormatLabel } from 'shared-models';
 @Component({
   selector: 'app-landing-page',
   imports: [
+    GameFormatPipe,
     TimeFilter,
     RouterLink,
     Button,
@@ -155,10 +159,15 @@ export class LandingPage {
   // isTournamentCurrentOrUpcoming's own doc comment (shared with apps/mobile's
   // equivalent strip on tournament-entry.page.ts) for the endDate/
   // lastMatchDate fallback it applies.
+  private readonly gameFormatLang = inject(LanguageService).language;
   protected readonly marqueeTournaments = computed(() =>
     this.tournaments()
       .filter((t) => isTournamentCurrentOrUpcoming(t))
-      .map((t) => ({ ...t, logoUrl: this.logoUrl(t.logoUrl) })),
+      .map((t) => ({
+        ...t,
+        logoUrl: this.logoUrl(t.logoUrl),
+        format: gameFormatLabel(t.format, t.sportName, this.gameFormatLang()) || null,
+      })),
   );
 
   // listTournaments(50) caps the fetch, so a full page means "at least 50"

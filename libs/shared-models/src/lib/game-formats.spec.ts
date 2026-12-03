@@ -1,4 +1,4 @@
-import { defaultGameFormat, gameFormatsFor } from './game-formats';
+import { defaultGameFormat, gameFormatLabel, gameFormatsFor } from './game-formats';
 
 describe('gameFormatsFor', () => {
   it('lists the formats of a sport, whatever its case and accents', () => {
@@ -23,5 +23,16 @@ describe('defaultGameFormat', () => {
 
   it("takes the sport's first format otherwise", () => {
     expect(defaultGameFormat('Basketball')).toBe('3x3');
+  });
+});
+
+describe('gameFormatLabel', () => {
+  it('reads « Foot à 8 » for football in French only', () => {
+    expect(gameFormatLabel('8 vs 8', 'Football', 'fr')).toBe('Foot à 8');
+    expect(gameFormatLabel('11 vs 11', 'football', 'fr')).toBe('Foot à 11');
+    expect(gameFormatLabel('8 vs 8', 'Football', 'en')).toBe('8 vs 8');
+    expect(gameFormatLabel('5 vs 5', 'Futsal', 'fr')).toBe('5 vs 5');
+    expect(gameFormatLabel('7 vs 7', 'Handball', 'fr')).toBe('7 vs 7');
+    expect(gameFormatLabel(null, 'Football', 'fr')).toBe('');
   });
 });

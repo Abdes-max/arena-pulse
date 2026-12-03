@@ -19,9 +19,12 @@ import { PublicSport, PublicTournamentDirectoryItem } from 'shared-models';
 
 const PAGE_SIZE = 20;
 
+import { GameFormatPipe } from '../../shared/game-format.pipe';
+
 @Component({
   selector: 'app-discover-page',
   imports: [
+    GameFormatPipe,
     RouterLink,
     LanguageSwitcher,
     Logo,

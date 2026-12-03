@@ -37,6 +37,7 @@ function todayIsoDate(): string {
  * "Équipe N" placeholders -- and its Publication step, which already knows
  * the IAP/Stripe payment paths, for publishing.
  */
+import { gameFormatLabel } from 'shared-models';
 @Component({
   selector: 'app-organizer-quick-plateau-page',
   imports: [
@@ -128,7 +129,10 @@ export class OrganizerQuickPlateauPage {
   // Game format, required: the sport's list, preselected for the category
   // (e.g. U11 football -> 8 vs 8) until the organizer picks another one.
   protected readonly formatOptions = computed<SelectOption[]>(() =>
-    gameFormatsFor(this.sportName()).map((format) => ({ value: format, label: format })),
+    gameFormatsFor(this.sportName()).map((format) => ({
+      value: format,
+      label: gameFormatLabel(format, this.sportName(), this.transloco.getActiveLang()),
+    })),
   );
   protected readonly format = linkedSignal(() =>
     defaultGameFormat(this.sportName(), this.categoryName()),

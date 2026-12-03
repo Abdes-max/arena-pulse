@@ -53,7 +53,7 @@
           @if (t.format || t.level) {
             <div class="tournament-shell__chips">
               @if (t.format; as format) {
-                <span class="tournament-shell__chip">{{ format }}</span>
+                <span class="tournament-shell__chip">{{ format | gameFormat: t.sportName }}</span>
               }
               @if (t.level; as level) {
                 <span class="tournament-shell__chip">{{ level }}</span>
