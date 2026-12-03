@@ -1,0 +1,31 @@
+# Manual, read-only: where the app stands in the App Store (versions in
+# review / live, latest TestFlight builds) and on Google Play (every track's
+# releases). Changes nothing -- used by the daily store routine to decide
+# whether to promote or submit, and by hand.
+#
+# Same secrets as deploy-ios.yml and deploy-android.yml.
+name: Store status
+
+on:
+  workflow_dispatch:
+
+jobs:
+  status:
+    name: Read App Store and Google Play status
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Read the stores
+        env:
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          BUNDLE_ID: com.arenapulse.mobile
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          PACKAGE_NAME: com.arenapulse.mobile
+        run: node infra/scripts/store-status.mjs
