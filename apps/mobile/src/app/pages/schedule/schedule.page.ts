@@ -5,19 +5,29 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { AssetUrlService, PublicApiService } from 'api-client';
 import { IonContent, IonLabel, IonSegment, IonSegmentButton } from '@ionic/angular/standalone';
 import { MatchCard, MatchCardTeam, MatchCardVariant, TextField } from 'design-system';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { LanguageService } from 'design-tokens';
-import { Category, CompetitionPhase, Match, RoundLabelLang, roundLabel } from 'shared-models';
+import {
+  CompetitionPhase,
+  CompetitionScope,
+  Match,
+  RoundLabelLang,
+  roundLabel,
+} from 'shared-models';
 import { TournamentContextService } from '../../core/tournament-context.service';
 import {
   MATCH_STATUS_FILTERS,
   MatchStatusFilter,
   matchStatusFilterOf,
 } from './match-status-filter';
+
+/** A phase with the category and the header pill (scope) it belongs to. */
+type ScopedPhase = CompetitionPhase & { categoryId: string; scopeKey: string };
 
 const ALL_TAB = 'all';
 const POOLS_TAB = 'pools';
@@ -46,9 +56,10 @@ export class SchedulePage {
   private readonly language = inject(LanguageService).language;
 
   protected readonly loading = signal(true);
-  protected readonly categories = signal<Category[]>([]);
-  protected readonly selectedCategoryId = signal('');
-  protected readonly phases = signal<CompetitionPhase[]>([]);
+  /** Categories come from the header (shared with the pills that filter them). */
+  protected readonly categories = this.context.categories;
+  /** Phases of the categories / levels picked in the header, tagged with their scope. */
+  protected readonly phases = signal<ScopedPhase[]>([]);
   protected readonly selectedPhaseId = signal('');
 
   // Same tabs as apps/web's schedule.page.ts: Toutes, Phases de poules,
@@ -93,23 +104,34 @@ export class SchedulePage {
     if (selected === KNOCKOUT_TAB) return this.knockoutPhases();
     return this.phases().filter((phase) => phase.id === selected);
   });
-  /** Several levels (divisions) in this category. */
-  private readonly severalLevels = computed(
-    () => new Set(this.phases().map((phase) => phase.divisionId)).size > 1,
+  /** Several categories / levels on screen. */
+  private readonly severalScopes = computed(
+    () => new Set(this.phases().map((phase) => phase.scopeKey)).size > 1,
+  );
+  private readonly severalCategories = computed(
+    () => new Set(this.phases().map((phase) => phase.categoryId)).size > 1,
   );
 
-  /** « Niveau 1 » -- the phase name only when a level has several of that kind. */
-  private levelLabel(phase: CompetitionPhase, siblings: CompetitionPhase[]): string {
-    const division = this.divisionName(phase.divisionId);
-    const sameLevel = siblings.filter((other) => other.divisionId === phase.divisionId).length;
-    if (!division) return phase.name;
-    return sameLevel > 1 ? `${division} · ${phase.name}` : division;
+  /**
+   * « U8 · Niveau 1 » (« Niveau 1 » when a single category is shown) -- the
+   * phase name only when a scope has several of that kind.
+   */
+  private levelLabel(phase: ScopedPhase, siblings: ScopedPhase[]): string {
+    const scope = this.scopeName(phase);
+    const sameScope = siblings.filter((other) => other.scopeKey === phase.scopeKey).length;
+    if (!scope) return phase.name;
+    return sameScope > 1 ? `${scope} · ${phase.name}` : scope;
   }
 
-  private divisionName(divisionId: string | null): string | null {
-    if (!divisionId) return null;
-    const category = this.categories().find((item) => item.id === this.selectedCategoryId());
-    return category?.divisions.find((division) => division.id === divisionId)?.name ?? null;
+  private scopeName(phase: ScopedPhase): string | null {
+    const category = this.categories().find((item) => item.id === phase.categoryId);
+    const division = category?.divisions.find((item) => item.id === phase.divisionId)?.name;
+    const separated = this.context.tournament()?.divisionsAsSeparateCompetitions ?? false;
+    const level = separated ? (division ?? null) : null;
+    if (this.severalCategories()) {
+      return level ? `${category?.name} · ${level}` : (category?.name ?? null);
+    }
+    return level;
   }
   protected readonly matches = signal<Match[]>([]);
   protected readonly query = signal('');
@@ -193,7 +215,12 @@ export class SchedulePage {
   });
 
   constructor() {
-    void this.loadCategories();
+    // Reloads whenever the header pills change (or the categories arrive).
+    effect(() => {
+      const scopes = this.context.selectedScopes();
+      const categories = this.categories();
+      untracked(() => void this.loadPhases(scopes, categories.length));
+    });
     effect(() => {
       if (this.context.lastMatchEvent()) {
         void this.loadMatches();
@@ -201,37 +228,46 @@ export class SchedulePage {
     });
   }
 
-  private async loadCategories(): Promise<void> {
+  private phasesToken = 0;
+
+  private async loadPhases(scopes: CompetitionScope[], categoryCount: number): Promise<void> {
     const slug = this.context.slug();
+    const token = ++this.phasesToken;
+    if (categoryCount === 0) {
+      this.loading.set(!this.context.tournament());
+      this.phases.set([]);
+      this.matches.set([]);
+      return;
+    }
     this.loading.set(true);
     try {
-      const categories = await this.api.listCategories(slug);
-      this.categories.set(categories);
-      if (categories.length > 0) {
-        this.selectedCategoryId.set(categories[0].id);
-        await this.loadPhases();
+      const keys = new Set(scopes.map((scope) => scope.key));
+      const categoryIds = [...new Set(scopes.map((scope) => scope.categoryId))];
+      const lists = await Promise.all(
+        categoryIds.map(async (categoryId) =>
+          (await this.api.listPhases(slug, categoryId)).map((phase): ScopedPhase => ({
+            ...phase,
+            categoryId,
+            scopeKey: this.context.scopeKeyOf(categoryId, phase.divisionId),
+          })),
+        ),
+      );
+      if (token !== this.phasesToken) return;
+      const phases = lists.flat().filter((phase) => !phase.isSeedPhase && keys.has(phase.scopeKey));
+      this.phases.set(phases);
+      if (phases.length > 0) {
+        const selected = this.selectedPhaseId();
+        const stillThere =
+          [ALL_TAB, POOLS_TAB, KNOCKOUT_TAB].includes(selected) ||
+          phases.some((phase) => phase.id === selected);
+        this.selectedPhaseId.set(stillThere && selected ? selected : ALL_TAB);
+        await this.loadMatches();
+      } else {
+        this.selectedPhaseId.set('');
+        this.matches.set([]);
       }
     } finally {
-      this.loading.set(false);
-    }
-  }
-
-  protected async onCategoryChange(categoryId: string): Promise<void> {
-    this.selectedCategoryId.set(categoryId);
-    await this.loadPhases();
-  }
-
-  private async loadPhases(): Promise<void> {
-    const slug = this.context.slug();
-    const categoryId = this.selectedCategoryId();
-    const phases = await this.api.listPhases(slug, categoryId);
-    this.phases.set(phases);
-    if (phases.length > 0) {
-      this.selectedPhaseId.set(ALL_TAB);
-      await this.loadMatches();
-    } else {
-      this.selectedPhaseId.set('');
-      this.matches.set([]);
+      if (token === this.phasesToken) this.loading.set(false);
     }
   }
 
@@ -254,7 +290,7 @@ export class SchedulePage {
     return rounds;
   });
   /** Each match's phase, for the level shown on its card. */
-  private readonly phaseByMatch = signal(new Map<string, CompetitionPhase>());
+  private readonly phaseByMatch = signal(new Map<string, ScopedPhase>());
 
   // ion-segment's ionChange event types its value as SegmentValue (string |
   // number) | undefined, even though every value bound here is a string id.
@@ -281,7 +317,7 @@ export class SchedulePage {
       })),
     );
     if (token !== this.loadToken) return;
-    const byMatch = new Map<string, CompetitionPhase>();
+    const byMatch = new Map<string, ScopedPhase>();
     for (const { phase, matches } of lists) {
       for (const match of matches) byMatch.set(match.id, phase);
     }
@@ -320,9 +356,8 @@ export class SchedulePage {
     if (match.isThirdPlaceMatch) {
       return this.transloco.translate('home.competition.thirdPlace', {}, lang);
     }
-    const level = this.severalLevels()
-      ? this.divisionName(this.phaseByMatch().get(match.id)?.divisionId ?? null)
-      : null;
+    const phase = this.phaseByMatch().get(match.id);
+    const level = this.severalScopes() && phase ? this.scopeName(phase) : null;
     const prefix = level ? `${level} · ` : '';
     const totalRounds = match.knockoutBracketId
       ? this.roundsByBracket().get(match.knockoutBracketId)

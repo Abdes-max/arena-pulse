@@ -1033,7 +1033,10 @@
     "menu": "Menu",
     "openInMaps": "Open in your maps app",
     "navigationTitle": "Get directions with",
-    "navigationCancel": "Cancel"
+    "navigationCancel": "Cancel",
+    "scope": {
+      "noDivision": "No division"
+    }
   },
   "home": {
     "sections": {
