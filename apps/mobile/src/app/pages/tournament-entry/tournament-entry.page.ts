@@ -40,9 +40,13 @@ import { environment } from '../../../environments/environment';
 
 const PAGE_SIZE = 20;
 
+import { GameFormatPipe } from '../../shared/game-format.pipe';
+
+import { gameFormatLabel } from 'shared-models';
 @Component({
   selector: 'app-tournament-entry-page',
   imports: [
+    GameFormatPipe,
     Button,
     TimeFilter,
     IonContent,
@@ -110,10 +114,15 @@ export class TournamentEntryPage {
   // Live/upcoming-only, same as apps/web's landing.page marqueeTournaments --
   // see isTournamentCurrentOrUpcoming's own doc comment for the endDate/
   // lastMatchDate fallback it applies.
+  private readonly gameFormatLang = inject(LanguageService).language;
   protected readonly marqueeTournaments = computed(() =>
     this.tournaments()
       .filter((t) => isTournamentCurrentOrUpcoming(t))
-      .map((t) => ({ ...t, logoUrl: this.logoUrl(t.logoUrl) })),
+      .map((t) => ({
+        ...t,
+        logoUrl: this.logoUrl(t.logoUrl),
+        format: gameFormatLabel(t.format, t.sportName, this.gameFormatLang()) || null,
+      })),
   );
 
   // --- "Événements publiés" section: server-side directory search (mirrors

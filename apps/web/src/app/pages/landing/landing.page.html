@@ -330,7 +330,7 @@
               [location]="t.location"
               [logoUrl]="logoUrl(t.logoUrl)"
               [categories]="t.categoryNames ?? []"
-              [format]="t.format ?? null"
+              [format]="(t.format | gameFormat: t.sportName) || null"
               [tag]="
                 openRegistrationIds()?.has(t.id)
                   ? ('discover.filters.registrationOpen' | transloco)

@@ -57,6 +57,7 @@ const TIME_LABEL_KEYS: Record<TimeFilter, string> = {
   PAST: 'admin.tournamentList.time.past',
 };
 
+import { gameFormatLabel } from 'shared-models';
 @Component({
   selector: 'app-tournament-list-page',
   imports: [
@@ -254,9 +255,10 @@ export class TournamentListPage {
    */
   /** Categories, then format and level, as small chips under the name. */
   protected detailChips(tournament: Tournament): string[] | null {
-    const chips = [...(tournament.categoryNames ?? []), tournament.format].filter(
-      (chip): chip is string => !!chip,
-    );
+    const chips = [
+      ...(tournament.categoryNames ?? []),
+      gameFormatLabel(tournament.format, tournament.sportName, this.languageService.language()),
+    ].filter((chip): chip is string => !!chip);
     return chips.length ? chips : null;
   }
 

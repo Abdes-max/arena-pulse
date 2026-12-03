@@ -88,6 +88,7 @@ const STATUS_LABEL_KEYS: Record<TournamentStatus, string> = {
   ARCHIVED: 'admin.tournamentList.status.archived',
 };
 
+import { gameFormatLabel } from 'shared-models';
 @Component({
   selector: 'app-tournament-form-page',
   imports: [
@@ -168,7 +169,10 @@ export class TournamentFormPage {
     if (current && !formats.includes(current)) {
       formats.unshift(current);
     }
-    return formats.map((format) => ({ value: format, label: format }));
+    return formats.map((format) => ({
+      value: format,
+      label: gameFormatLabel(format, this.selectedSportName(), this.languageService.language()),
+    }));
   });
   protected readonly organizerByClub = signal(false);
   protected readonly organizerClubId = signal('');

@@ -45,6 +45,7 @@ const STATUS_FILTERS: StatusFilter[] = [
 ];
 const TIME_FILTERS: TimeFilter[] = ['ALL', 'UPCOMING', 'PAST'];
 
+import { gameFormatLabel } from 'shared-models';
 @Component({
   selector: 'app-organizer-tournaments-page',
   imports: [
@@ -314,9 +315,11 @@ export class OrganizerTournamentsPage {
   // tournament-list.page.ts metaLine.
   /** Categories, then format and level, as small chips under the meta line. */
   protected detailChips(tournament: OrganizerTournament): string[] | null {
-    const chips = [...(tournament.categoryNames ?? []), tournament.format, tournament.level].filter(
-      (chip): chip is string => !!chip,
-    );
+    const chips = [
+      ...(tournament.categoryNames ?? []),
+      gameFormatLabel(tournament.format, tournament.sportName, this.transloco.getActiveLang()),
+      tournament.level,
+    ].filter((chip): chip is string => !!chip);
     return chips.length ? chips : null;
   }
 
