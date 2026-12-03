@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AssetUrlService, PublicApiService } from 'api-client';
 import { IonButton, IonContent } from '@ionic/angular/standalone';
@@ -145,6 +146,13 @@ export class TeamDetailPage {
       await this.loadGroupTable(slug, team);
     } catch (error) {
       const cached = this.cache.get<PublicTeamDetail>(cacheKey);
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        // A favorite team that no longer exists: forget it, show the list.
+        this.favorites.remove(slug, teamId);
+        this.favorites.showTeamListOnce();
+        void this.router.navigate(['/', slug, 'team'], { replaceUrl: true });
+        return;
+      }
       if (this.cache.isNetworkFailure(error) && cached) {
         this.team.set(cached.data);
         this.cachedAt.set(cached.cachedAt);

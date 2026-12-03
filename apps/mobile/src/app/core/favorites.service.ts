@@ -49,6 +49,14 @@ export class FavoritesService {
     return this.favoritesState().filter((favorite) => favorite.tournamentSlug === tournamentSlug);
   }
 
+  /** Forgets a favorite whose team no longer exists (deleted or recreated by the organizer). */
+  remove(tournamentSlug: string, teamId: string): void {
+    if (this.isFavorite(tournamentSlug, teamId)) {
+      const team = this.favoritesFor(tournamentSlug).find((favorite) => favorite.teamId === teamId);
+      this.toggle(tournamentSlug, teamId, team?.teamName ?? '');
+    }
+  }
+
   toggle(tournamentSlug: string, teamId: string, teamName: string): void {
     const current = this.favoritesState();
     const exists = current.some(
