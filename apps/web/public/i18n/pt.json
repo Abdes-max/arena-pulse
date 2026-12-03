@@ -336,7 +336,8 @@
     "noMatches": "Nenhum jogo para esta fase.",
     "unscheduled": "Por agendar",
     "forfeit": "desistência",
-    "knockoutTab": "Fase final"
+    "knockoutTab": "Fase final",
+    "poolsTab": "Fases de grupos"
   },
   "standings": {
     "noPhase": "Nenhuma fase para esta categoria.",

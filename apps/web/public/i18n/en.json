@@ -438,7 +438,8 @@
     "noMatches": "No match for this phase.",
     "unscheduled": "Unscheduled",
     "forfeit": "forfeit",
-    "knockoutTab": "Knockout stage"
+    "knockoutTab": "Knockout stage",
+    "poolsTab": "Group stages"
   },
   "standings": {
     "noPhase": "No phase for this category.",

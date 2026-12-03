@@ -438,7 +438,8 @@
     "noMatches": "Aucun match pour cette phase.",
     "unscheduled": "Non planifié",
     "forfeit": "forfait",
-    "knockoutTab": "Phases finales"
+    "knockoutTab": "Phases finales",
+    "poolsTab": "Phases de poules"
   },
   "standings": {
     "noPhase": "Aucune phase pour cette catégorie.",

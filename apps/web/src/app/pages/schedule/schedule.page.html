@@ -11,12 +11,14 @@
       [options]="phaseOptions()"
       (valueChange)="onPhaseChange($event)"
     />
-    @if (phaseTab() === 'knockout' && knockoutOptions().length > 2) {
+    @if (subPhaseOptions().length > 0) {
       <ap-tabs
         class="schedule-page__filters"
-        [label]="'schedule.knockoutTab' | transloco"
+        [label]="
+          (phaseTab() === 'pools' ? 'schedule.poolsTab' : 'schedule.knockoutTab') | transloco
+        "
         [value]="selectedPhaseId()"
-        [options]="knockoutOptions()"
+        [options]="subPhaseOptions()"
         (valueChange)="onPhaseChange($event)"
       />
     }

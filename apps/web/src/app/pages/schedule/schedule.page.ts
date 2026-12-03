@@ -29,6 +29,7 @@ import {
 } from 'shared-models';
 
 const ALL_PHASES_TAB = 'all';
+const POOLS_TAB = 'pools';
 const KNOCKOUT_TAB = 'knockout';
 // Leave headroom below the API's 100 requests per minute default.
 const REQUEST_INTERVAL_MS = 1_250;
@@ -160,6 +161,8 @@ export class SchedulePage {
         (match) =>
           phaseId === ALL_PHASES_TAB ||
           match.phase.id === phaseId ||
+          (phaseId === POOLS_TAB &&
+            this.poolPhases().some((phase) => phase.id === match.phase.id)) ||
           (phaseId === KNOCKOUT_TAB &&
             this.knockoutPhases().some((phase) => phase.id === match.phase.id)),
       )
@@ -353,8 +356,7 @@ export class SchedulePage {
       const ordered = lists.scopes.flatMap((item) => lists.results.get(item) ?? []);
       this.phases.set(ordered);
       if (!this.selectedPhaseId() && ordered.length) {
-        const first = ordered.find((phase) => phase.type !== 'KNOCKOUT') ?? ordered[0];
-        this.selectedPhaseId.set(lists.all ? ALL_PHASES_TAB : first.id);
+        this.selectedPhaseId.set(ALL_PHASES_TAB);
       }
     } catch (error) {
       this.applyRetryAfter(error);
@@ -427,8 +429,11 @@ export class SchedulePage {
   private readonly showAllScopes = computed(() => (this.context.selectedScopes()?.length ?? 0) > 1);
   private readonly phasesToLoad = computed(() => {
     const phases = this.phases();
-    if (this.showAllScopes()) {
+    if (this.showAllScopes() || this.selectedPhaseId() === ALL_PHASES_TAB) {
       return phases;
+    }
+    if (this.selectedPhaseId() === POOLS_TAB) {
+      return phases.filter((phase) => phase.type !== 'KNOCKOUT');
     }
     if (this.selectedPhaseId() === KNOCKOUT_TAB) {
       return phases.filter((phase) => phase.type === 'KNOCKOUT');
@@ -436,53 +441,48 @@ export class SchedulePage {
     return phases.filter((phase) => phase.id === this.selectedPhaseId());
   });
 
-  // Every knockout phase sits under a single "Phases finales" tab, which
-  // shows them all (like "Toutes" for the pools), with a sub-picker for one
-  // of them when there are several (levels, main cup, consolation...).
+  // Three tabs: Toutes (every match), Phases de poules and Phases finales,
+  // each of the last two with its own sub-tabs (Toutes, then one per level
+  // or bracket) when there are several.
+  private readonly poolPhases = computed(() =>
+    this.phases().filter((phase) => phase.type !== 'KNOCKOUT'),
+  );
   private readonly knockoutPhases = computed(() =>
     this.phases().filter((phase) => phase.type === 'KNOCKOUT'),
   );
+  private translate(key: string): string {
+    return this.transloco.translate(key, {}, this.languageService.language());
+  }
   protected readonly phaseOptions = computed(() => [
-    ...(this.showAllScopes()
-      ? [
-          {
-            value: ALL_PHASES_TAB,
-            label: this.transloco.translate('shell.scope.all', {}, this.languageService.language()),
-          },
-        ]
+    { value: ALL_PHASES_TAB, label: this.translate('shell.scope.all') },
+    ...(this.poolPhases().length > 0
+      ? [{ value: POOLS_TAB, label: this.translate('schedule.poolsTab') }]
       : []),
-    ...this.phases()
-      .filter((phase) => phase.type !== 'KNOCKOUT')
-      .map((phase) => ({ value: phase.id, label: this.phaseOptionLabel(phase) })),
     ...(this.knockoutPhases().length > 0
-      ? [
-          {
-            value: KNOCKOUT_TAB,
-            label: this.transloco.translate(
-              'schedule.knockoutTab',
-              {},
-              this.languageService.language(),
-            ),
-          },
-        ]
+      ? [{ value: KNOCKOUT_TAB, label: this.translate('schedule.knockoutTab') }]
       : []),
   ]);
-  protected readonly phaseTab = computed(() =>
-    this.selectedPhaseId() === KNOCKOUT_TAB ||
-    this.knockoutPhases().some((phase) => phase.id === this.selectedPhaseId())
-      ? KNOCKOUT_TAB
-      : this.selectedPhaseId(),
-  );
-  protected readonly knockoutOptions = computed(() => [
-    {
-      value: KNOCKOUT_TAB,
-      label: this.transloco.translate('shell.scope.all', {}, this.languageService.language()),
-    },
-    ...this.knockoutPhases().map((phase) => ({
-      value: phase.id,
-      label: this.phaseOptionLabel(phase),
-    })),
-  ]);
+  protected readonly phaseTab = computed(() => {
+    const selected = this.selectedPhaseId();
+    if (selected === POOLS_TAB || this.poolPhases().some((phase) => phase.id === selected)) {
+      return POOLS_TAB;
+    }
+    if (selected === KNOCKOUT_TAB || this.knockoutPhases().some((phase) => phase.id === selected)) {
+      return KNOCKOUT_TAB;
+    }
+    return ALL_PHASES_TAB;
+  });
+  /** Sub-tabs of the open tab (none for Toutes, or for a single phase). */
+  protected readonly subPhaseOptions = computed(() => {
+    const tab = this.phaseTab();
+    const phases =
+      tab === POOLS_TAB ? this.poolPhases() : tab === KNOCKOUT_TAB ? this.knockoutPhases() : [];
+    if (phases.length < 2) return [];
+    return [
+      { value: tab, label: this.translate('shell.scope.all') },
+      ...phases.map((phase) => ({ value: phase.id, label: this.phaseOptionLabel(phase) })),
+    ];
+  });
 
   protected onPhaseChange(phaseId: string): void {
     this.selectedPhaseId.set(phaseId);
