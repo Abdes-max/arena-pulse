@@ -40,6 +40,8 @@ import { TournamentContextService } from '../../core/tournament-context.service'
 interface GroupStandings {
   groupId: string;
   groupName: string;
+  /** The pool's level (division); absent in snapshots cached before levels. */
+  divisionId?: string | null;
   standings: Standings;
   qualifications: Qualification[];
 }
@@ -61,7 +63,8 @@ interface BracketPage {
   cards: BracketPageCard[];
 }
 
-type StandingsTab = 'pools' | 'final' | 'ranking';
+type StandingsTab = 'all' | 'pools' | 'final' | 'ranking';
+const ALL_LEVELS = 'all';
 
 // Swipe tuning for the round-pager below: a horizontal drag has to clear
 // this many px before release commits a page change (otherwise it snaps
@@ -86,6 +89,8 @@ interface CachedStandingsSnapshot {
   groupStandings: GroupStandings[];
   bracketByPhaseEntries: [string, BracketView][];
   finalRanking: FinalRankingRow[];
+  /** Final ranking of each level ("" = no level). */
+  rankingByLevelEntries?: [string, FinalRankingRow[]][];
 }
 
 @Component({
@@ -121,7 +126,10 @@ export class StandingsPage {
   protected readonly selectedCategoryId = signal('');
   protected readonly cachedAt = signal<number | null>(null);
 
-  protected readonly activeTab = signal<StandingsTab>('pools');
+  protected readonly activeTab = signal<StandingsTab>('all');
+  /** 'all' or a division id ("" for the teams without one). */
+  protected readonly level = signal(ALL_LEVELS);
+  private readonly rankingByLevel = signal(new Map<string, FinalRankingRow[]>());
 
   protected readonly phases = signal<CompetitionPhase[]>([]);
   protected readonly groupStandings = signal<GroupStandings[]>([]);
@@ -175,17 +183,88 @@ export class StandingsPage {
     });
     return map;
   });
-  protected readonly podium = computed(() => {
-    const ranking = this.finalRanking();
-    if (ranking.length < 3) {
-      return null;
-    }
-    const [first, second, third] = ranking;
-    return { first, second, third };
+  // Same tabs as apps/web's standings page: Toutes, Phases de poules,
+  // Phases finales, Classement final, then one sub-tab per level.
+  /** The category's levels (divisions) that have a phase, in division order. */
+  protected readonly levels = computed(() => {
+    const category = this.categories().find((item) => item.id === this.selectedCategoryId());
+    const used = new Set(
+      this.phases()
+        .filter((phase) => !phase.isSeedPhase)
+        .map((phase) => phase.divisionId ?? ''),
+    );
+    if (used.size < 2) return [];
+    const named = (category?.divisions ?? [])
+      .filter((division) => used.has(division.id))
+      .map((division) => ({ key: division.id, name: division.name }));
+    return used.has('')
+      ? [
+          ...named,
+          { key: '', name: this.transloco.translate('standings.noDivision', {}, this.language()) },
+        ]
+      : named;
   });
-  protected readonly finalRankingRest = computed(() => {
-    const ranking = this.finalRanking();
-    return this.podium() ? ranking.slice(3) : ranking;
+  protected readonly levelOptions = computed(() =>
+    this.levels().length > 1 && this.activeTab() !== 'all'
+      ? [
+          {
+            value: ALL_LEVELS,
+            label: this.transloco.translate('schedule.all', {}, this.language()),
+          },
+          ...this.levels().map((level) => ({ value: level.key, label: level.name })),
+        ]
+      : [],
+  );
+  private inLevel(divisionId: string | null | undefined): boolean {
+    const level = this.level();
+    return level === ALL_LEVELS || this.activeTab() === 'all' || (divisionId ?? '') === level;
+  }
+  private levelName(divisionId: string | null | undefined): string | null {
+    if (this.levels().length < 2) return null;
+    return this.levels().find((level) => level.key === (divisionId ?? ''))?.name ?? null;
+  }
+  protected readonly shownGroups = computed(() =>
+    this.groupStandings().filter((group) => this.inLevel(group.divisionId)),
+  );
+  protected readonly shownKnockoutPhases = computed(() =>
+    this.knockoutPhases().filter((phase) => this.inLevel(phase.divisionId)),
+  );
+  /** « Niveau 1 · Poule A » while several levels are on screen. */
+  protected groupTitle(group: GroupStandings): string {
+    const level =
+      this.level() === ALL_LEVELS || this.activeTab() === 'all'
+        ? this.levelName(group.divisionId)
+        : null;
+    return level ? `${level} · ${group.groupName}` : group.groupName;
+  }
+  /** The level is enough under Phases finales -- the bracket name only when a level has several. */
+  protected bracketTitle(phase: CompetitionPhase): string {
+    const level = this.levelName(phase.divisionId);
+    const sameLevel = this.knockoutPhases().filter(
+      (other) => other.divisionId === phase.divisionId,
+    ).length;
+    if (!level) return phase.name;
+    return sameLevel > 1 ? `${level} · ${phase.name}` : level;
+  }
+  /** One final ranking per level shown. */
+  protected readonly rankingSections = computed(() => {
+    const byLevel = this.rankingByLevel();
+    const levels = this.levels();
+    const keys = levels.length > 1 ? levels.map((level) => level.key) : [...byLevel.keys()];
+    return keys
+      .filter((key) => this.level() === ALL_LEVELS || key === this.level())
+      .map((key) => {
+        const rows = byLevel.get(key) ?? [];
+        const podium =
+          rows.length >= 3 ? { first: rows[0], second: rows[1], third: rows[2] } : null;
+        return {
+          key,
+          label: levels.length > 1 ? (levels.find((level) => level.key === key)?.name ?? '') : '',
+          podium,
+          rest: podium ? rows.slice(3) : rows,
+        };
+      })
+      .filter((section) => section.podium || section.rest.length > 0);
   });
 
   constructor() {
@@ -287,11 +366,12 @@ export class StandingsPage {
   // category actually has.
   // A finished tournament opens on its final ranking instead.
   private syncActiveTabToAvailability(): void {
+    this.level.set(ALL_LEVELS);
     if (this.context.tournament()?.isFinished && this.hasFinalPhase()) {
       this.activeTab.set('ranking');
       return;
     }
-    this.activeTab.set(this.hasGroupStagePhase() ? 'pools' : 'final');
+    this.activeTab.set('all');
   }
 
   // One "page" per round -- the third-place match rides along on the last
@@ -441,7 +521,9 @@ export class StandingsPage {
   }
 
   protected onTabChange(value: string | number | undefined): void {
-    this.activeTab.set(value === 'final' || value === 'ranking' ? value : 'pools');
+    this.activeTab.set(
+      value === 'final' || value === 'ranking' || value === 'all' ? value : 'pools',
+    );
   }
 
   protected retry(): void {
@@ -461,6 +543,7 @@ export class StandingsPage {
           phase.groups.map(async (group) => ({
             groupId: group.id,
             groupName: group.name,
+            divisionId: phase.divisionId,
             standings: await this.api.getStandings(slug, group.id),
             qualifications: await this.api.getQualifications(slug, group.id),
           })),
@@ -479,6 +562,7 @@ export class StandingsPage {
       }
 
       let finalRanking: FinalRankingRow[] = [];
+      const rankingByLevel = new Map<string, FinalRankingRow[]>();
       if (knockoutPhases.length > 0) {
         const allBracketMatches = await Promise.all(
           knockoutPhases.map(async (phase) => ({
@@ -487,6 +571,16 @@ export class StandingsPage {
           })),
         );
         finalRanking = computeFinalRanking(allBracketMatches, this.language() as RoundLabelLang);
+        // Each level has its own final ranking: its teams never meet the other's.
+        for (const key of new Set(knockoutPhases.map((phase) => phase.divisionId ?? ''))) {
+          rankingByLevel.set(
+            key,
+            computeFinalRanking(
+              allBracketMatches.filter(({ phase }) => (phase.divisionId ?? '') === key),
+              this.language() as RoundLabelLang,
+            ),
+          );
+        }
       }
 
       this.phases.set(phases);
@@ -494,12 +588,14 @@ export class StandingsPage {
       this.bracketByPhase.set(bracketByPhase);
       this.pageIndexByPhase.set({});
       this.finalRanking.set(finalRanking);
+      this.rankingByLevel.set(rankingByLevel);
       this.cachedAt.set(null);
       this.cache.set(cacheKey, {
         phases,
         groupStandings,
         bracketByPhaseEntries: [...bracketByPhase.entries()],
         finalRanking,
+        rankingByLevelEntries: [...rankingByLevel.entries()],
       } satisfies CachedStandingsSnapshot);
     } catch (error) {
       const cached = this.cache.get<CachedStandingsSnapshot>(cacheKey);
@@ -509,6 +605,9 @@ export class StandingsPage {
         this.bracketByPhase.set(new Map(cached.data.bracketByPhaseEntries));
         this.pageIndexByPhase.set({});
         this.finalRanking.set(cached.data.finalRanking);
+        this.rankingByLevel.set(
+          new Map(cached.data.rankingByLevelEntries ?? [['', cached.data.finalRanking]]),
+        );
         this.cachedAt.set(cached.cachedAt);
       } else if (!cached) {
         this.errorMessage.set('publicApp.loadStandings');

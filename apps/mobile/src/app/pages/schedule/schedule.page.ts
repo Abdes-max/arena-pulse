@@ -19,6 +19,8 @@ import {
   matchStatusFilterOf,
 } from './match-status-filter';
 
+const ALL_TAB = 'all';
+const POOLS_TAB = 'pools';
 const KNOCKOUT_TAB = 'knockout';
 
 @Component({
@@ -49,20 +51,66 @@ export class SchedulePage {
   protected readonly phases = signal<CompetitionPhase[]>([]);
   protected readonly selectedPhaseId = signal('');
 
-  // Every knockout phase sits under a single "Phases finales" segment, with
-  // its own sub-picker when there are several (main cup, consolation...) --
-  // same as apps/web's schedule.page.ts.
+  // Same tabs as apps/web's schedule.page.ts: Toutes, Phases de poules,
+  // Phases finales, the last two with sub-tabs (Toutes, then one per level)
+  // when there are several. selectedPhaseId() holds a tab or a phase id.
   protected readonly nonKnockoutPhases = computed(() =>
     this.phases().filter((phase) => phase.type !== 'KNOCKOUT'),
   );
   protected readonly knockoutPhases = computed(() =>
     this.phases().filter((phase) => phase.type === 'KNOCKOUT'),
   );
-  protected readonly phaseTab = computed(() =>
-    this.knockoutPhases().some((phase) => phase.id === this.selectedPhaseId())
-      ? KNOCKOUT_TAB
-      : this.selectedPhaseId(),
+  protected readonly phaseTab = computed(() => {
+    const selected = this.selectedPhaseId();
+    if (selected === POOLS_TAB || this.nonKnockoutPhases().some((p) => p.id === selected)) {
+      return POOLS_TAB;
+    }
+    if (selected === KNOCKOUT_TAB || this.knockoutPhases().some((p) => p.id === selected)) {
+      return KNOCKOUT_TAB;
+    }
+    return ALL_TAB;
+  });
+  /** Sub-tabs of the open tab: Toutes, then each level (none for a single phase). */
+  protected readonly subPhaseOptions = computed(() => {
+    const tab = this.phaseTab();
+    const phases =
+      tab === POOLS_TAB
+        ? this.nonKnockoutPhases()
+        : tab === KNOCKOUT_TAB
+          ? this.knockoutPhases()
+          : [];
+    if (phases.length < 2) return [];
+    return [
+      { value: tab, label: this.transloco.translate('schedule.all', {}, this.language()) },
+      ...phases.map((phase) => ({ value: phase.id, label: this.levelLabel(phase, phases) })),
+    ];
+  });
+  /** Phases whose matches are shown for the current selection. */
+  private readonly shownPhases = computed(() => {
+    const selected = this.selectedPhaseId();
+    if (selected === ALL_TAB) return this.phases();
+    if (selected === POOLS_TAB) return this.nonKnockoutPhases();
+    if (selected === KNOCKOUT_TAB) return this.knockoutPhases();
+    return this.phases().filter((phase) => phase.id === selected);
+  });
+  /** Several levels (divisions) in this category. */
+  private readonly severalLevels = computed(
+    () => new Set(this.phases().map((phase) => phase.divisionId)).size > 1,
   );
+
+  /** « Niveau 1 » -- the phase name only when a level has several of that kind. */
+  private levelLabel(phase: CompetitionPhase, siblings: CompetitionPhase[]): string {
+    const division = this.divisionName(phase.divisionId);
+    const sameLevel = siblings.filter((other) => other.divisionId === phase.divisionId).length;
+    if (!division) return phase.name;
+    return sameLevel > 1 ? `${division} · ${phase.name}` : division;
+  }
+
+  private divisionName(divisionId: string | null): string | null {
+    if (!divisionId) return null;
+    const category = this.categories().find((item) => item.id === this.selectedCategoryId());
+    return category?.divisions.find((division) => division.id === divisionId)?.name ?? null;
+  }
   protected readonly matches = signal<Match[]>([]);
   protected readonly query = signal('');
 
@@ -179,7 +227,7 @@ export class SchedulePage {
     const phases = await this.api.listPhases(slug, categoryId);
     this.phases.set(phases);
     if (phases.length > 0) {
-      this.selectedPhaseId.set((this.nonKnockoutPhases()[0] ?? this.knockoutPhases()[0]).id);
+      this.selectedPhaseId.set(ALL_TAB);
       await this.loadMatches();
     } else {
       this.selectedPhaseId.set('');
@@ -188,23 +236,25 @@ export class SchedulePage {
   }
 
   protected async onPhaseChange(phaseId: string): Promise<void> {
-    if (
-      phaseId === this.selectedPhaseId() ||
-      (phaseId === KNOCKOUT_TAB && this.phaseTab() === KNOCKOUT_TAB)
-    ) {
+    if (phaseId === this.selectedPhaseId()) {
       return;
     }
-    this.selectedPhaseId.set(phaseId === KNOCKOUT_TAB ? this.knockoutPhases()[0].id : phaseId);
+    this.selectedPhaseId.set(phaseId);
     await this.loadMatches();
   }
 
-  // matches() only ever holds one phase's matches at a time (the currently
-  // selected category+phase tabs), so a single bracket size covers all of
-  // them -- see competitionLabel below.
-  private readonly selectedPhaseTotalRounds = computed(() => {
-    const phase = this.phases().find((p) => p.id === this.selectedPhaseId());
-    return phase?.knockoutBracket ? Math.log2(phase.knockoutBracket.size) : null;
+  /** Each bracket's number of rounds, for the round names (see competitionLabel). */
+  private readonly roundsByBracket = computed(() => {
+    const rounds = new Map<string, number>();
+    for (const phase of this.phases()) {
+      if (phase.knockoutBracket) {
+        rounds.set(phase.knockoutBracket.id, Math.log2(phase.knockoutBracket.size));
+      }
+    }
+    return rounds;
   });
+  /** Each match's phase, for the level shown on its card. */
+  private readonly phaseByMatch = signal(new Map<string, CompetitionPhase>());
 
   // ion-segment's ionChange event types its value as SegmentValue (string |
   // number) | undefined, even though every value bound here is a string id.
@@ -216,17 +266,27 @@ export class SchedulePage {
     this.query.set(query);
   }
 
+  private loadToken = 0;
+
   private async loadMatches(): Promise<void> {
     const slug = this.context.slug();
-    const phase = this.phases().find((p) => p.id === this.selectedPhaseId());
-    if (!phase) {
-      return;
-    }
-    this.matches.set(
-      phase.knockoutBracket
-        ? await this.api.listBracketMatches(slug, phase.knockoutBracket.id)
-        : await this.api.listPhaseMatches(slug, phase.id),
+    const phases = this.shownPhases();
+    const token = ++this.loadToken;
+    const lists = await Promise.all(
+      phases.map(async (phase) => ({
+        phase,
+        matches: phase.knockoutBracket
+          ? await this.api.listBracketMatches(slug, phase.knockoutBracket.id)
+          : await this.api.listPhaseMatches(slug, phase.id),
+      })),
     );
+    if (token !== this.loadToken) return;
+    const byMatch = new Map<string, CompetitionPhase>();
+    for (const { phase, matches } of lists) {
+      for (const match of matches) byMatch.set(match.id, phase);
+    }
+    this.phaseByMatch.set(byMatch);
+    this.matches.set(lists.flatMap(({ matches }) => matches));
   }
 
   // ap-match-card is the shared design-system component web already uses
@@ -260,10 +320,18 @@ export class SchedulePage {
     if (match.isThirdPlaceMatch) {
       return this.transloco.translate('home.competition.thirdPlace', {}, lang);
     }
-    const totalRounds = this.selectedPhaseTotalRounds();
-    if (match.knockoutBracketId && totalRounds !== null) {
-      return roundLabel(totalRounds - match.round, lang);
+    const level = this.severalLevels()
+      ? this.divisionName(this.phaseByMatch().get(match.id)?.divisionId ?? null)
+      : null;
+    const prefix = level ? `${level} · ` : '';
+    const totalRounds = match.knockoutBracketId
+      ? this.roundsByBracket().get(match.knockoutBracketId)
+      : undefined;
+    if (totalRounds !== undefined) {
+      return prefix + roundLabel(totalRounds - match.round, lang);
     }
-    return this.transloco.translate('home.competition.round', { round: match.round }, lang);
+    return (
+      prefix + this.transloco.translate('home.competition.round', { round: match.round }, lang)
+    );
   }
 }
