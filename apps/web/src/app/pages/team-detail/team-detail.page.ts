@@ -7,7 +7,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Badge, Button, MatchCard, MatchCardTeam, MatchCardVariant } from 'design-system';
 import { AssetUrlService, PublicApiService } from 'api-client';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -36,6 +37,7 @@ import {
 export class TeamDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(PublicApiService);
+  private readonly router = inject(Router);
   private readonly context = inject(TournamentContextService);
   private readonly favorites = inject(FavoritesService);
   protected readonly assetUrl = inject(AssetUrlService);
@@ -170,7 +172,19 @@ export class TeamDetailPage {
       this.groupStandings.set(standings);
       this.qualifications.set(qualifications);
       this.phases.set(phases);
-    } catch {
+    } catch (error) {
+      // A favorite team that no longer exists (the organizer deleted or
+      // recreated the teams): forget it and show the list instead of
+      // trapping the Équipes tab on an error.
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        this.favorites.remove(slug, teamId);
+        this.favorites.showTeamListOnce();
+        void this.router.navigate(this.teamsLink(), {
+          replaceUrl: true,
+          queryParamsHandling: 'preserve',
+        });
+        return;
+      }
       this.errorMessage.set('teamDetail.loadError');
     } finally {
       this.loading.set(false);
