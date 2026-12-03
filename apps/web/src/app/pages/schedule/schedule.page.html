@@ -11,7 +11,7 @@
       [options]="phaseOptions()"
       (valueChange)="onPhaseChange($event)"
     />
-    @if (phaseTab() === 'knockout' && knockoutOptions().length > 1) {
+    @if (phaseTab() === 'knockout' && knockoutOptions().length > 2) {
       <ap-tabs
         class="schedule-page__filters"
         [label]="'schedule.knockoutTab' | transloco"
