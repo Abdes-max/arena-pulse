@@ -154,9 +154,9 @@ describe('ScheduleGenerationService', () => {
       createPlannedMatches: jest.fn().mockResolvedValue([]),
     };
     const knownFields = [
-      { id: 'field-1' },
-      { id: 'field-2' },
-      { id: 'field-3' },
+      { id: 'field-1', venueId: 'v1', position: 0, name: 'field-1' },
+      { id: 'field-2', venueId: 'v1', position: 0, name: 'field-2' },
+      { id: 'field-3', venueId: 'v1', position: 0, name: 'field-3' },
     ];
     prisma.field.findMany.mockImplementation(
       ({ where }: { where: { id: { in: string[] } } }) =>

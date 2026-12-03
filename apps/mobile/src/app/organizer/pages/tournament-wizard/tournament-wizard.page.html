@@ -1203,6 +1203,9 @@
                       [disabled]="generatingSchedule()"
                       (click)="generateFullSchedule(true)"
                     >
+                      @if (generatingSchedule()) {
+                        <span class="ap-inline-spinner" aria-hidden="true"></span>
+                      }
                       {{
                         (confirm.played > 0
                           ? 'organizer.wizard.calendar.confirmOverwritePlayed'
@@ -1218,6 +1221,9 @@
                 [disabled]="generatingSchedule()"
                 (click)="generateSchedule()"
               >
+                @if (generatingSchedule()) {
+                  <span class="ap-inline-spinner" aria-hidden="true"></span>
+                }
                 {{
                   (generatingSchedule()
                     ? 'organizer.wizard.calendar.generating'
