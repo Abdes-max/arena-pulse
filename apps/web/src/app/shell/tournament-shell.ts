@@ -131,6 +131,11 @@ export class TournamentShell {
   protected isScopeSelected(scope: CompetitionScope): boolean {
     return this.context.selectedScopeKeys()?.includes(scope.key) ?? false;
   }
+  /** Filled pill: picked, or nothing picked yet (everything is shown). */
+  protected isScopeShown(scope: CompetitionScope): boolean {
+    const keys = this.context.selectedScopeKeys() ?? [];
+    return keys.length === 0 || keys.includes(scope.key);
+  }
 
   protected scopeLabel(scope: CompetitionScope, noDivision: string): string {
     const category = this.context.categories().find(({ id }) => id === scope.categoryId);

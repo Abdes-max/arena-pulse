@@ -70,6 +70,12 @@ export class TournamentContextService implements OnDestroy {
     return this.selectedScopeKeys().includes(scope.key);
   }
 
+  /** Filled pill: picked, or nothing picked yet (everything is shown). */
+  isScopeShown(scope: CompetitionScope): boolean {
+    const keys = this.selectedScopeKeys();
+    return keys.length === 0 || keys.includes(scope.key);
+  }
+
   /** « U8 · Niveau 1 » (or « U8 »), as on the web header. */
   scopeLabel(scope: CompetitionScope, noDivision: string): string {
     const category = this.categories().find(({ id }) => id === scope.categoryId);

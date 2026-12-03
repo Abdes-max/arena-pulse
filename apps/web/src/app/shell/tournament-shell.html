@@ -131,7 +131,7 @@
               <button
                 type="button"
                 class="tournament-shell__scope-option"
-                [class.tournament-shell__scope-option--selected]="isScopeSelected(scope)"
+                [class.tournament-shell__scope-option--selected]="isScopeShown(scope)"
                 [attr.aria-pressed]="isScopeSelected(scope)"
                 (click)="context.toggleScope(scope)"
               >
