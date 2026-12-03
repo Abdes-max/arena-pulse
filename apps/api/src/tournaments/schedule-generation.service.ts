@@ -307,24 +307,30 @@ export class ScheduleGenerationService {
 
     // One "competition" per category, or per category and division when
     // divisions play separately (each division then has its own phases).
+    // Their turn order: category position, then creation (categories often
+    // all keep position 0), then division position.
     const competitions = new Map<
       string,
-      { order: [number, number]; phases: typeof phases }
+      { order: [number, number, number]; phases: typeof phases }
     >();
     for (const phase of phases) {
       const key = `${phase.categoryId}|${phase.divisionId ?? ''}`;
       const entry = competitions.get(key) ?? {
         order: [
           phase.category.position,
+          phase.category.createdAt?.getTime() ?? 0,
           phase.division?.position ?? Number.MAX_SAFE_INTEGER,
-        ] as [number, number],
+        ] as [number, number, number],
         phases: [],
       };
       entry.phases.push(phase);
       competitions.set(key, entry);
     }
     const ordered = [...competitions.values()].sort(
-      (a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1],
+      (a, b) =>
+        a.order[0] - b.order[0] ||
+        a.order[1] - b.order[1] ||
+        a.order[2] - b.order[2],
     );
 
     const fieldCount = dto.fieldIds.length;
