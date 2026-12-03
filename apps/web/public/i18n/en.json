@@ -1625,7 +1625,9 @@
         "resetTitleTournament": "Empty the whole tournament’s schedule?",
         "resetTitleCategory": "Empty the schedule of {{name}}?",
         "resetBody": "Every match (pools and knockouts) will be deleted, scores included.",
-        "resetConfirm": "Empty the schedule"
+        "resetConfirm": "Empty the schedule",
+        "balanceFields": "Rotate teams across all fields",
+        "balanceFieldsHint": "Each team moves from field to field over its matches instead of always playing on the same one."
       }
     },
     "scores": {

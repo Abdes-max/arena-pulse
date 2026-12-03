@@ -285,6 +285,8 @@ export class TournamentCreationService {
       breakBetweenPhasesMinutes?: number;
       /** "categoryId|divisionId" keys, in turn order; omitted: every category. */
       competitions?: string[];
+      /** Each team moves around the fields instead of staying on the same one. */
+      balanceFields?: boolean;
       overwrite?: boolean;
     },
   ): Promise<{ matches: number }> {

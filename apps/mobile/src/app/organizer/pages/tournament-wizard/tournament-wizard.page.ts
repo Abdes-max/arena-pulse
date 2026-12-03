@@ -2564,6 +2564,8 @@ export class OrganizerTournamentWizardPage {
     }
   }
   protected readonly breakBetweenPhasesMinutes = signal('15');
+  /** « Faire tourner les équipes sur tous les terrains ». */
+  protected readonly balanceFields = signal(false);
   /** Set while asking to replace the existing calendar (what it holds). */
   protected readonly overwriteConfirm = signal<{ matches: number; played: number } | null>(null);
 
@@ -2598,6 +2600,7 @@ export class OrganizerTournamentWizardPage {
           Number.parseInt(this.breakBetweenPhasesMinutes(), 10) || 0,
         ),
         competitions: this.generationCompetitions(),
+        balanceFields: this.balanceFields(),
         overwrite,
       });
       await this.loadCalendarForScope(this.selectedCompetitionKey());

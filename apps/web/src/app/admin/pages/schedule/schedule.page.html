@@ -159,6 +159,18 @@
               }
             </div>
 
+            <label class="schedule-page__check">
+              <input
+                type="checkbox"
+                [checked]="balanceFields()"
+                (change)="balanceFields.set(!balanceFields())"
+              />
+              <span>
+                <strong>{{ 'admin.schedule.full.balanceFields' | transloco }}</strong>
+                <small>{{ 'admin.schedule.full.balanceFieldsHint' | transloco }}</small>
+              </span>
+            </label>
+
             <div class="schedule-page__actions">
               <ap-button type="button" [disabled]="generating()" (click)="generateFullSchedule()">
                 {{ 'admin.schedule.full.generate' | transloco }}

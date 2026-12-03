@@ -370,7 +370,9 @@
         "resetTitleCategory": "Empty the schedule of {{name}}?",
         "resetBody": "Every match (pools and knockouts) will be deleted, scores included.",
         "resetConfirm": "Empty the schedule",
-        "resetError": "Couldn't empty the schedule."
+        "resetError": "Couldn't empty the schedule.",
+        "balanceFields": "Rotate teams across all fields",
+        "balanceFieldsHint": "Each team moves from field to field over its matches instead of always playing on the same one."
       },
       "publish": {
         "visibilityTitle": "Visibility",

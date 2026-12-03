@@ -1137,6 +1137,21 @@
                 [value]="breakBetweenPhasesMinutes()"
                 (valueChange)="breakBetweenPhasesMinutes.set($event)"
               />
+              <label class="wizard-page__switchrow">
+                <span>
+                  <span class="wizard-page__switchrow-label">{{
+                    'organizer.wizard.calendar.balanceFields' | transloco
+                  }}</span>
+                  <span class="wizard-page__switchrow-hint">{{
+                    'organizer.wizard.calendar.balanceFieldsHint' | transloco
+                  }}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  [checked]="balanceFields()"
+                  (change)="balanceFields.set(!balanceFields())"
+                />
+              </label>
               @if (resetConfirm()) {
                 <div class="ap-overwrite-confirm ap-overwrite-confirm--played" role="alertdialog">
                   <strong>{{

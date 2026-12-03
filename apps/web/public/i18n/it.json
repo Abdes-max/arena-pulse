@@ -1523,7 +1523,9 @@
         "resetTitleTournament": "Svuotare il calendario di tutto il torneo?",
         "resetTitleCategory": "Svuotare il calendario di {{name}}?",
         "resetBody": "Tutte le partite (gironi e fasi finali) saranno cancellate, risultati compresi.",
-        "resetConfirm": "Svuota il calendario"
+        "resetConfirm": "Svuota il calendario",
+        "balanceFields": "Far ruotare le squadre su tutti i campi",
+        "balanceFieldsHint": "Ogni squadra cambia campo nel corso delle sue partite invece di giocare sempre sullo stesso."
       }
     },
     "scores": {
