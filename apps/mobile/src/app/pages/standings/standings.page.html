@@ -46,9 +46,6 @@
       (ionChange)="onTabChange($event.detail.value)"
       scrollable
     >
-      <ion-segment-button value="all">
-        <ion-label>{{ 'schedule.all' | transloco }}</ion-label>
-      </ion-segment-button>
       @if (hasGroupStagePhase()) {
         <ion-segment-button value="pools">
           <ion-label>{{ 'publicApp.poolStage' | transloco }}</ion-label>
