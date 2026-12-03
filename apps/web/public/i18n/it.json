@@ -374,7 +374,9 @@
       "gameDiffFull": "Differenza game",
       "pointDiff": "Diff. pt",
       "pointDiffFull": "Differenza punti"
-    }
+    },
+    "poolsTab": "Fase a gironi",
+    "noPhaseForView": "Nessuna fase di questo tipo per questo livello."
   },
   "teamDetail": {
     "loadError": "Impossibile caricare questa squadra.",

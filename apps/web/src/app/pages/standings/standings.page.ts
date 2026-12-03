@@ -10,6 +10,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import {
   Badge,
@@ -93,6 +94,9 @@ interface PagerDragState {
 
 const KNOCKOUT_TAB = 'knockout';
 
+/** The view chosen once for every level when several are shown together. */
+export type StandingsView = 'pools' | 'knockout' | 'final';
+
 @Component({
   selector: 'app-standings-scope',
   imports: [Badge, BracketMatch, MatchCard, DecimalPipe, Tabs, TranslocoPipe],
@@ -110,6 +114,8 @@ export class StandingsScope {
 
   readonly scope = input.required<CompetitionScope>();
   readonly label = input.required<string>();
+  /** Set by the page when several levels are shown: one tab bar for all of them. */
+  readonly view = input<StandingsView | null>(null);
 
   // Sets sports (padel, tennis, volleyball, badminton): the table counts sets
   // won/lost and the games/points difference instead of goals.
@@ -484,6 +490,33 @@ export class StandingsScope {
     }
   }
 
+  /** This level has nothing for the shared view (e.g. no knockout). */
+  protected readonly viewUnavailable = computed(() => {
+    const view = this.view();
+    if (!view || this.phases() === null) return false;
+    return view === 'pools'
+      ? this.groupStagePhases().length === 0
+      : this.knockoutPhases().length === 0;
+  });
+
+  private readonly followView = effect(() => {
+    const view = this.view();
+    const phases = this.phases();
+    if (!view || phases === null) return;
+    untracked(() => {
+      const selected = this.selectedTab();
+      const isKnockout = this.knockoutPhases().some((phase) => phase.id === selected);
+      const isPools = this.groupStagePhases().some((phase) => phase.id === selected);
+      if (view === 'pools' && !isPools) {
+        this.selectTab(this.groupStagePhases()[0]?.id ?? '');
+      } else if (view === 'knockout' && !isKnockout && this.knockoutPhases().length > 0) {
+        this.selectTab(KNOCKOUT_TAB);
+      } else if (view === 'final' && selected !== 'final') {
+        this.selectTab('final');
+      }
+    });
+  });
+
   protected selectTab(tabId: string): void {
     this.selectedRoundView.set('');
     this.selectedTab.set(tabId === KNOCKOUT_TAB ? this.knockoutPhases()[0].id : tabId);
@@ -715,16 +748,37 @@ export class StandingsScope {
 
 @Component({
   selector: 'app-standings-page',
-  imports: [StandingsScope, TranslocoPipe],
+  imports: [StandingsScope, Tabs, TranslocoPipe],
   template: `
     @if (loading()) {
       <p>{{ 'shell.loading' | transloco }}</p>
     } @else {
+      @if (sections().length > 1) {
+        <!-- One tab bar for every level, at the top like the Matchs page. -->
+        <ap-tabs
+          class="standings-page__shared-tabs"
+          [label]="'schedule.phaseLabel' | transloco"
+          [value]="sharedView()"
+          [options]="sharedViewOptions()"
+          (valueChange)="sharedView.set($any($event))"
+        />
+      }
       @for (section of sections(); track section.key) {
-        <app-standings-scope [scope]="section.scope" [label]="section.label" />
+        <app-standings-scope
+          [scope]="section.scope"
+          [label]="section.label"
+          [view]="sections().length > 1 ? sharedView() : null"
+        />
       } @empty {
         <p>{{ 'schedule.noCategories' | transloco }}</p>
       }
+    }
+  `,
+  // The page's own tab bar when several levels are shown together.
+  styles: `
+    .standings-page__shared-tabs {
+      display: block;
+      margin-bottom: var(--ap-space-6);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -735,6 +789,18 @@ export class StandingsPage {
   private readonly transloco = inject(TranslocoService);
 
   protected readonly loading = computed(() => this.context.selectedScopes() === null);
+  /** Shared by every level shown together; a finished tournament opens on the final ranking. */
+  protected readonly sharedView = signal<StandingsView>(
+    this.context.tournament()?.isFinished ? 'final' : 'pools',
+  );
+  protected readonly sharedViewOptions = computed(() => {
+    const t = (key: string) => this.transloco.translate(key, {}, this.language());
+    return [
+      { value: 'pools', label: t('standings.poolsTab') },
+      { value: 'knockout', label: t('schedule.knockoutTab') },
+      { value: 'final', label: t('standings.finalRankingTab') },
+    ];
+  });
   protected readonly sections = computed(() => {
     const slug = this.context.slug();
     const selected = this.context.selectedScopes();
