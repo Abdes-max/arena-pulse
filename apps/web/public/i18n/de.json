@@ -1500,7 +1500,7 @@
         "toggleDivisions": "Ganzes Turnier erstellen (alle Kategorien und Stufen abwechselnd)",
         "hint": "Die Kategorien spielen abwechselnd auf allen Plätzen (U11, dann U10, dann U11 …), danach die K.-o.-Runden nach den Gruppen und der Pause.",
         "breakBetweenPhasesLabel": "Pause zwischen Gruppen und K.-o.-Runden (Min.)",
-        "generate": "Ganzen Spielplan erstellen",
+        "generate": "Spielplan erstellen",
         "success": "Spielplan erstellt: {{matches}} Spiele.",
         "confirmTitle": "Bestehenden Spielplan ersetzen?",
         "confirmBody": "Der aktuelle Spielplan ({{matches}} Spiele) wird gelöscht und für alle Kategorien und Phasen neu erstellt.",
@@ -1508,7 +1508,17 @@
         "confirmCancel": "Abbrechen",
         "confirmOverwrite": "Ersetzen und neu erstellen",
         "confirmOverwritePlayed": "Ergebnisse löschen und neu erstellen",
-        "errorGeneric": "Der Turnierspielplan konnte nicht erstellt werden."
+        "errorGeneric": "Der Turnierspielplan konnte nicht erstellt werden.",
+        "scopeLabel": "Zu erstellender Spielplan",
+        "scopeTournament": "Das ganze Turnier",
+        "scopeCategory": "Nur {{name}}",
+        "orderHint": "Reihenfolge der Kategorien: Sie spielen abwechselnd auf allen Plätzen, in dieser Reihenfolge.",
+        "moveUp": "{{name}} nach oben",
+        "moveDown": "{{name}} nach unten",
+        "resetTitleTournament": "Spielplan des ganzen Turniers leeren?",
+        "resetTitleCategory": "Spielplan von {{name}} leeren?",
+        "resetBody": "Alle Spiele (Gruppen und K.-o.-Runden) werden gelöscht, Ergebnisse inklusive.",
+        "resetConfirm": "Spielplan leeren"
       }
     },
     "scores": {

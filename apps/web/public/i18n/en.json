@@ -1602,7 +1602,7 @@
         "toggleDivisions": "Generate the whole tournament (every category and division, taking turns)",
         "hint": "Categories take turns on every field (U11, then U10, then U11…), then the knockout stages after the pools and the break.",
         "breakBetweenPhasesLabel": "Break between pools and knockouts (min)",
-        "generate": "Generate the whole schedule",
+        "generate": "Generate the schedule",
         "success": "Schedule generated: {{matches}} matches.",
         "confirmTitle": "Replace the existing schedule?",
         "confirmBody": "The current schedule ({{matches}} matches) will be deleted, then generated again for every category and every stage.",
@@ -1610,7 +1610,17 @@
         "confirmCancel": "Cancel",
         "confirmOverwrite": "Replace and regenerate",
         "confirmOverwritePlayed": "Delete the scores and regenerate",
-        "errorGeneric": "Couldn't generate the tournament schedule."
+        "errorGeneric": "Couldn't generate the tournament schedule.",
+        "scopeLabel": "Schedule to generate",
+        "scopeTournament": "The whole tournament",
+        "scopeCategory": "Only {{name}}",
+        "orderHint": "Order of the categories: they take turns on every field, in this order.",
+        "moveUp": "Move {{name}} up",
+        "moveDown": "Move {{name}} down",
+        "resetTitleTournament": "Empty the whole tournament’s schedule?",
+        "resetTitleCategory": "Empty the schedule of {{name}}?",
+        "resetBody": "Every match (pools and knockouts) will be deleted, scores included.",
+        "resetConfirm": "Empty the schedule"
       }
     },
     "scores": {

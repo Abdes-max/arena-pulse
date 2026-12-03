@@ -149,16 +149,26 @@ export class SchedulePage {
   });
   protected readonly startDateTime = signal('');
   protected readonly shifting = signal(false);
-  // Knockout stage only -- its start isn't entered by hand, it's the pool
-  // phase's last scheduled match plus this pause (see generateAllBracketMatches).
-  protected readonly breakAfterPoolsMinutes = signal('');
   // « Générer tout le tournoi » : every category (and division) at once,
   // taking turns on every field, knockouts after the pools and this break.
   // Offered as soon as there is more than one competition.
   protected readonly fullScheduleAvailable = computed(() => this.categoryOptions().length > 1);
-  protected readonly fullScheduleMode = signal(true);
-  protected readonly useFullSchedule = computed(
-    () => this.fullScheduleAvailable() && this.fullScheduleMode(),
+  /** Whole tournament (default), or the selected category alone. */
+  protected readonly generationScope = signal<'tournament' | 'category'>('tournament');
+  /** The organizer's turn order of categories (option values), remembered per tournament. */
+  private readonly competitionOrder = signal<string[]>([]);
+  protected readonly orderedCompetitions = computed(() => {
+    const options = this.categoryOptions();
+    const order = this.competitionOrder();
+    const known = order
+      .map((value) => options.find((option) => option.value === value))
+      .filter((option): option is SelectOption => option !== undefined);
+    return [...known, ...options.filter((option) => !order.includes(option.value))];
+  });
+  protected readonly selectedCategoryLabel = computed(
+    () =>
+      this.categoryOptions().find((option) => option.value === this.selectedCategoryOption())
+        ?.label ?? '',
   );
   protected readonly breakBetweenPhasesMinutes = signal('15');
   /** Set while asking to replace the existing calendar (what it holds). */
@@ -171,7 +181,7 @@ export class SchedulePage {
   // creates to seed its bracket from (isSeedPhase) -- it never has matches,
   // so treating it as a real pool phase here would offer a useless "Poules"
   // tab and force entering a "temps de pause après les poules" that makes no
-  // sense when there are no pools to pause after. See generateAllKnockoutMatches.
+  // sense when there are no pools to pause after.
   protected readonly groupStagePhase = computed(
     () => this.phases().find((phase) => phase.type === 'GROUP_STAGE' && !phase.isSeedPhase) ?? null,
   );
@@ -247,6 +257,7 @@ export class SchedulePage {
   protected readonly hasReferees = computed(() => this.referees().length > 0);
 
   constructor() {
+    this.restoreCompetitionOrder();
     void this.loadCategories();
   }
 
@@ -420,7 +431,7 @@ export class SchedulePage {
         return;
       }
       this.phases.set(phases);
-      this.selectedPhaseType.set(this.groupStagePhase() ? 'GROUP_STAGE' : 'KNOCKOUT');
+      this.selectedPhaseType.set('ALL');
       await this.onPhaseTypeSelected();
     } catch {
       if (
@@ -432,13 +443,8 @@ export class SchedulePage {
     }
   }
 
-  protected async onPhaseTypeChange(type: string): Promise<void> {
-    this.selectedPhaseType.set(type as CompetitionPhaseType | 'ALL');
-    await this.onPhaseTypeSelected();
-  }
-
   private async onPhaseTypeSelected(): Promise<void> {
-    if (this.selectedPhaseType() === 'GROUP_STAGE') {
+    if (this.groupStagePhase()) {
       const phase = this.groupStagePhase();
       if (phase) {
         this.matchDurationMinutes.set(String(phase.matchDurationMinutes));
@@ -449,7 +455,7 @@ export class SchedulePage {
         // the backend's @Min(1) validation.
         this.refereesPerMatch.set(this.hasReferees() ? String(phase.refereesPerMatch) : '');
       }
-    } else if (this.selectedPhaseType() === 'KNOCKOUT') {
+    } else {
       // Tier 1 leads -- same convention as the qualification-tiers feature
       // (best-of-position joins tier 1's bracket), the organizer can still
       // override before generating.
@@ -553,190 +559,36 @@ export class SchedulePage {
   protected onRefereesPerMatchChange(value: string): void {
     this.refereesPerMatch.set(value);
   }
+  /** Set while asking to empty the calendar (of the chosen scope). */
+  protected readonly resetConfirm = signal(false);
 
-  protected onBreakAfterPoolsMinutesChange(value: string): void {
-    this.breakAfterPoolsMinutes.set(value);
-  }
-
-  protected async generateSchedule(): Promise<void> {
-    const organizationId = this.organization()?.id;
-    const phaseId = this.groupStagePhase()?.id;
-    const fieldIds = this.selectedFieldIds();
-    const startDateTime = this.startDateTime();
-    if (!organizationId || !phaseId) {
-      return;
-    }
-    if (fieldIds.length === 0) {
-      this.errorMessage.set('admin.schedule.errors.selectFieldForSchedule');
-      return;
-    }
-    if (!startDateTime) {
-      this.errorMessage.set('admin.schedule.errors.enterStartDateForSchedule');
-      return;
-    }
-    if (!this.isStartDateTimeWithinTournamentRange(startDateTime)) {
-      this.errorMessage.set('admin.schedule.errors.startDateOutsideTournamentRange');
-      return;
-    }
-    this.errorMessage.set(null);
-    this.generating.set(true);
-    const scopeKey = this.selectedCategoryOption();
-    const scopeGeneration = this.scopeGeneration;
-    const requestGeneration = ++this.scheduleGenerationRequest;
-    try {
-      const generated = await this.scheduleService.generateSchedule(
-        organizationId,
-        this.tournamentId,
-        phaseId,
-        {
-          fieldIds,
-          startDateTime: new Date(startDateTime).toISOString(),
-          matchDurationMinutes: this.matchDurationMinutes()
-            ? Number(this.matchDurationMinutes())
-            : undefined,
-          breakDurationMinutes: this.breakDurationMinutes()
-            ? Number(this.breakDurationMinutes())
-            : undefined,
-          refereesPerMatch: this.refereesPerMatch() ? Number(this.refereesPerMatch()) : undefined,
-        },
-      );
-      if (
-        requestGeneration !== this.scheduleGenerationRequest ||
-        !this.isCurrentScope(scopeGeneration, scopeKey)
-      ) {
-        return;
-      }
-      this.matches.set(generated);
-      // Round-robin fixtures need at least 2 teams per group -- a silent
-      // empty result here almost always means every group in this phase is
-      // still empty or has a single team (e.g. teams created but never
-      // assigned to a group on the Structure page).
-      if (generated.length === 0) {
-        this.errorMessage.set('admin.schedule.errors.noMatchesGenerated');
-      }
-      await this.loadTimeSlots();
-    } catch (error) {
-      if (
-        requestGeneration === this.scheduleGenerationRequest &&
-        this.isCurrentScope(scopeGeneration, scopeKey)
-      ) {
-        this.errorMessage.set(
-          error instanceof HttpErrorResponse && error.status === 409
-            ? 'admin.schedule.errors.matchesAlreadyExist'
-            : 'admin.schedule.errors.generateScheduleGeneric',
-        );
-      }
-    } finally {
-      if (requestGeneration === this.scheduleGenerationRequest) {
-        this.generating.set(false);
-      }
-    }
+  /** « Vider le calendrier »: asks first -- scores are lost too. */
+  protected resetSchedule(): void {
+    this.overwriteConfirm.set(null);
+    this.resetConfirm.set(true);
   }
 
   /**
-   * Generates every knockout tier's matches together (see
-   * BracketsService.generateAllMatches) -- with several tiers, they share
-   * fields in one continuous rotation, so they can't be generated one at a
-   * time the way a single bracket's matches are. Reserves a slot for every
-   * round of every tier up front (round 1 immediately gets real opponents;
-   * later rounds claim their reservation automatically once known, as their
-   * own scores validate). The start time is usually not entered by hand --
-   * it's the pool phase's last scheduled match plus the configured pause --
-   * except for a category with no real pool phase (KNOCKOUT_ONLY structure
-   * preset, see groupStagePhase), where the organizer picks it directly
-   * (reusing the same startDateTime field the pool-phase generation form
-   * uses, which is otherwise unreachable here since there's no "Poules" tab
-   * to show it on).
+   * Empties the whole tournament's calendar, or the selected category's
+   * (division's) -- pools and knockouts alike, following the same choice as
+   * the generation.
    */
-  protected async generateAllKnockoutMatches(): Promise<void> {
-    const organizationId = this.organization()?.id;
-    const categoryId = this.selectedCategoryId();
-    const fieldIds = this.selectedFieldIds();
-    const hasPoolPhase = this.groupStagePhase() !== null;
-    const breakAfterPoolsMinutes = this.breakAfterPoolsMinutes();
-    const startDateTime = this.startDateTime();
-    if (!organizationId || !categoryId) {
-      return;
-    }
-    if (fieldIds.length === 0) {
-      this.errorMessage.set('admin.schedule.errors.selectFieldForBrackets');
-      return;
-    }
-    if (hasPoolPhase && breakAfterPoolsMinutes === '') {
-      this.errorMessage.set('admin.schedule.errors.enterBreakAfterPools');
-      return;
-    }
-    if (!hasPoolPhase && !startDateTime) {
-      this.errorMessage.set('admin.schedule.errors.enterStartDateForBrackets');
-      return;
-    }
-    if (!hasPoolPhase && !this.isStartDateTimeWithinTournamentRange(startDateTime)) {
-      this.errorMessage.set('admin.schedule.errors.startDateOutsideTournamentRange');
-      return;
-    }
-    this.errorMessage.set(null);
-    this.generating.set(true);
-    const scopeKey = this.selectedCategoryOption();
-    const scopeGeneration = this.scopeGeneration;
-    const requestGeneration = ++this.bracketGenerationRequest;
-    try {
-      const generated = await this.competitionFormatsService.generateAllBracketMatches(
-        organizationId,
-        this.tournamentId,
-        categoryId,
-        {
-          fieldIds,
-          ...(this.divisionsSeparated() ? { divisionId: this.selectedDivisionId() } : {}),
-          ...(hasPoolPhase
-            ? { breakAfterPoolsMinutes: Number(breakAfterPoolsMinutes) }
-            : { startDateTime: new Date(startDateTime).toISOString() }),
-          matchDurationMinutes: this.matchDurationMinutes()
-            ? Number(this.matchDurationMinutes())
-            : undefined,
-          breakDurationMinutes: this.breakDurationMinutes()
-            ? Number(this.breakDurationMinutes())
-            : undefined,
-        },
-      );
-      if (
-        requestGeneration === this.bracketGenerationRequest &&
-        this.isCurrentScope(scopeGeneration, scopeKey)
-      ) {
-        this.matches.set(generated);
-        await this.loadTimeSlots();
-      }
-    } catch (error) {
-      if (
-        requestGeneration === this.bracketGenerationRequest &&
-        this.isCurrentScope(scopeGeneration, scopeKey)
-      ) {
-        this.errorMessage.set(
-          error instanceof HttpErrorResponse &&
-            typeof (error.error as { message?: unknown })?.message === 'string'
-            ? (error.error as { message: string }).message
-            : 'admin.schedule.errors.generateBracketsGeneric',
-        );
-      }
-    } finally {
-      if (requestGeneration === this.bracketGenerationRequest) {
-        this.generating.set(false);
-      }
-    }
-  }
-
-  protected async resetSchedule(): Promise<void> {
+  protected async confirmResetSchedule(): Promise<void> {
     const organizationId = this.organization()?.id;
     if (!organizationId) {
       return;
     }
+    this.resetConfirm.set(false);
     try {
-      await Promise.all(
-        this.activePhases().map((phase) =>
-          this.scheduleService.resetSchedule(organizationId, this.tournamentId, phase.id),
-        ),
+      const wholeTournament =
+        this.fullScheduleAvailable() && this.generationScope() === 'tournament';
+      await this.scheduleService.resetFullSchedule(
+        organizationId,
+        this.tournamentId,
+        wholeTournament ? undefined : this.generationCompetitions(),
       );
       this.matches.set([]);
-      await this.loadTimeSlots();
+      await Promise.all([this.loadMatches(), this.loadTimeSlots()]);
     } catch {
       this.errorMessage.set('admin.schedule.errors.resetSchedule');
     }
@@ -778,6 +630,7 @@ export class SchedulePage {
           fieldIds,
           startDateTime: new Date(startDateTime).toISOString(),
           alternate: true,
+          competitions: this.generationCompetitions(),
           breakBetweenPhasesMinutes: Number(this.breakBetweenPhasesMinutes()) || 0,
           matchDurationMinutes: this.matchDurationMinutes()
             ? Number(this.matchDurationMinutes())
@@ -808,6 +661,47 @@ export class SchedulePage {
       }
     } finally {
       this.generating.set(false);
+    }
+  }
+
+  /** "categoryId|divisionId" keys the API expects, from the category options. */
+  private generationCompetitions(): string[] {
+    const toKey = (value: string) => value.replace(/\|none$/, '|');
+    if (!this.fullScheduleAvailable() || this.generationScope() === 'category') {
+      return [toKey(this.selectedCategoryOption())];
+    }
+    return this.orderedCompetitions().map((option) => toKey(option.value));
+  }
+
+  protected moveCompetition(index: number, delta: -1 | 1): void {
+    const values = this.orderedCompetitions().map((option) => option.value);
+    const target = index + delta;
+    if (target < 0 || target >= values.length) {
+      return;
+    }
+    [values[index], values[target]] = [values[target], values[index]];
+    this.competitionOrder.set(values);
+    try {
+      localStorage.setItem(this.orderStorageKey(), JSON.stringify(values));
+    } catch {
+      // Storage unavailable: the order still holds until the page is left.
+    }
+  }
+
+  private orderStorageKey(): string {
+    return `tournarena.scheduleOrder.${this.tournamentId}`;
+  }
+
+  private restoreCompetitionOrder(): void {
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.orderStorageKey()) ?? '[]') as unknown;
+      if (Array.isArray(saved)) {
+        this.competitionOrder.set(
+          saved.filter((value): value is string => typeof value === 'string'),
+        );
+      }
+    } catch {
+      // Nothing saved, or unreadable: category order.
     }
   }
 

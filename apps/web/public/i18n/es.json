@@ -1500,7 +1500,7 @@
         "toggleDivisions": "Generar todo el torneo (todas las categorías y niveles por turnos)",
         "hint": "Las categorías se turnan en todos los campos (U11, luego U10, luego U11…), y después las fases finales tras los grupos y la pausa.",
         "breakBetweenPhasesLabel": "Pausa entre grupos y fases finales (min)",
-        "generate": "Generar todo el calendario",
+        "generate": "Generar el calendario",
         "success": "Calendario generado: {{matches}} partidos.",
         "confirmTitle": "¿Reemplazar el calendario existente?",
         "confirmBody": "El calendario actual ({{matches}} partidos) se borrará y se generará de nuevo para todas las categorías y fases.",
@@ -1508,7 +1508,17 @@
         "confirmCancel": "Cancelar",
         "confirmOverwrite": "Reemplazar y regenerar",
         "confirmOverwritePlayed": "Borrar los resultados y regenerar",
-        "errorGeneric": "No se pudo generar el calendario del torneo."
+        "errorGeneric": "No se pudo generar el calendario del torneo.",
+        "scopeLabel": "Calendario a generar",
+        "scopeTournament": "Todo el torneo",
+        "scopeCategory": "Solo {{name}}",
+        "orderHint": "Orden de las categorías: se turnan en todos los campos, en este orden.",
+        "moveUp": "Subir {{name}}",
+        "moveDown": "Bajar {{name}}",
+        "resetTitleTournament": "¿Vaciar el calendario de todo el torneo?",
+        "resetTitleCategory": "¿Vaciar el calendario de {{name}}?",
+        "resetBody": "Se borrarán todos los partidos (grupos y fases finales), resultados incluidos.",
+        "resetConfirm": "Vaciar el calendario"
       }
     },
     "scores": {

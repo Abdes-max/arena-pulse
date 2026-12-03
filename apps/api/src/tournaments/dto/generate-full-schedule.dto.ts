@@ -5,6 +5,8 @@ import {
   IsInt,
   IsISO8601,
   IsOptional,
+  IsString,
+  Matches,
   IsUUID,
   Max,
   Min,
@@ -22,6 +24,18 @@ export class GenerateFullScheduleDto {
 
   @IsISO8601()
   startDateTime!: string;
+
+  /**
+   * Which competitions take part, in their turn order: "categoryId|divisionId"
+   * ("categoryId|" for a category without divisions). Default: all of them,
+   * in category order. The others keep their calendar, avoided on the fields.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsString({ each: true })
+  @Matches(/^[0-9a-f-]{36}\|([0-9a-f-]{36})?$/, { each: true })
+  competitions?: string[];
 
   /** Categories (and divisions) take turns wave by wave; false: one after the other. Default true. */
   @IsOptional()

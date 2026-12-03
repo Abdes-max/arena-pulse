@@ -424,21 +424,64 @@
   @include section-card.section-card;
 }
 
-// « Générer tout le tournoi » switch.
-.schedule-page__full-toggle {
+// Whole tournament or one category.
+.schedule-page__scope {
   display: flex;
-  align-items: flex-start;
-  gap: var(--ap-space-2);
-  margin-bottom: var(--ap-space-4);
+  flex-wrap: wrap;
+  gap: var(--ap-space-4);
+  margin-bottom: var(--ap-space-3);
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: var(--ap-space-2);
+    cursor: pointer;
+  }
+}
+
+// The categories' turn order, moved with ↑ / ↓.
+.schedule-page__order {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-1);
+  margin: var(--ap-space-2) 0 var(--ap-space-4);
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--ap-space-2);
+    padding: var(--ap-space-2) var(--ap-space-3);
+    border: var(--ap-border-width) solid var(--ap-color-border);
+    border-radius: var(--ap-radius-md);
+    background: var(--ap-color-surface);
+  }
+}
+
+.schedule-page__order-rank {
+  min-width: 1.5em;
+  font-weight: 700;
+  color: var(--ap-color-muted);
+}
+
+.schedule-page__order-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.schedule-page__order-move {
+  width: 32px;
+  height: 32px;
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: var(--ap-radius-md);
+  background: transparent;
+  color: var(--ap-color-fg);
   cursor: pointer;
 
-  span {
-    display: flex;
-    flex-direction: column;
-  }
-
-  small {
-    color: var(--ap-color-muted);
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
   }
 }
 

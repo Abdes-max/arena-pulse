@@ -495,7 +495,7 @@ describe('ScheduleGenerationService.generateAll', () => {
       where: { id: { in: ['os1', 'os2'] } },
     });
     expect(prisma.competitionPhase.updateMany).toHaveBeenCalledWith({
-      where: { category: { tournamentId: 't1' } },
+      where: { id: { in: ['u11-pools'] } },
       data: { scoresValidatedAt: null },
     });
     expect(matches).toHaveLength(12);
@@ -512,8 +512,75 @@ describe('ScheduleGenerationService.generateAll', () => {
     });
 
     expect(prisma.competitionPhase.updateMany).toHaveBeenCalledWith({
-      where: { category: { tournamentId: 't1' } },
+      where: { id: { in: ['u11-pools', 'u10-pools'] } },
       data: { matchDurationMinutes: 8, breakDurationMinutes: 2 },
     });
+  });
+
+  it("follows the organizer's order of categories", async () => {
+    const { service, slots, matches } = setup([u11(), u10()]);
+
+    await service.generateAll('o1', 't1', {
+      fieldIds: FIELDS,
+      startDateTime: START,
+      competitions: ['cat-u10|', 'cat-u11|'],
+    });
+
+    expect(categoriesByStart(slots, matches).map(([, cat]) => cat)).toEqual([
+      'u10',
+      'u11',
+      'u10',
+      'u11',
+      'u10',
+      'u11',
+    ]);
+  });
+
+  it('generates one category on its own, around the other one’s slots', async () => {
+    const u10Busy = [
+      {
+        id: 'u10-slot',
+        fieldId: 'f1',
+        startTime: new Date('2026-12-05T09:00:00.000Z'),
+        endTime: new Date('2026-12-05T09:30:00.000Z'),
+      },
+    ];
+    const { service, prisma, slots, matches } = setup(
+      [u11(), u10()],
+      [],
+      u10Busy,
+    );
+
+    await service.generateAll('o1', 't1', {
+      fieldIds: FIELDS,
+      startDateTime: START,
+      competitions: ['cat-u11|'],
+    });
+
+    // Only U11's matches are looked up (and replaced), U10 is left alone.
+    expect(prisma.match.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [
+            { group: { phaseId: { in: ['u11-pools'] } } },
+            { knockoutBracket: { phaseId: { in: ['u11-pools'] } } },
+          ],
+        },
+      }),
+    );
+    expect(matches.every((m) => m.homeTeamId.startsWith('u11'))).toBe(true);
+    expectNoFieldOverlap([...slots, ...u10Busy]);
+  });
+
+  it('refuses an unknown category in the order', async () => {
+    const { service } = setup([u11()]);
+
+    await expect(
+      service.generateAll('o1', 't1', {
+        fieldIds: FIELDS,
+        startDateTime: START,
+        competitions: ['cat-unknown|'],
+      }),
+    ).rejects.toThrow('n’existe pas');
   });
 });
