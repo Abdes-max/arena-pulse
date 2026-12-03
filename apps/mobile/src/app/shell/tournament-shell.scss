@@ -42,6 +42,9 @@ ion-toolbar {
     );
   color: var(--ap-color-fg);
   border-bottom: var(--ap-border-width) solid var(--ap-color-border);
+  // Rounded bottom corners, as the organizer's tournament list header.
+  border-radius: 0 0 28px 28px;
+  overflow: hidden;
   transition:
     background-color var(--ap-motion-fast) var(--ap-easing-standard),
     color var(--ap-motion-fast) var(--ap-easing-standard);

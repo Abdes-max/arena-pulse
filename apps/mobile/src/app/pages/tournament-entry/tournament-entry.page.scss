@@ -6,6 +6,8 @@
   background: var(--ap-color-bg);
   color: var(--ap-color-fg);
   overflow: hidden;
+  // Rounded bottom corners, as the organizer's tournament list header.
+  border-radius: 0 0 28px 28px;
 
   // Scoped override, not a global redefinition: any ap-button rendered
   // inside this hero (the CTA row below) picks up the vivid marketing
