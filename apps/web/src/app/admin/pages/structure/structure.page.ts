@@ -371,6 +371,8 @@ export class StructurePage {
     );
   });
 
+  /** Categories that still have teams without a division. */
+  private readonly categoriesWithUnassignedTeams = signal<ReadonlySet<string>>(new Set());
   protected readonly categoryOptions = computed<SelectOption[]>(() =>
     this.categories().flatMap((category) =>
       !this.divisionsSeparated()
@@ -382,10 +384,15 @@ export class StructurePage {
                 value: `${category.id}|${division.id}`,
                 label: `${category.name} – ${division.name}`,
               })),
-              {
-                value: `${category.id}|none`,
-                label: `${category.name} – ${this.transloco.translate('admin.structure.noDivision')}`,
-              },
+              // « Sans division » only while some teams have no division.
+              ...(this.categoriesWithUnassignedTeams().has(category.id)
+                ? [
+                    {
+                      value: `${category.id}|none`,
+                      label: `${category.name} – ${this.transloco.translate('admin.structure.noDivision')}`,
+                    },
+                  ]
+                : []),
             ],
     ),
   );
@@ -729,6 +736,10 @@ export class StructurePage {
         this.tournamentId,
       );
       this.divisionsSeparated.set(tournament.divisionsAsSeparateCompetitions ?? false);
+      const allTeams = await this.teamsService.listTeams(organizationId, this.tournamentId);
+      this.categoriesWithUnassignedTeams.set(
+        new Set(allTeams.filter((team) => team.divisionId === null).map((team) => team.categoryId)),
+      );
       this.categories.set(categories);
       if (categories.length > 0) {
         const first = this.categoryOptions()[0]?.value ?? `${categories[0].id}|`;

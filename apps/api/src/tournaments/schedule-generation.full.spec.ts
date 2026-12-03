@@ -101,6 +101,20 @@ function setup(
     },
     referee: { findMany: jest.fn().mockResolvedValue([]) },
     team: { findMany: jest.fn().mockResolvedValue([]) },
+    category: {
+      count: jest
+        .fn()
+        .mockImplementation(({ where }: { where: { id: { in: string[] } } }) =>
+          Promise.resolve(
+            where.id.in.filter((id) =>
+              phases.some(
+                (phase) =>
+                  (phase as { category: { id: string } }).category.id === id,
+              ),
+            ).length,
+          ),
+        ),
+    },
     competitionPhase: {
       findMany: jest.fn().mockResolvedValue(phases),
       updateMany: jest.fn(),

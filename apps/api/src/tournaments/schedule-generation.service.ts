@@ -293,13 +293,13 @@ export class ScheduleGenerationService {
     // (re)generated, the others' slots are kept and avoided.
     if (dto.competitions?.length) {
       const keys = [...new Set(dto.competitions)];
-      const unknown = keys.filter((key) => !competitions.has(key));
-      if (unknown.length > 0) {
-        throw new BadRequestException(
-          'Une catégorie ou un niveau demandé n’existe pas dans ce tournoi.',
-        );
-      }
-      ordered = keys.map((key) => competitions.get(key)!);
+      // A category (or "no division" scope) of this tournament with no
+      // structure yet has nothing to schedule: skipped. A category from
+      // elsewhere is refused.
+      await this.assertCategoriesInTournament(tournamentId, keys);
+      ordered = keys
+        .filter((key) => competitions.has(key))
+        .map((key) => competitions.get(key)!);
     }
     const phaseIds = ordered.flatMap((competition) =>
       competition.phases.map((phase) => phase.id),
@@ -583,14 +583,7 @@ export class ScheduleGenerationService {
     let selected = phases;
     if (dto.competitions?.length) {
       const keys = new Set(dto.competitions);
-      const known = new Set(
-        phases.map((phase) => `${phase.categoryId}|${phase.divisionId ?? ''}`),
-      );
-      if ([...keys].some((key) => !known.has(key))) {
-        throw new BadRequestException(
-          'Une catégorie ou un niveau demandé n’existe pas dans ce tournoi.',
-        );
-      }
+      await this.assertCategoriesInTournament(tournamentId, [...keys]);
       selected = phases.filter((phase) =>
         keys.has(`${phase.categoryId}|${phase.divisionId ?? ''}`),
       );
@@ -817,6 +810,22 @@ export class ScheduleGenerationService {
       homeTeamId: fixture.awayTeamId,
       awayTeamId: fixture.homeTeamId,
     }));
+  }
+
+  /** Every "categoryId|divisionId" key names a category of this tournament. */
+  private async assertCategoriesInTournament(
+    tournamentId: string,
+    keys: string[],
+  ): Promise<void> {
+    const categoryIds = [...new Set(keys.map((key) => key.split('|')[0]))];
+    const found = await this.prisma.category.count({
+      where: { id: { in: categoryIds }, tournamentId },
+    });
+    if (found !== categoryIds.length) {
+      throw new BadRequestException(
+        'Une catégorie ou un niveau demandé n’existe pas dans ce tournoi.',
+      );
+    }
   }
 
   /**
