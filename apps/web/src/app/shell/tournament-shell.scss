@@ -79,8 +79,9 @@
   // what makes the hero's own text actually pick up that override.
   color: var(--ap-color-fg);
   border-bottom: var(--ap-border-width) solid var(--ap-color-border);
-  // Rounded bottom corners, as the organizer's tournament list header.
-  border-radius: 0 0 28px 28px;
+  // Rounded bottom corners, as the organizer's tournament list header --
+  // a bit tighter here, so the tabs scrolled to an edge clear the curve.
+  border-radius: 0 0 20px 20px;
   transition:
     background-color var(--ap-motion-fast) var(--ap-easing-standard),
     color var(--ap-motion-fast) var(--ap-easing-standard);
@@ -260,7 +261,9 @@
   gap: var(--ap-space-1);
   max-width: 1200px;
   margin: var(--ap-space-3) auto 0;
-  padding: 0 var(--ap-space-6) var(--ap-space-4);
+  // Bottom room clears the hero's rounded corners: the tabs scrolled to
+  // an edge stay above the curve instead of being cut by it.
+  padding: 0 var(--ap-space-6) var(--ap-space-5);
   overflow-x: auto;
   scrollbar-width: none;
 
