@@ -35,8 +35,12 @@ type PrismaMock = {
     count: jest.Mock;
   };
   category: { findMany: jest.Mock; create: jest.Mock; count: jest.Mock };
-  competitionPhase: { count: jest.Mock; findMany: jest.Mock };
-  match: { count: jest.Mock };
+  competitionPhase: {
+    count: jest.Mock;
+    findMany: jest.Mock;
+    deleteMany?: jest.Mock;
+  };
+  match: { count: jest.Mock; findFirst?: jest.Mock };
   timeSlot: { findMany: jest.Mock };
   team: { count: jest.Mock };
   division: { create: jest.Mock };
@@ -492,6 +496,42 @@ describe('TournamentsService', () => {
           theme: PublicTheme.PULSE_EMBER,
         }),
       ).resolves.toBeDefined();
+    });
+  });
+
+  describe('update / divisionsAsSeparateCompetitions', () => {
+    beforeEach(() => {
+      prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
+      prisma.category.findMany.mockResolvedValue([{ id: 'category-1' }]);
+      prisma.competitionPhase.deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 2 });
+      prisma.tournament.update.mockResolvedValue(tournamentFixture());
+    });
+
+    it('removes the divided categories’ structure once the calendar is empty', async () => {
+      prisma.match.findFirst = jest.fn().mockResolvedValue(null);
+
+      await service.update('org-1', 'tournament-1', {
+        divisionsAsSeparateCompetitions: true,
+      });
+
+      expect(prisma.competitionPhase.deleteMany).toHaveBeenCalledWith({
+        where: { categoryId: { in: ['category-1'] } },
+      });
+      expect(prisma.tournament.update).toHaveBeenCalled();
+    });
+
+    it('is refused while a match of theirs is still on the calendar', async () => {
+      prisma.match.findFirst = jest.fn().mockResolvedValue({ id: 'match-1' });
+
+      await expect(
+        service.update('org-1', 'tournament-1', {
+          divisionsAsSeparateCompetitions: true,
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.competitionPhase.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.tournament.update).not.toHaveBeenCalled();
     });
   });
 

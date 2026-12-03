@@ -252,18 +252,35 @@ export class TournamentsService {
         where: { tournamentId, divisions: { some: {} } },
         select: { id: true },
       });
-      const existingPhase = dividedCategories.length
-        ? await this.prisma.competitionPhase.findFirst({
+      // The structure (pools, brackets) of those categories is built per
+      // level -- or not -- so it no longer fits once the setting flips: it
+      // is removed with the change. Refused only while a match of theirs is
+      // still on the calendar (the organizer empties it first).
+      const categoryIds = dividedCategories.map(({ id }) => id);
+      const scheduledMatch = categoryIds.length
+        ? await this.prisma.match.findFirst({
             where: {
-              categoryId: { in: dividedCategories.map(({ id }) => id) },
+              OR: [
+                { group: { phase: { categoryId: { in: categoryIds } } } },
+                {
+                  knockoutBracket: {
+                    phase: { categoryId: { in: categoryIds } },
+                  },
+                },
+              ],
             },
             select: { id: true },
           })
         : null;
-      if (existingPhase) {
+      if (scheduledMatch) {
         throw new ConflictException(
-          'Supprimez ou réinitialisez d’abord la structure des catégories avec divisions avant de changer ce réglage.',
+          'Videz d’abord le calendrier des catégories avec divisions avant de changer ce réglage.',
         );
+      }
+      if (categoryIds.length) {
+        await this.prisma.competitionPhase.deleteMany({
+          where: { categoryId: { in: categoryIds } },
+        });
       }
     }
 

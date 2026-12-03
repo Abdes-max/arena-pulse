@@ -1379,7 +1379,7 @@
         "loadStructure": "Impossibile caricare la struttura di questa categoria.",
         "addPhase": "Impossibile aggiungere questa fase (nome già utilizzato?).",
         "renamePhase": "Impossibile rinominare questa fase (nome già utilizzato?).",
-        "toggleSetting": "Impossibile aggiornare questa impostazione.",
+        "toggleSetting": "Impossibile modificare questa impostazione: svuota prima il calendario delle categorie con divisioni.",
         "removePhase": "Impossibile eliminare questa fase.",
         "addGroup": "Impossibile aggiungere questo girone (nome già utilizzato?).",
         "removeGroup": "Impossibile eliminare questo girone.",
