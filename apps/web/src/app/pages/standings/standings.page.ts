@@ -833,7 +833,7 @@ export class StandingsPage {
       { value: 'all', label: this.t('shell.scope.all') },
       ...this.sections().map((section) => ({
         value: section.key,
-        label: `${section.label} · ${this.viewName(view)}`,
+        label: section.label,
       })),
     ];
   });

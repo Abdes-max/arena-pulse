@@ -480,7 +480,9 @@ export class SchedulePage {
     if (phases.length < 2) return [];
     return [
       { value: tab, label: this.translate('shell.scope.all') },
-      ...phases.map((phase) => ({ value: phase.id, label: this.phaseOptionLabel(phase) })),
+      // Already under Phases de poules / Phases finales: the level is enough
+      // (the phase name only when a level has several of that kind).
+      ...phases.map((phase) => ({ value: phase.id, label: this.subPhaseLabel(phase, phases) })),
     ];
   });
 
@@ -497,6 +499,13 @@ export class SchedulePage {
       division?.name ??
       this.transloco.translate('shell.scope.noDivision', {}, this.languageService.language());
     return `${category.name} · ${divisionName}`;
+  }
+
+  private subPhaseLabel(phase: ScopedPhase, siblings: ScopedPhase[]): string {
+    const scope = this.scopeLabel(phase.scope);
+    const sameScope = siblings.filter((other) => other.scope.key === phase.scope.key).length;
+    if (!scope) return phase.name;
+    return sameScope > 1 ? `${scope} · ${phase.name}` : scope;
   }
 
   private phaseOptionLabel(phase: ScopedPhase): string {
