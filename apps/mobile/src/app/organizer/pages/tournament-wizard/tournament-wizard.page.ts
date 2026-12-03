@@ -989,6 +989,7 @@ export class OrganizerTournamentWizardPage {
     if (editId && organizationId) {
       this.mode.set('edit');
       this.tournamentId = editId;
+      this.competitionOrder.set(this.readCompetitionOrder());
       void this.loadForEdit(organizationId, editId);
     }
   }
@@ -2165,6 +2166,7 @@ export class OrganizerTournamentWizardPage {
       });
       tournamentId = tournament.id;
       this.tournamentId = tournamentId;
+      this.competitionOrder.set(this.readCompetitionOrder());
     }
     void this.loadRegistrationSettings();
     this.scheduleDate.set(this.startDate());
@@ -2419,10 +2421,94 @@ export class OrganizerTournamentWizardPage {
   // taking turns on every field, knockouts after the pools and this break.
   // Offered as soon as there is more than one competition.
   protected readonly fullScheduleAvailable = computed(() => this.competitionOptions().length > 1);
-  protected readonly fullScheduleMode = signal(true);
-  protected readonly useFullSchedule = computed(
-    () => this.fullScheduleAvailable() && this.fullScheduleMode(),
+  /** Whole tournament (default), or the selected category alone. */
+  protected readonly generationScope = signal<'tournament' | 'category'>('tournament');
+  /** The organizer's turn order of categories (option values), remembered per tournament. */
+  private readonly competitionOrder = signal<string[]>(this.readCompetitionOrder());
+  protected readonly orderedCompetitions = computed(() => {
+    const options = this.competitionOptions();
+    const order = this.competitionOrder();
+    const known = order
+      .map((value) => options.find((option) => option.value === value))
+      .filter((option): option is SelectOption => option !== undefined);
+    return [...known, ...options.filter((option) => !order.includes(option.value))];
+  });
+  protected readonly selectedCompetitionLabel = computed(
+    () =>
+      this.competitionOptions().find((option) => option.value === this.selectedCompetitionKey())
+        ?.label ?? '',
   );
+  /** Set while asking to empty the calendar (of the chosen scope). */
+  protected readonly resetConfirm = signal(false);
+
+  /** "categoryId|divisionId" keys the API expects: the order, or the selected one. */
+  private generationCompetitions(): string[] {
+    const toKey = (value: string) => value.replace(/\|none$/, '|');
+    if (!this.fullScheduleAvailable() || this.generationScope() === 'category') {
+      return [toKey(this.selectedCompetitionKey())];
+    }
+    return this.orderedCompetitions().map((option) => toKey(option.value));
+  }
+
+  protected moveCompetition(index: number, delta: -1 | 1): void {
+    const values = this.orderedCompetitions().map((option) => option.value);
+    const target = index + delta;
+    if (target < 0 || target >= values.length) {
+      return;
+    }
+    [values[index], values[target]] = [values[target], values[index]];
+    this.competitionOrder.set(values);
+    try {
+      localStorage.setItem(this.orderStorageKey(), JSON.stringify(values));
+    } catch {
+      // Storage unavailable: the order still holds until the wizard is left.
+    }
+  }
+
+  private orderStorageKey(): string {
+    return `tournarena.scheduleOrder.${this.tournamentId ?? 'new'}`;
+  }
+
+  private readCompetitionOrder(): string[] {
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.orderStorageKey()) ?? '[]') as unknown;
+      return Array.isArray(saved)
+        ? saved.filter((value): value is string => typeof value === 'string')
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /** « Vider le calendrier »: asks first -- scores are lost too. */
+  protected resetSchedule(): void {
+    this.overwriteConfirm.set(null);
+    this.resetConfirm.set(true);
+  }
+
+  /** Empties the whole tournament, or the selected category -- pools and knockouts alike. */
+  protected async confirmResetSchedule(): Promise<void> {
+    const organizationId = this.organizationId;
+    const tournamentId = this.tournamentId;
+    this.resetConfirm.set(false);
+    if (!organizationId || !tournamentId) {
+      return;
+    }
+    this.errorMessage.set(null);
+    try {
+      const wholeTournament =
+        this.fullScheduleAvailable() && this.generationScope() === 'tournament';
+      await this.creationApi.resetFullSchedule(
+        organizationId,
+        tournamentId,
+        wholeTournament ? undefined : this.generationCompetitions(),
+      );
+      this.matches.set(null);
+      await this.loadCalendarForScope(this.selectedCompetitionKey());
+    } catch {
+      this.errorMessage.set('organizer.wizard.calendar.resetError');
+    }
+  }
   protected readonly breakBetweenPhasesMinutes = signal('15');
   /** Set while asking to replace the existing calendar (what it holds). */
   protected readonly overwriteConfirm = signal<{ matches: number; played: number } | null>(null);
@@ -2457,6 +2543,7 @@ export class OrganizerTournamentWizardPage {
           0,
           Number.parseInt(this.breakBetweenPhasesMinutes(), 10) || 0,
         ),
+        competitions: this.generationCompetitions(),
         overwrite,
       });
       await this.loadCalendarForScope(this.selectedCompetitionKey());
@@ -2480,52 +2567,9 @@ export class OrganizerTournamentWizardPage {
 
   /** Manual trigger (step 4's own button, mirrors the mockup) rather than folded into nextStep() -- generating a calendar is itself the meaningful action on this step, "Suivant" only confirms it's done. */
   protected async generateSchedule(): Promise<void> {
-    if (this.useFullSchedule()) {
-      await this.generateFullSchedule();
-      return;
-    }
-    const organizationId = this.organizationId;
-    const tournamentId = this.tournamentId;
-    const scopeKey = this.selectedCompetitionKey();
-    const groupPhaseId = this.groupPhaseId;
-    if (!organizationId || !tournamentId || !groupPhaseId || this.generatingSchedule()) {
-      return;
-    }
-    this.generatingSchedule.set(true);
-    this.errorMessage.set(null);
-    try {
-      const fieldIds = await this.creationApi.ensureFields(
-        organizationId,
-        tournamentId,
-        this.isOnline() ? 'En ligne' : this.venueName().trim() || 'Lieu principal',
-        Math.max(1, Number.parseInt(this.fieldCount(), 10) || 1),
-        this.isOnline() ? null : this.venueAddress(),
-      );
-      // Local date + time, so the kickoff is in the organizer's timezone.
-      const start = new Date(`${this.scheduleDate()}T${this.scheduleTime() || '09:00'}`);
-      const matchDuration = Number.parseInt(this.matchDurationMinutes(), 10);
-      const breakDuration = Number.parseInt(this.breakDurationMinutes(), 10);
-      const matches = await this.creationApi.generateSchedule(
-        organizationId,
-        tournamentId,
-        groupPhaseId,
-        {
-          fieldIds,
-          startDateTime: start.toISOString(),
-          ...(matchDuration > 0 && { matchDurationMinutes: matchDuration }),
-          ...(breakDuration >= 0 && { breakDurationMinutes: breakDuration }),
-        },
-      );
-      if (scopeKey === this.selectedCompetitionKey()) {
-        this.matches.set(matches);
-      }
-    } catch {
-      if (scopeKey === this.selectedCompetitionKey()) {
-        this.errorMessage.set('organizer.wizard.calendar.errorGeneric');
-      }
-    } finally {
-      this.generatingSchedule.set(false);
-    }
+    // Pools and knockouts in one go: the whole tournament in the chosen
+    // order, or the selected category around the others' slots.
+    await this.generateFullSchedule();
   }
 
   /** "On a 5 minutes de retard": moves every not-yet-played match of the tournament (categories share the fields). */

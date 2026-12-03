@@ -283,6 +283,8 @@ export class TournamentCreationService {
       matchDurationMinutes?: number;
       breakDurationMinutes?: number;
       breakBetweenPhasesMinutes?: number;
+      /** "categoryId|divisionId" keys, in turn order; omitted: every category. */
+      competitions?: string[];
       overwrite?: boolean;
     },
   ): Promise<{ matches: number }> {
@@ -290,6 +292,20 @@ export class TournamentCreationService {
       this.http.post<{ matches: number }>(
         `${this.tournamentBase(organizationId, tournamentId)}/schedule/generate-all`,
         { alternate: true, ...options },
+      ),
+    );
+  }
+
+  /** Empties the calendar (pools and knockouts): every competition, or only `competitions`. */
+  resetFullSchedule(
+    organizationId: string,
+    tournamentId: string,
+    competitions?: string[],
+  ): Promise<{ removed: number }> {
+    return firstValueFrom(
+      this.http.post<{ removed: number }>(
+        `${this.tournamentBase(organizationId, tournamentId)}/schedule/reset`,
+        competitions ? { competitions } : {},
       ),
     );
   }

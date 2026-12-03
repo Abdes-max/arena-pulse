@@ -215,3 +215,61 @@ ion-segment-button ion-label {
   color: var(--ap-color-error);
   font-weight: 600;
 }
+
+// Whole tournament or one category (Calendrier).
+.ap-scope-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ap-space-3);
+  margin-bottom: var(--ap-space-2);
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: var(--ap-space-2);
+  }
+}
+
+// The categories' turn order, moved with ↑ / ↓.
+.ap-order-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-1);
+  margin: var(--ap-space-2) 0 var(--ap-space-3);
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--ap-space-2);
+    padding: var(--ap-space-2) var(--ap-space-3);
+    border: var(--ap-border-width) solid var(--ap-color-border);
+    border-radius: var(--ap-radius-md);
+    background: var(--ap-color-surface);
+  }
+
+  button {
+    width: 36px;
+    height: 36px;
+    border: var(--ap-border-width) solid var(--ap-color-border);
+    border-radius: var(--ap-radius-md);
+    background: transparent;
+    color: var(--ap-color-fg);
+
+    &:disabled {
+      opacity: 0.35;
+    }
+  }
+}
+
+.ap-order-list__rank {
+  min-width: 1.5em;
+  font-weight: 700;
+  color: var(--ap-color-muted);
+}
+
+.ap-order-list__name {
+  flex: 1;
+  font-weight: 600;
+}
