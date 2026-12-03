@@ -1379,7 +1379,7 @@
         "loadStructure": "Die Struktur dieser Kategorie konnte nicht geladen werden.",
         "addPhase": "Diese Phase konnte nicht hinzugefügt werden (Name bereits vergeben?).",
         "renamePhase": "Diese Phase konnte nicht umbenannt werden (Name möglicherweise bereits vergeben).",
-        "toggleSetting": "Diese Einstellung konnte nicht aktualisiert werden.",
+        "toggleSetting": "Diese Einstellung kann nicht geändert werden: Leeren Sie zuerst den Spielplan der Kategorien mit Divisionen.",
         "removePhase": "Diese Phase konnte nicht gelöscht werden.",
         "addGroup": "Diese Gruppe konnte nicht hinzugefügt werden (Name bereits vergeben?).",
         "removeGroup": "Diese Gruppe konnte nicht gelöscht werden.",

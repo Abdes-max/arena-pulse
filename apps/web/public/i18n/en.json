@@ -1481,7 +1481,7 @@
         "loadStructure": "Unable to load this category's structure.",
         "addPhase": "Unable to add this phase (name already used?).",
         "renamePhase": "Unable to rename this phase (name already used?).",
-        "toggleSetting": "Unable to update this setting.",
+        "toggleSetting": "Can’t change this setting: empty the schedule of the categories with divisions first.",
         "removePhase": "Unable to delete this phase.",
         "addGroup": "Unable to add this pool (name already used?).",
         "removeGroup": "Unable to delete this pool.",

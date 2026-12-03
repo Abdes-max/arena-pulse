@@ -1481,7 +1481,7 @@
         "loadStructure": "Impossible de charger la structure de cette catégorie.",
         "addPhase": "Impossible d'ajouter cette phase (nom déjà utilisé ?).",
         "renamePhase": "Impossible de renommer cette phase (nom déjà utilisé ?).",
-        "toggleSetting": "Impossible de modifier ce réglage.",
+        "toggleSetting": "Impossible de modifier ce réglage : videz d’abord le calendrier des catégories avec divisions.",
         "removePhase": "Impossible de supprimer cette phase.",
         "addGroup": "Impossible d'ajouter cette poule (nom déjà utilisé ?).",
         "removeGroup": "Impossible de supprimer cette poule.",

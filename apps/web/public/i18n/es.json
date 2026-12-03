@@ -1379,7 +1379,7 @@
         "loadStructure": "No se ha podido cargar la estructura de esta categoría.",
         "addPhase": "No se ha podido añadir esta fase (¿nombre ya utilizado?).",
         "renamePhase": "No se ha podido cambiar el nombre de esta fase (¿nombre ya utilizado?).",
-        "toggleSetting": "No se ha podido actualizar este ajuste.",
+        "toggleSetting": "No se puede cambiar este ajuste: vacíe primero el calendario de las categorías con divisiones.",
         "removePhase": "No se ha podido eliminar esta fase.",
         "addGroup": "No se ha podido añadir este grupo (¿nombre ya utilizado?).",
         "removeGroup": "No se ha podido eliminar este grupo.",

@@ -1379,7 +1379,7 @@
         "loadStructure": "Não foi possível carregar a estrutura desta categoria.",
         "addPhase": "Não foi possível adicionar esta fase (nome já utilizado?).",
         "renamePhase": "Não foi possível renomear esta fase (nome já utilizado?).",
-        "toggleSetting": "Não foi possível atualizar esta definição.",
+        "toggleSetting": "Não é possível alterar esta definição: esvazie primeiro o calendário das categorias com divisões.",
         "removePhase": "Não foi possível eliminar esta fase.",
         "addGroup": "Não foi possível adicionar este grupo (nome já utilizado?).",
         "removeGroup": "Não foi possível eliminar este grupo.",
