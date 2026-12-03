@@ -1,0 +1,197 @@
+import { generateRoundRobinFixtures } from './round-robin.util';
+import { assignRotations } from './rotation-scheduling.util';
+import { timeRangesOverlap } from './time-overlap.util';
+import {
+  BusyInterval,
+  PlacedItem,
+  chunkWaves,
+  interleaveWaves,
+  placeWaves,
+  rotationsToWaves,
+} from './wave-scheduling.util';
+
+const at = (hhmm: string) => new Date(`2026-12-05T${hhmm}:00.000Z`);
+const hhmm = (date: Date) => date.toISOString().slice(11, 16);
+const fields = ['f1', 'f2', 'f3', 'f4'];
+
+const expectNoFieldOverlap = (
+  placed: PlacedItem<unknown>[],
+  busy: BusyInterval[] = [],
+) => {
+  const all = [...placed, ...busy];
+  for (const [i, a] of all.entries()) {
+    for (const b of all.slice(i + 1)) {
+      if (a.fieldId === b.fieldId) {
+        expect(timeRangesOverlap(a.start, a.end, b.start, b.end)).toBe(false);
+      }
+    }
+  }
+};
+
+describe('placeWaves', () => {
+  it('plays waves one after the other on the first fields', () => {
+    const { placed, lastEnd, next } = placeWaves(
+      [
+        { items: ['a', 'b'], matchMinutes: 10, breakMinutes: 5 },
+        { items: ['c'], matchMinutes: 10, breakMinutes: 5 },
+      ],
+      fields,
+      at('09:00'),
+    );
+
+    expect(placed.map((p) => [p.item, p.fieldId, hhmm(p.start)])).toEqual([
+      ['a', 'f1', '09:00'],
+      ['b', 'f2', '09:00'],
+      ['c', 'f1', '09:15'],
+    ]);
+    expect(hhmm(lastEnd!)).toBe('09:25');
+    expect(hhmm(next)).toBe('09:30');
+  });
+
+  it('pushes a wave after a busy slot on one of its fields', () => {
+    const busy = [{ fieldId: 'f2', start: at('09:00'), end: at('09:20') }];
+    const { placed } = placeWaves(
+      [{ items: ['a', 'b'], matchMinutes: 10, breakMinutes: 5 }],
+      fields,
+      at('09:00'),
+      busy,
+    );
+
+    expect(placed.map((p) => hhmm(p.start))).toEqual(['09:25', '09:25']);
+    expectNoFieldOverlap(placed, busy);
+  });
+
+  it('keeps a wave in place when only other fields are busy', () => {
+    const busy = [{ fieldId: 'f4', start: at('09:00'), end: at('10:00') }];
+    const { placed } = placeWaves(
+      [{ items: ['a', 'b'], matchMinutes: 10, breakMinutes: 5 }],
+      fields,
+      at('09:00'),
+      busy,
+    );
+
+    expect(placed.map((p) => hhmm(p.start))).toEqual(['09:00', '09:00']);
+  });
+
+  it('two categories generated one after the other never share a field', () => {
+    // U11 first, then U10 from the same start time: U10 waits for U11.
+    const u11 = placeWaves(
+      chunkWaves(['u11-1', 'u11-2', 'u11-3', 'u11-4'], 4, 12, 3),
+      fields,
+      at('09:00'),
+    );
+    const busy = u11.placed.map(({ fieldId, start, end }) => ({
+      fieldId,
+      start,
+      end,
+    }));
+    const u10 = placeWaves(
+      chunkWaves(['u10-1', 'u10-2'], 4, 10, 5),
+      fields,
+      at('09:00'),
+      busy,
+    );
+
+    expect(u10.placed.map((p) => hhmm(p.start))).toEqual(['09:17', '09:17']);
+    expectNoFieldOverlap([...u11.placed, ...u10.placed]);
+  });
+
+  it('rejects a wave larger than the field list', () => {
+    expect(() =>
+      placeWaves(
+        [{ items: ['a', 'b'], matchMinutes: 10, breakMinutes: 0 }],
+        ['f1'],
+        at('09:00'),
+      ),
+    ).toThrow();
+  });
+});
+
+describe('interleaveWaves', () => {
+  it('alternates competitions, dropping one when it runs out', () => {
+    expect(
+      interleaveWaves([['A1', 'A2', 'A3'], ['B1'], ['C1', 'C2']], true),
+    ).toEqual(['A1', 'B1', 'C1', 'A2', 'C2', 'A3']);
+  });
+
+  it('plays competitions one after the other without alternation', () => {
+    expect(interleaveWaves([['A1', 'A2'], ['B1']], false)).toEqual([
+      'A1',
+      'A2',
+      'B1',
+    ]);
+  });
+});
+
+describe('U11 / U10 on 4 fields, alternated', () => {
+  const pool = (prefix: string, size: number) =>
+    generateRoundRobinFixtures(
+      Array.from({ length: size }, (_, i) => `${prefix}${i + 1}`),
+    );
+
+  it('plays a U11 wave, then a U10 wave, and so on, with no clash', () => {
+    // Two pools of 4 per category: 12 matches each, 3 waves of 4 on 4 fields.
+    const u11 = rotationsToWaves(
+      assignRotations(
+        [...pool('u11a-', 4), ...pool('u11b-', 4)].sort(
+          (a, b) => a.round - b.round,
+        ),
+        4,
+      ),
+      12,
+      3,
+    );
+    const u10 = rotationsToWaves(
+      assignRotations(
+        [...pool('u10a-', 4), ...pool('u10b-', 4)].sort(
+          (a, b) => a.round - b.round,
+        ),
+        4,
+      ),
+      10,
+      5,
+    );
+    const waves = interleaveWaves([u11, u10], true);
+    const { placed } = placeWaves(waves, fields, at('09:00'));
+
+    // Waves alternate categories.
+    const firstTeamOfEachWave = waves.map((wave) =>
+      wave.items[0].homeTeamId.slice(0, 3),
+    );
+    expect(firstTeamOfEachWave).toEqual([
+      'u11',
+      'u10',
+      'u11',
+      'u10',
+      'u11',
+      'u10',
+    ]);
+    // Start times: 09:00 (U11 12+3), 09:15 (U10 10+5), 09:30, 09:45, 10:00, 10:15.
+    const starts = [...new Set(placed.map((p) => hhmm(p.start)))];
+    expect(starts).toEqual([
+      '09:00',
+      '09:15',
+      '09:30',
+      '09:45',
+      '10:00',
+      '10:15',
+    ]);
+    expect(placed).toHaveLength(24);
+    expectNoFieldOverlap(placed);
+    // No team plays two matches at once.
+    for (const time of starts) {
+      const teams = placed
+        .filter((p) => hhmm(p.start) === time)
+        .flatMap((p) => [p.item.homeTeamId, p.item.awayTeamId]);
+      expect(new Set(teams).size).toBe(teams.length);
+    }
+  });
+});
+
+describe('chunkWaves', () => {
+  it('splits matches into waves of at most the field count', () => {
+    expect(
+      chunkWaves([1, 2, 3, 4, 5], 2, 10, 0).map((wave) => wave.items),
+    ).toEqual([[1, 2], [3, 4], [5]]);
+  });
+});

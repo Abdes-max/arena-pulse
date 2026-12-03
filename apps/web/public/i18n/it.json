@@ -1494,6 +1494,21 @@
         "slotOverlap": "Questo slot si sovrappone a uno slot esistente su questo campo.",
         "createSlotGeneric": "Impossibile creare questo slot, riprova.",
         "deleteSlot": "Impossibile eliminare questo slot, riprova."
+      },
+      "full": {
+        "toggle": "Genera tutto il torneo (tutte le categorie a turno)",
+        "toggleDivisions": "Genera tutto il torneo (tutte le categorie e i livelli a turno)",
+        "hint": "Le categorie si alternano su tutti i campi (U11, poi U10, poi U11…), poi le fasi finali dopo i gironi e la pausa.",
+        "breakBetweenPhasesLabel": "Pausa tra gironi e fasi finali (min)",
+        "generate": "Genera tutto il calendario",
+        "success": "Calendario generato: {{matches}} partite.",
+        "confirmTitle": "Sostituire il calendario esistente?",
+        "confirmBody": "Il calendario attuale ({{matches}} partite) sarà cancellato e generato di nuovo per tutte le categorie e le fasi.",
+        "confirmPlayed": "{{played}} partita/e già iniziata/e o giocata/e: i risultati saranno cancellati definitivamente.",
+        "confirmCancel": "Annulla",
+        "confirmOverwrite": "Sostituisci e rigenera",
+        "confirmOverwritePlayed": "Cancella i risultati e rigenera",
+        "errorGeneric": "Impossibile generare il calendario del torneo."
       }
     },
     "scores": {

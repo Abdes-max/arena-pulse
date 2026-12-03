@@ -1,4 +1,5 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -2414,8 +2415,75 @@ export class OrganizerTournamentWizardPage {
     this.saveStructureDraft(key);
   }
 
+  // « Générer tout le tournoi »: every category (and division) at once,
+  // taking turns on every field, knockouts after the pools and this break.
+  // Offered as soon as there is more than one competition.
+  protected readonly fullScheduleAvailable = computed(() => this.competitionOptions().length > 1);
+  protected readonly fullScheduleMode = signal(true);
+  protected readonly useFullSchedule = computed(
+    () => this.fullScheduleAvailable() && this.fullScheduleMode(),
+  );
+  protected readonly breakBetweenPhasesMinutes = signal('15');
+  /** Set while asking to replace the existing calendar (what it holds). */
+  protected readonly overwriteConfirm = signal<{ matches: number; played: number } | null>(null);
+
+  /** Whole tournament, after the 409 SCHEDULE_EXISTS confirmation when one exists. */
+  protected async generateFullSchedule(overwrite = false): Promise<void> {
+    const organizationId = this.organizationId;
+    const tournamentId = this.tournamentId;
+    if (!organizationId || !tournamentId || this.generatingSchedule()) {
+      return;
+    }
+    this.generatingSchedule.set(true);
+    this.errorMessage.set(null);
+    this.overwriteConfirm.set(null);
+    try {
+      const fieldIds = await this.creationApi.ensureFields(
+        organizationId,
+        tournamentId,
+        this.isOnline() ? 'En ligne' : this.venueName().trim() || 'Lieu principal',
+        Math.max(1, Number.parseInt(this.fieldCount(), 10) || 1),
+        this.isOnline() ? null : this.venueAddress(),
+      );
+      const start = new Date(`${this.scheduleDate()}T${this.scheduleTime() || '09:00'}`);
+      const matchDuration = Number.parseInt(this.matchDurationMinutes(), 10);
+      const breakDuration = Number.parseInt(this.breakDurationMinutes(), 10);
+      await this.creationApi.generateFullSchedule(organizationId, tournamentId, {
+        fieldIds,
+        startDateTime: start.toISOString(),
+        ...(matchDuration > 0 && { matchDurationMinutes: matchDuration }),
+        ...(breakDuration >= 0 && { breakDurationMinutes: breakDuration }),
+        breakBetweenPhasesMinutes: Math.max(
+          0,
+          Number.parseInt(this.breakBetweenPhasesMinutes(), 10) || 0,
+        ),
+        overwrite,
+      });
+      await this.loadCalendarForScope(this.selectedCompetitionKey());
+    } catch (error) {
+      const existing =
+        error instanceof HttpErrorResponse && error.status === 409
+          ? (error.error as { code?: string; matches?: number; played?: number } | null)
+          : null;
+      if (existing?.code === 'SCHEDULE_EXISTS') {
+        this.overwriteConfirm.set({
+          matches: existing.matches ?? 0,
+          played: existing.played ?? 0,
+        });
+      } else {
+        this.errorMessage.set('organizer.wizard.calendar.errorGeneric');
+      }
+    } finally {
+      this.generatingSchedule.set(false);
+    }
+  }
+
   /** Manual trigger (step 4's own button, mirrors the mockup) rather than folded into nextStep() -- generating a calendar is itself the meaningful action on this step, "Suivant" only confirms it's done. */
   protected async generateSchedule(): Promise<void> {
+    if (this.useFullSchedule()) {
+      await this.generateFullSchedule();
+      return;
+    }
     const organizationId = this.organizationId;
     const tournamentId = this.tournamentId;
     const scopeKey = this.selectedCompetitionKey();
@@ -2460,26 +2528,20 @@ export class OrganizerTournamentWizardPage {
     }
   }
 
-  /** "On a 5 minutes de retard": moves every not-yet-played pool match. */
+  /** "On a 5 minutes de retard": moves every not-yet-played match of the tournament (categories share the fields). */
   protected async shiftSchedule(minutes: number): Promise<void> {
     const organizationId = this.organizationId;
     const tournamentId = this.tournamentId;
     const scopeKey = this.selectedCompetitionKey();
-    const groupPhaseId = this.groupPhaseId;
-    if (!organizationId || !tournamentId || !groupPhaseId || this.shiftingSchedule()) {
+    if (!organizationId || !tournamentId || this.shiftingSchedule()) {
       return;
     }
     this.shiftingSchedule.set(true);
     this.errorMessage.set(null);
     try {
-      const matches = await this.creationApi.shiftSchedule(
-        organizationId,
-        tournamentId,
-        groupPhaseId,
-        minutes,
-      );
+      await this.creationApi.shiftTournament(organizationId, tournamentId, minutes);
       if (scopeKey === this.selectedCompetitionKey()) {
-        this.matches.set(matches);
+        await this.loadCalendarForScope(scopeKey);
       }
     } catch {
       if (scopeKey === this.selectedCompetitionKey()) {

@@ -14,6 +14,7 @@ import { OrganizationRole } from '../../generated/prisma/client';
 import { RequireOrgRole } from '../organizations/decorators/require-org-role.decorator';
 import { OrganizationRoleGuard } from '../organizations/guards/organization-role.guard';
 import { RequireTournamentPermission } from './decorators/require-tournament-permission.decorator';
+import { GenerateFullScheduleDto } from './dto/generate-full-schedule.dto';
 import { GenerateScheduleDto } from './dto/generate-schedule.dto';
 import { ShiftScheduleDto } from './dto/shift-schedule.dto';
 import { TournamentPermissionGuard } from './guards/tournament-permission.guard';
@@ -26,6 +27,38 @@ export class ScheduleController {
   constructor(
     private readonly scheduleGenerationService: ScheduleGenerationService,
   ) {}
+
+  /** Every category and division at once, pools then knockouts (see generateAll). */
+  @RequireOrgRole(OrganizationRole.ORG_MEMBER)
+  @RequireTournamentPermission('MANAGE_SCHEDULE')
+  @Post('schedule/generate-all')
+  generateAll(
+    @Param('organizationId') organizationId: string,
+    @Param('tournamentId') tournamentId: string,
+    @Body() dto: GenerateFullScheduleDto,
+  ) {
+    return this.scheduleGenerationService.generateAll(
+      organizationId,
+      tournamentId,
+      dto,
+    );
+  }
+
+  /** Delay for the whole tournament: every not-yet-played match moves. */
+  @RequireOrgRole(OrganizationRole.ORG_MEMBER)
+  @RequireTournamentPermission('MANAGE_SCHEDULE')
+  @Post('schedule/shift')
+  shiftAll(
+    @Param('organizationId') organizationId: string,
+    @Param('tournamentId') tournamentId: string,
+    @Body() dto: ShiftScheduleDto,
+  ) {
+    return this.scheduleGenerationService.shiftAll(
+      organizationId,
+      tournamentId,
+      dto,
+    );
+  }
 
   @RequireOrgRole(OrganizationRole.ORG_MEMBER)
   @RequireTournamentPermission('MANAGE_SCHEDULE')

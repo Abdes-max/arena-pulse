@@ -268,6 +268,46 @@ export class TournamentCreationService {
     );
   }
 
+  /**
+   * The whole tournament at once: every category and division, taking turns
+   * on every field, then the knockouts after `breakBetweenPhasesMinutes`.
+   * An existing calendar answers 409 SCHEDULE_EXISTS ({ matches, played })
+   * unless `overwrite` confirms replacing it.
+   */
+  generateFullSchedule(
+    organizationId: string,
+    tournamentId: string,
+    options: {
+      fieldIds: string[];
+      startDateTime: string;
+      matchDurationMinutes?: number;
+      breakDurationMinutes?: number;
+      breakBetweenPhasesMinutes?: number;
+      overwrite?: boolean;
+    },
+  ): Promise<{ matches: number }> {
+    return firstValueFrom(
+      this.http.post<{ matches: number }>(
+        `${this.tournamentBase(organizationId, tournamentId)}/schedule/generate-all`,
+        { alternate: true, ...options },
+      ),
+    );
+  }
+
+  /** « On a 5 minutes de retard » for the whole tournament (negative = earlier). */
+  shiftTournament(
+    organizationId: string,
+    tournamentId: string,
+    minutes: number,
+  ): Promise<{ moved: number }> {
+    return firstValueFrom(
+      this.http.post<{ moved: number }>(
+        `${this.tournamentBase(organizationId, tournamentId)}/schedule/shift`,
+        { minutes },
+      ),
+    );
+  }
+
   /** Moves every not-yet-played match of the phase by `minutes` (negative = earlier). */
   shiftSchedule(
     organizationId: string,

@@ -352,7 +352,16 @@
         "regenerate": "Regenerate the calendar",
         "regenerateSummary": "Change the date, time or fields",
         "shiftLabel": "Shift upcoming matches",
-        "shiftError": "Could not shift the calendar."
+        "shiftError": "Could not shift the calendar.",
+        "fullToggle": "Ganzes Turnier erstellen (alle Kategorien und Stufen abwechselnd)",
+        "fullHint": "Die Kategorien spielen abwechselnd auf allen Plätzen (U11, dann U10, dann U11 …), danach die K.-o.-Runden nach den Gruppen und der Pause.",
+        "breakBetweenPhasesLabel": "Pause zwischen Gruppen und K.-o.-Runden (Min.)",
+        "confirmTitle": "Bestehenden Spielplan ersetzen?",
+        "confirmBody": "Der aktuelle Spielplan ({{matches}} Spiele) wird gelöscht und für alle Kategorien und Phasen neu erstellt.",
+        "confirmPlayed": "{{played}} Spiel(e) bereits begonnen oder gespielt: Ihre Ergebnisse werden endgültig gelöscht.",
+        "confirmCancel": "Abbrechen",
+        "confirmOverwrite": "Ersetzen und neu erstellen",
+        "confirmOverwritePlayed": "Ergebnisse löschen und neu erstellen"
       },
       "publish": {
         "visibilityTitle": "Sichtbarkeit",

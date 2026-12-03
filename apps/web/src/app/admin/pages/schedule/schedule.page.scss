@@ -423,3 +423,39 @@
 .schedule-page__section {
   @include section-card.section-card;
 }
+
+// « Générer tout le tournoi » switch.
+.schedule-page__full-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ap-space-2);
+  margin-bottom: var(--ap-space-4);
+  cursor: pointer;
+
+  span {
+    display: flex;
+    flex-direction: column;
+  }
+
+  small {
+    color: var(--ap-color-muted);
+  }
+}
+
+// Confirmation before replacing the existing calendar.
+.schedule-page__overwrite {
+  margin-top: var(--ap-space-4);
+  padding: var(--ap-space-4);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: var(--ap-radius-md);
+  background: var(--ap-color-surface);
+}
+
+.schedule-page__overwrite--played {
+  border-color: var(--ap-color-error);
+}
+
+.schedule-page__overwrite-warning {
+  color: var(--ap-color-error);
+  font-weight: 600;
+}

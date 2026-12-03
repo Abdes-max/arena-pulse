@@ -46,12 +46,30 @@
       @if (phaseTypeOptions().length === 0) {
         <p>{{ 'admin.schedule.addPhaseFirst' | transloco }}</p>
       } @else {
-        @if (selectedPhaseType() !== 'ALL') {
+        @if (selectedPhaseType() !== 'ALL' || useFullSchedule()) {
           <section class="schedule-page__section">
             <h2>{{ 'admin.schedule.generate.title' | transloco }}</h2>
             @if (venues().length === 0) {
               <p>{{ 'admin.schedule.addVenueFirst' | transloco }}</p>
             } @else {
+              @if (fullScheduleAvailable()) {
+                <label class="schedule-page__full-toggle">
+                  <input
+                    type="checkbox"
+                    [checked]="fullScheduleMode()"
+                    (change)="fullScheduleMode.set(!fullScheduleMode())"
+                  />
+                  <span>
+                    <strong>{{
+                      (divisionsSeparated()
+                        ? 'admin.schedule.full.toggleDivisions'
+                        : 'admin.schedule.full.toggle'
+                      ) | transloco
+                    }}</strong>
+                    <small>{{ 'admin.schedule.full.hint' | transloco }}</small>
+                  </span>
+                </label>
+              }
               <app-field-selector
                 [fields]="fields()"
                 [selectedIds]="selectedFieldIds()"
@@ -59,7 +77,21 @@
               />
 
               <div class="schedule-page__inline-form schedule-page__inline-form--spaced">
-                @if (selectedPhaseType() === 'GROUP_STAGE' || !groupStagePhase()) {
+                @if (useFullSchedule()) {
+                  <ap-text-field
+                    [label]="'admin.schedule.generate.startLabel' | transloco"
+                    type="datetime-local"
+                    [value]="startDateTime()"
+                    (valueChange)="onStartDateTimeChange($event)"
+                  />
+                  <ap-text-field
+                    [label]="'admin.schedule.full.breakBetweenPhasesLabel' | transloco"
+                    type="number"
+                    [min]="0"
+                    [value]="breakBetweenPhasesMinutes()"
+                    (valueChange)="breakBetweenPhasesMinutes.set($event)"
+                  />
+                } @else if (selectedPhaseType() === 'GROUP_STAGE' || !groupStagePhase()) {
                   <ap-text-field
                     [label]="'admin.schedule.generate.startLabel' | transloco"
                     type="datetime-local"
@@ -89,7 +121,9 @@
                   [value]="breakDurationMinutes()"
                   (valueChange)="onBreakDurationChange($event)"
                 />
-                @if (selectedPhaseType() === 'GROUP_STAGE' && hasReferees()) {
+                @if (
+                  (useFullSchedule() || selectedPhaseType() === 'GROUP_STAGE') && hasReferees()
+                ) {
                   <ap-text-field
                     [label]="'admin.schedule.generate.refereesPerMatchLabel' | transloco"
                     type="number"
@@ -101,7 +135,15 @@
               </div>
 
               <div class="schedule-page__actions">
-                @if (selectedPhaseType() === 'GROUP_STAGE') {
+                @if (useFullSchedule()) {
+                  <ap-button
+                    type="button"
+                    [disabled]="generating()"
+                    (click)="generateFullSchedule()"
+                  >
+                    {{ 'admin.schedule.full.generate' | transloco }}
+                  </ap-button>
+                } @else if (selectedPhaseType() === 'GROUP_STAGE') {
                   <ap-button type="button" [disabled]="generating()" (click)="generateSchedule()">
                     {{ 'admin.schedule.generate.generatePools' | transloco }}
                   </ap-button>
@@ -118,7 +160,50 @@
                   {{ 'admin.schedule.generate.reset' | transloco }}
                 </ap-button>
               </div>
-              @if (selectedPhaseType() === 'KNOCKOUT') {
+              @if (overwriteConfirm(); as confirm) {
+                <!-- The existing calendar is replaced only once confirmed;
+                     played matches lose their scores, said in red. -->
+                <div
+                  class="schedule-page__overwrite"
+                  [class.schedule-page__overwrite--played]="confirm.played > 0"
+                  role="alertdialog"
+                  aria-labelledby="schedule-overwrite-title"
+                >
+                  <strong id="schedule-overwrite-title">{{
+                    'admin.schedule.full.confirmTitle' | transloco
+                  }}</strong>
+                  <p>
+                    {{
+                      'admin.schedule.full.confirmBody' | transloco: { matches: confirm.matches }
+                    }}
+                  </p>
+                  @if (confirm.played > 0) {
+                    <p class="schedule-page__overwrite-warning">
+                      {{
+                        'admin.schedule.full.confirmPlayed' | transloco: { played: confirm.played }
+                      }}
+                    </p>
+                  }
+                  <div class="schedule-page__actions">
+                    <ap-button type="button" variant="ghost" (click)="cancelOverwrite()">
+                      {{ 'admin.schedule.full.confirmCancel' | transloco }}
+                    </ap-button>
+                    <ap-button
+                      type="button"
+                      [disabled]="generating()"
+                      (click)="generateFullSchedule(true)"
+                    >
+                      {{
+                        (confirm.played > 0
+                          ? 'admin.schedule.full.confirmOverwritePlayed'
+                          : 'admin.schedule.full.confirmOverwrite'
+                        ) | transloco
+                      }}
+                    </ap-button>
+                  </div>
+                </div>
+              }
+              @if (!useFullSchedule() && selectedPhaseType() === 'KNOCKOUT') {
                 <p class="schedule-page__hint">
                   {{ 'admin.schedule.generate.knockoutHint' | transloco }}
                 </p>

@@ -34,12 +34,31 @@ import { ordinal, roundLabel } from './ordinal.util';
 import { RealtimeService } from './realtime.service';
 import { StandingsService } from './standings.service';
 import { TournamentsService } from './tournaments.service';
+import {
+  BusyInterval,
+  PlacedItem,
+  Wave,
+  chunkWaves,
+  placeWaves,
+} from './wave-scheduling.util';
 
-type BracketWithPhase = KnockoutBracket & {
+export type BracketWithPhase = KnockoutBracket & {
   phase: CompetitionPhase & { category: Category };
 };
 
-interface SlotDef {
+/** One bracket's validated plan: its qualification slots, ready to build rounds from. */
+export interface KnockoutPlan {
+  bracket: BracketWithPhase;
+  slots: QualificationSlot[];
+}
+
+/** A knockout match to create, with its bracket (several tiers share waves). */
+export interface KnockoutWaveItem {
+  bracket: BracketWithPhase;
+  slotDef: SlotDef;
+}
+
+export interface SlotDef {
   round: number;
   bracketSlot: number;
   isThirdPlaceMatch: boolean;
@@ -97,7 +116,13 @@ export class BracketsService {
       );
     }
 
-    let fieldCursors: Map<string, Date> | undefined;
+    const matchDurationMinutes =
+      dto.matchDurationMinutes ?? bracket.phase.matchDurationMinutes;
+    const breakDurationMinutes =
+      dto.breakDurationMinutes ?? bracket.phase.breakDurationMinutes;
+
+    let placed: PlacedItem<KnockoutWaveItem>[] | null = null;
+    const plan: KnockoutPlan = { bracket, slots };
     if (dto.fieldIds?.length) {
       if (!dto.startDateTime) {
         throw new BadRequestException(
@@ -105,31 +130,29 @@ export class BracketsService {
         );
       }
       await this.assertFieldsBelongToTournament(tournamentId, dto.fieldIds);
-      fieldCursors = new Map(
-        dto.fieldIds.map((fieldId) => [fieldId, new Date(dto.startDateTime!)]),
-      );
-    }
-    const matchDurationMinutes =
-      dto.matchDurationMinutes ?? bracket.phase.matchDurationMinutes;
-    const breakDurationMinutes =
-      dto.breakDurationMinutes ?? bracket.phase.breakDurationMinutes;
-
-    const totalRounds = Math.log2(bracket.size);
-    const slotDefs: SlotDef[] = [];
-    for (let round = 1; round <= totalRounds; round++) {
-      slotDefs.push(...this.buildRoundSlotDefs(bracket, slots, round));
-    }
-    const fieldIndexRef = { current: 0 };
-    const created = await this.prisma.$transaction((tx) =>
-      this.createMatches(
-        tx,
-        bracket,
-        slotDefs,
+      placed = placeWaves(
+        this.knockoutWaves([plan], dto.fieldIds.length, {
+          matchDurationMinutes,
+          breakDurationMinutes,
+        }),
         dto.fieldIds,
-        fieldCursors,
-        fieldIndexRef,
-        matchDurationMinutes,
-        breakDurationMinutes,
+        new Date(dto.startDateTime),
+        await this.busyIntervals(dto.fieldIds),
+      ).placed;
+    }
+
+    const created = await this.prisma.$transaction((tx) =>
+      this.createPlannedMatches(
+        tx,
+        placed ??
+          this.knockoutStages([plan])
+            .flat()
+            .map((item) => ({
+              item,
+              fieldId: null,
+              start: null,
+              end: null,
+            })),
       ),
     );
     return created.map((match) => toMatchSummary(match));
@@ -224,21 +247,53 @@ export class BracketsService {
       startDateTime = new Date(dto.startDateTime);
     }
 
-    // Validate every bracket up front, cumulating every failure instead of
-    // stopping at the first -- the organizer sees the full picture in one
-    // pass rather than fixing tiers one error at a time.
+    const bracketPlans = await this.planKnockout(
+      organizationId,
+      tournamentId,
+      brackets,
+    );
+
+    // Waves of matches, round by round: every tier's quarterfinals, then
+    // every tier's semifinals... -- a round never starts before the previous
+    // one is over, and slots other categories hold on these fields are kept.
+    const { placed } = placeWaves(
+      this.knockoutWaves(bracketPlans, dto.fieldIds.length, {
+        matchDurationMinutes: dto.matchDurationMinutes,
+        breakDurationMinutes: dto.breakDurationMinutes,
+      }),
+      dto.fieldIds,
+      startDateTime,
+      await this.busyIntervals(dto.fieldIds),
+    );
+    const created = await this.prisma.$transaction((tx) =>
+      this.createPlannedMatches(tx, placed),
+    );
+    return created.map((match) => toMatchSummary(match));
+  }
+
+  /**
+   * Validates every bracket up front, cumulating every failure instead of
+   * stopping at the first -- the organizer sees the full picture in one pass
+   * rather than fixing tiers one error at a time. `ignoreExisting`: the
+   * caller deletes the brackets' current matches itself (full regeneration).
+   */
+  async planKnockout(
+    organizationId: string,
+    tournamentId: string,
+    brackets: BracketWithPhase[],
+    { ignoreExisting = false }: { ignoreExisting?: boolean } = {},
+  ): Promise<KnockoutPlan[]> {
     const errors: string[] = [];
-    const bracketPlans: {
-      bracket: BracketWithPhase;
-      slots: QualificationSlot[];
-    }[] = [];
+    const bracketPlans: KnockoutPlan[] = [];
     for (const bracket of brackets) {
-      const existingCount = await this.prisma.match.count({
-        where: { knockoutBracketId: bracket.id },
-      });
-      if (existingCount > 0) {
-        errors.push(`"${bracket.name}" a déjà des matchs générés.`);
-        continue;
+      if (!ignoreExisting) {
+        const existingCount = await this.prisma.match.count({
+          where: { knockoutBracketId: bracket.id },
+        });
+        if (existingCount > 0) {
+          errors.push(`"${bracket.name}" a déjà des matchs générés.`);
+          continue;
+        }
       }
       if (!isPowerOfTwo(bracket.size)) {
         errors.push(
@@ -262,58 +317,70 @@ export class BracketsService {
     if (errors.length > 0) {
       throw new BadRequestException(errors.join(' '));
     }
+    return bracketPlans;
+  }
 
-    const created = await this.prisma.$transaction(async (tx) => {
-      // One shared cursor per field across every tier -- a tier's rounds
-      // continue on the same fields where the previous tier's left off,
-      // rather than every tier restarting at the computed start time.
-      const fieldCursors = new Map(
-        dto.fieldIds.map((fieldId) => [fieldId, startDateTime] as const),
-      );
-      const fieldIndexRef = { current: 0 };
-      const allMatches: MatchWithRelations[] = [];
-
-      // All tiers' matches at the same distance from their own final are
-      // scheduled together before moving to the next round -- e.g. every
-      // tier's quarterfinals, then every tier's semifinals, then every
-      // tier's final -- rather than finishing one tier's entire bracket
-      // before starting the next tier's first round. A tier with a
-      // smaller bracket simply has no round at the earliest distances (a
-      // size-4 bracket's own round 1 already *is* the semifinal stage) and
-      // is skipped there, joining in once the shared distance reaches its
-      // own first round.
-      const maxTotalRounds = Math.max(
-        ...bracketPlans.map(({ bracket }) => Math.log2(bracket.size)),
-      );
-      for (let fromEnd = maxTotalRounds - 1; fromEnd >= 0; fromEnd--) {
-        for (const { bracket, slots } of bracketPlans) {
-          const totalRounds = Math.log2(bracket.size);
-          const round = totalRounds - fromEnd;
-          if (round < 1 || round > totalRounds) {
-            continue;
-          }
-          const matchDurationMinutes =
-            dto.matchDurationMinutes ?? bracket.phase.matchDurationMinutes;
-          const breakDurationMinutes =
-            dto.breakDurationMinutes ?? bracket.phase.breakDurationMinutes;
-          const slotDefs = this.buildRoundSlotDefs(bracket, slots, round);
-          allMatches.push(
-            ...(await this.createMatches(
-              tx,
-              bracket,
-              slotDefs,
-              dto.fieldIds,
-              fieldCursors,
-              fieldIndexRef,
-              matchDurationMinutes,
-              breakDurationMinutes,
-            )),
-          );
+  /**
+   * Every match of these brackets, grouped by distance from the final:
+   * all tiers' first stage, then the next... A smaller bracket joins once
+   * the shared distance reaches its own first round.
+   */
+  knockoutStages(plans: KnockoutPlan[]): KnockoutWaveItem[][] {
+    if (plans.length === 0) {
+      return [];
+    }
+    const maxTotalRounds = Math.max(
+      ...plans.map(({ bracket }) => Math.log2(bracket.size)),
+    );
+    const stages: KnockoutWaveItem[][] = [];
+    for (let fromEnd = maxTotalRounds - 1; fromEnd >= 0; fromEnd--) {
+      const stage: KnockoutWaveItem[] = [];
+      for (const { bracket, slots } of plans) {
+        const totalRounds = Math.log2(bracket.size);
+        const round = totalRounds - fromEnd;
+        if (round < 1 || round > totalRounds) {
+          continue;
+        }
+        for (const slotDef of this.buildRoundSlotDefs(bracket, slots, round)) {
+          stage.push({ bracket, slotDef });
         }
       }
-      return allMatches;
+      stages.push(stage);
+    }
+    return stages;
+  }
+
+  /**
+   * The brackets' matches as waves on `fieldCount` fields, stage after
+   * stage (a wave holds one tier's matches, each tier keeping its own match
+   * and break durations unless overridden).
+   */
+  knockoutWaves(
+    plans: KnockoutPlan[],
+    fieldCount: number,
+    overrides: {
+      matchDurationMinutes?: number;
+      breakDurationMinutes?: number;
+    } = {},
+  ): Wave<KnockoutWaveItem>[] {
+    return this.knockoutStages(plans).flatMap((stage) => {
+      const byBracket = new Map<string, KnockoutWaveItem[]>();
+      for (const item of stage) {
+        const list = byBracket.get(item.bracket.id) ?? [];
+        list.push(item);
+        byBracket.set(item.bracket.id, list);
+      }
+      return [...byBracket.values()].flatMap((items) =>
+        chunkWaves(
+          items,
+          fieldCount,
+          overrides.matchDurationMinutes ??
+            items[0].bracket.phase.matchDurationMinutes,
+          overrides.breakDurationMinutes ??
+            items[0].bracket.phase.breakDurationMinutes,
+        ),
+      );
     });
-    return created.map((match) => toMatchSummary(match));
   }
 
   /**
@@ -378,48 +445,25 @@ export class BracketsService {
   }
 
   /**
-   * Writes already-built slot definitions to the DB, scheduling them onto
-   * `fieldIds` via the shared `fieldCursors`/`fieldIndexRef` when provided
-   * (both threaded through by the caller across every round/bracket of a
-   * single generation, so field rotation and per-field timing continue
-   * correctly no matter how the caller batches its calls). Runs entirely
-   * through `tx`, so a whole generation -- one bracket or several -- is
-   * genuinely atomic: a failure partway through rolls back every
-   * timeslot/match created so far, not just the current batch's.
+   * Writes knockout matches, each with its time slot when it was placed
+   * (fieldId set) -- through `tx`, so a whole generation is atomic.
    */
-  private async createMatches(
+  async createPlannedMatches(
     tx: Prisma.TransactionClient,
-    bracket: BracketWithPhase,
-    slotDefs: SlotDef[],
-    fieldIds: string[] | undefined,
-    fieldCursors: Map<string, Date> | undefined,
-    fieldIndexRef: { current: number } | undefined,
-    matchDurationMinutes: number,
-    breakDurationMinutes: number,
+    entries: {
+      item: KnockoutWaveItem;
+      fieldId: string | null;
+      start: Date | null;
+      end: Date | null;
+    }[],
   ): Promise<MatchWithRelations[]> {
-    const slotDurationMs =
-      (matchDurationMinutes + breakDurationMinutes) * 60_000;
-
-    // Sequential on purpose -- an interactive Prisma transaction runs its
-    // queries one at a time regardless, and the shared per-field cursor
-    // (read then advanced before the next slot's timeslot is created) needs
-    // to see each prior slot's advance in order.
     const matches: MatchWithRelations[] = [];
-    for (const slotDef of slotDefs) {
+    for (const { item, fieldId, start, end } of entries) {
+      const { bracket, slotDef } = item;
       let timeSlotId: string | undefined;
-      if (fieldIds?.length && fieldCursors && fieldIndexRef) {
-        const fieldId = fieldIds[fieldIndexRef.current % fieldIds.length];
-        fieldIndexRef.current += 1;
-        const startTime = fieldCursors.get(fieldId)!;
-        const endTime = new Date(
-          startTime.getTime() + matchDurationMinutes * 60_000,
-        );
-        fieldCursors.set(
-          fieldId,
-          new Date(startTime.getTime() + slotDurationMs),
-        );
+      if (fieldId && start && end) {
         const timeSlot = await tx.timeSlot.create({
-          data: { fieldId, startTime, endTime },
+          data: { fieldId, startTime: start, endTime: end },
         });
         timeSlotId = timeSlot.id;
       }
@@ -440,6 +484,19 @@ export class BracketsService {
       matches.push(match);
     }
     return matches;
+  }
+
+  /** Time ranges already taken on these fields (other categories, manual slots). */
+  private async busyIntervals(fieldIds: string[]): Promise<BusyInterval[]> {
+    const slots = await this.prisma.timeSlot.findMany({
+      where: { fieldId: { in: fieldIds } },
+      select: { fieldId: true, startTime: true, endTime: true },
+    });
+    return slots.map((slot) => ({
+      fieldId: slot.fieldId,
+      start: slot.startTime,
+      end: slot.endTime,
+    }));
   }
 
   async listMatches(

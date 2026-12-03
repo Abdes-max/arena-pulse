@@ -30,7 +30,8 @@ import {
   Venue,
 } from '../../core/models';
 import { RefereesService } from '../../core/referees.service';
-import { ScheduleService } from '../../core/schedule.service';
+import { ScheduleExistsError, ScheduleService } from '../../core/schedule.service';
+import { SnackbarService } from '../../../core/snackbar.service';
 import { TeamsService } from '../../core/teams.service';
 import { TimeSlotsService } from '../../core/timeslots.service';
 import { TournamentsService } from '../../core/tournaments.service';
@@ -83,6 +84,7 @@ export class SchedulePage {
   private readonly assetUrl = inject(AssetUrlService);
   private readonly languageService = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
+  private readonly snackbar = inject(SnackbarService);
 
   protected readonly organization = computed(() => this.authService.organizations()[0] ?? null);
   protected readonly tournamentId = this.route.snapshot.paramMap.get('tournamentId')!;
@@ -150,6 +152,17 @@ export class SchedulePage {
   // Knockout stage only -- its start isn't entered by hand, it's the pool
   // phase's last scheduled match plus this pause (see generateAllBracketMatches).
   protected readonly breakAfterPoolsMinutes = signal('');
+  // « Générer tout le tournoi » : every category (and division) at once,
+  // taking turns on every field, knockouts after the pools and this break.
+  // Offered as soon as there is more than one competition.
+  protected readonly fullScheduleAvailable = computed(() => this.categoryOptions().length > 1);
+  protected readonly fullScheduleMode = signal(true);
+  protected readonly useFullSchedule = computed(
+    () => this.fullScheduleAvailable() && this.fullScheduleMode(),
+  );
+  protected readonly breakBetweenPhasesMinutes = signal('15');
+  /** Set while asking to replace the existing calendar (what it holds). */
+  protected readonly overwriteConfirm = signal<{ matches: number; played: number } | null>(null);
   protected readonly matchDurationMinutes = signal('');
   protected readonly breakDurationMinutes = signal('');
   protected readonly refereesPerMatch = signal('');
@@ -730,30 +743,92 @@ export class SchedulePage {
   }
 
   /**
-   * "On a 5 minutes de retard": moves every upcoming match of the phases in
-   * view. Phases can share fields, so a later phase is moved first when
-   * pushing back (and last when pulling forward) -- otherwise the first move
-   * would briefly overlap the next phase's slots and be rejected.
+   * « Générer tout le tournoi »: every category and division in one go,
+   * taking turns on every field, then the knockouts after the break. An
+   * existing calendar is replaced only once the organizer confirmed it
+   * (`overwrite`, after the 409 SCHEDULE_EXISTS that says what it holds).
+   */
+  protected async generateFullSchedule(overwrite = false): Promise<void> {
+    const organizationId = this.organization()?.id;
+    const fieldIds = this.selectedFieldIds();
+    const startDateTime = this.startDateTime();
+    if (!organizationId || this.generating()) {
+      return;
+    }
+    if (fieldIds.length === 0) {
+      this.errorMessage.set('admin.schedule.errors.selectFieldForSchedule');
+      return;
+    }
+    if (!startDateTime) {
+      this.errorMessage.set('admin.schedule.errors.enterStartDateForSchedule');
+      return;
+    }
+    if (!this.isStartDateTimeWithinTournamentRange(startDateTime)) {
+      this.errorMessage.set('admin.schedule.errors.startDateOutsideTournamentRange');
+      return;
+    }
+    this.errorMessage.set(null);
+    this.overwriteConfirm.set(null);
+    this.generating.set(true);
+    try {
+      const result = await this.scheduleService.generateFullSchedule(
+        organizationId,
+        this.tournamentId,
+        {
+          fieldIds,
+          startDateTime: new Date(startDateTime).toISOString(),
+          alternate: true,
+          breakBetweenPhasesMinutes: Number(this.breakBetweenPhasesMinutes()) || 0,
+          matchDurationMinutes: this.matchDurationMinutes()
+            ? Number(this.matchDurationMinutes())
+            : undefined,
+          breakDurationMinutes: this.breakDurationMinutes()
+            ? Number(this.breakDurationMinutes())
+            : undefined,
+          refereesPerMatch: this.refereesPerMatch() ? Number(this.refereesPerMatch()) : undefined,
+          overwrite,
+        },
+      );
+      this.snackbar.success(
+        this.transloco.translate('admin.schedule.full.success', { matches: result.matches }),
+      );
+      await Promise.all([this.loadMatches(), this.loadTimeSlots()]);
+    } catch (error) {
+      const existing =
+        error instanceof HttpErrorResponse && error.status === 409
+          ? (error.error as Partial<ScheduleExistsError> | null)
+          : null;
+      if (existing?.code === 'SCHEDULE_EXISTS') {
+        this.overwriteConfirm.set({
+          matches: existing.matches ?? 0,
+          played: existing.played ?? 0,
+        });
+      } else {
+        this.errorMessage.set('admin.schedule.full.errorGeneric');
+      }
+    } finally {
+      this.generating.set(false);
+    }
+  }
+
+  protected cancelOverwrite(): void {
+    this.overwriteConfirm.set(null);
+  }
+
+  /**
+   * "On a 5 minutes de retard": moves every upcoming match of the whole
+   * tournament -- categories share fields (and take turns on them), so they
+   * all move together.
    */
   protected async shiftSchedule(minutes: number): Promise<void> {
     const organizationId = this.organization()?.id;
     if (!organizationId || this.shifting()) {
       return;
     }
-    const phases = minutes > 0 ? [...this.activePhases()].reverse() : this.activePhases();
     this.errorMessage.set(null);
     this.shifting.set(true);
     try {
-      for (const phase of phases) {
-        await this.scheduleService
-          .shiftSchedule(organizationId, this.tournamentId, phase.id, minutes)
-          .catch((error: unknown) => {
-            // A phase with nothing left to play (400) is simply skipped.
-            if (!(error instanceof HttpErrorResponse && error.status === 400)) {
-              throw error;
-            }
-          });
-      }
+      await this.scheduleService.shiftTournament(organizationId, this.tournamentId, minutes);
     } catch (error) {
       this.errorMessage.set(
         error instanceof HttpErrorResponse && error.status === 409

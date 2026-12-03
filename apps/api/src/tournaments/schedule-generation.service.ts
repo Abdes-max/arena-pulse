@@ -7,8 +7,16 @@ import {
   CompetitionPhaseType,
   Match,
   MatchStatus,
+  Prisma,
 } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  BracketWithPhase,
+  BracketsService,
+  KnockoutPlan,
+  KnockoutWaveItem,
+} from './brackets.service';
+import { GenerateFullScheduleDto } from './dto/generate-full-schedule.dto';
 import { GenerateScheduleDto } from './dto/generate-schedule.dto';
 import { ShiftScheduleDto } from './dto/shift-schedule.dto';
 import { MATCH_INCLUDE, toMatchSummary } from './match-summary.util';
@@ -17,6 +25,13 @@ import { assignRotations } from './rotation-scheduling.util';
 import { generateRoundRobinFixtures } from './round-robin.util';
 import { timeRangesOverlap } from './time-overlap.util';
 import { TournamentsService } from './tournaments.service';
+import {
+  BusyInterval,
+  Wave,
+  interleaveWaves,
+  placeWaves,
+  rotationsToWaves,
+} from './wave-scheduling.util';
 
 interface FlatFixture {
   groupId: string;
@@ -24,6 +39,20 @@ interface FlatFixture {
   homeTeamId: string;
   awayTeamId: string;
 }
+
+/** A pool match to place, with what its referees are picked from. */
+interface PoolWaveItem extends FlatFixture {
+  categoryId: string;
+  refereesPerMatch: number;
+}
+
+/** What one wave of the full calendar holds: pool matches or knockout matches. */
+type FullWaveItem =
+  | { kind: 'pool'; fixture: PoolWaveItem }
+  | { kind: 'knockout'; item: KnockoutWaveItem };
+
+/** Default break between the last pool match and the first knockout match. */
+const DEFAULT_BREAK_BETWEEN_PHASES_MINUTES = 15;
 
 type RefereePoolEntry =
   | { refereeId: string; refereeingTeamId?: never }
@@ -35,6 +64,7 @@ export class ScheduleGenerationService {
     private readonly prisma: PrismaService,
     private readonly tournamentsService: TournamentsService,
     private readonly phasesService: PhasesService,
+    private readonly bracketsService: BracketsService,
   ) {}
 
   async generate(
@@ -116,10 +146,24 @@ export class ScheduleGenerationService {
       tournament.teamsCanReferee,
     );
 
-    const startMs = new Date(dto.startDateTime).getTime();
-    const slotDurationMs =
-      (matchDurationMinutes + breakDurationMinutes) * 60_000;
-    const rotationSlots = assignRotations(fixtures, dto.fieldIds.length);
+    // Waves of matches (one per field), placed after any slot another
+    // category or division already holds on these fields -- this phase's own
+    // previous calendar excepted, since it is replaced below.
+    const ownSlotIds = existingMatches
+      .map((match) => match.timeSlotId)
+      .filter((id): id is string => id !== null);
+    const busy = await this.busyIntervals(dto.fieldIds, ownSlotIds);
+    const waves = rotationsToWaves(
+      assignRotations(fixtures, dto.fieldIds.length),
+      matchDurationMinutes,
+      breakDurationMinutes,
+    );
+    const { placed } = placeWaves(
+      waves,
+      dto.fieldIds,
+      new Date(dto.startDateTime),
+      busy,
+    );
 
     const createdMatches = await this.prisma.$transaction(async (tx) => {
       if (existingMatches.length > 0) {
@@ -140,13 +184,8 @@ export class ScheduleGenerationService {
       }
 
       const created: Match[] = [];
-      for (const [index, slot] of rotationSlots.entries()) {
-        const { fixture } = slot;
-        const fieldId = dto.fieldIds[slot.fieldIndex];
-        const startTime = new Date(startMs + slot.rotation * slotDurationMs);
-        const endTime = new Date(
-          startTime.getTime() + matchDurationMinutes * 60_000,
-        );
+      for (const [index, slot] of placed.entries()) {
+        const { item: fixture, fieldId, start: startTime, end: endTime } = slot;
 
         const timeSlot = await tx.timeSlot.create({
           data: { fieldId, startTime, endTime },
@@ -184,6 +223,346 @@ export class ScheduleGenerationService {
       orderBy: [{ round: 'asc' }],
     });
     return matches.map((match) => toMatchSummary(match));
+  }
+
+  /**
+   * The whole tournament's calendar in one go: the pools of every category
+   * and division, then their knockout stages after a break -- each part
+   * alternating categories wave by wave (U11 on every field, then U10, then
+   * U11...) unless `alternate` is false. Replaces the existing calendar,
+   * played matches included, once the organizer confirmed (`overwrite`);
+   * without it, an existing calendar answers 409 SCHEDULE_EXISTS with the
+   * match counts so the app can ask first.
+   */
+  async generateAll(
+    organizationId: string,
+    tournamentId: string,
+    dto: GenerateFullScheduleDto,
+  ) {
+    const tournament = await this.tournamentsService.assertTournamentIsEditable(
+      organizationId,
+      tournamentId,
+    );
+    await this.assertFieldsBelongToTournament(tournamentId, dto.fieldIds);
+
+    const inTournament: Prisma.MatchWhereInput = {
+      OR: [
+        { group: { phase: { category: { tournamentId } } } },
+        { knockoutBracket: { phase: { category: { tournamentId } } } },
+      ],
+    };
+    const existing = await this.prisma.match.findMany({
+      where: inTournament,
+      select: { id: true, timeSlotId: true, status: true },
+    });
+    const played = existing.filter(
+      (match) => match.status !== MatchStatus.SCHEDULED,
+    ).length;
+    if (existing.length > 0 && !dto.overwrite) {
+      throw new ConflictException({
+        code: 'SCHEDULE_EXISTS',
+        matches: existing.length,
+        played,
+        message:
+          played > 0
+            ? `Un calendrier existe déjà (${existing.length} matchs, dont ${played} commencés ou joués : leurs scores seront effacés).`
+            : `Un calendrier existe déjà (${existing.length} matchs).`,
+      });
+    }
+
+    if (
+      dto.matchDurationMinutes !== undefined ||
+      dto.breakDurationMinutes !== undefined ||
+      dto.refereesPerMatch !== undefined
+    ) {
+      await this.prisma.competitionPhase.updateMany({
+        where: { category: { tournamentId } },
+        data: {
+          ...(dto.matchDurationMinutes !== undefined && {
+            matchDurationMinutes: dto.matchDurationMinutes,
+          }),
+          ...(dto.breakDurationMinutes !== undefined && {
+            breakDurationMinutes: dto.breakDurationMinutes,
+          }),
+          ...(dto.refereesPerMatch !== undefined && {
+            refereesPerMatch: dto.refereesPerMatch,
+          }),
+        },
+      });
+    }
+
+    const phases = await this.prisma.competitionPhase.findMany({
+      where: { category: { tournamentId } },
+      include: {
+        category: true,
+        division: true,
+        knockoutBracket: true,
+        groups: {
+          orderBy: { position: 'asc' },
+          include: { teams: { orderBy: { position: 'asc' } } },
+        },
+      },
+      orderBy: [{ category: { position: 'asc' } }, { position: 'asc' }],
+    });
+
+    // One "competition" per category, or per category and division when
+    // divisions play separately (each division then has its own phases).
+    // Their turn order: category position, then creation (categories often
+    // all keep position 0), then division position.
+    const competitions = new Map<
+      string,
+      { order: [number, number, number]; phases: typeof phases }
+    >();
+    for (const phase of phases) {
+      const key = `${phase.categoryId}|${phase.divisionId ?? ''}`;
+      const entry = competitions.get(key) ?? {
+        order: [
+          phase.category.position,
+          phase.category.createdAt?.getTime() ?? 0,
+          phase.division?.position ?? Number.MAX_SAFE_INTEGER,
+        ] as [number, number, number],
+        phases: [],
+      };
+      entry.phases.push(phase);
+      competitions.set(key, entry);
+    }
+    const ordered = [...competitions.values()].sort(
+      (a, b) =>
+        a.order[0] - b.order[0] ||
+        a.order[1] - b.order[1] ||
+        a.order[2] - b.order[2],
+    );
+
+    const fieldCount = dto.fieldIds.length;
+    const firstPart: Wave<FullWaveItem>[][] = [];
+    const secondPart: Wave<FullWaveItem>[][] = [];
+    for (const competition of ordered) {
+      const poolPhases = competition.phases.filter(
+        (phase) =>
+          phase.type === CompetitionPhaseType.GROUP_STAGE && !phase.isSeedPhase,
+      );
+      const poolWaves: Wave<FullWaveItem>[] = poolPhases.flatMap((phase) => {
+        const fixtures: PoolWaveItem[] = phase.groups.flatMap((group) => {
+          const singleLeg = generateRoundRobinFixtures(
+            group.teams.map((team) => team.id),
+          );
+          const legs = phase.doubleRoundRobin
+            ? [...singleLeg, ...this.returnLeg(singleLeg)]
+            : singleLeg;
+          return legs.map((fixture) => ({
+            ...fixture,
+            groupId: group.id,
+            categoryId: phase.categoryId,
+            refereesPerMatch: phase.refereesPerMatch,
+          }));
+        });
+        fixtures.sort((a, b) => a.round - b.round);
+        return rotationsToWaves(
+          assignRotations(fixtures, fieldCount),
+          phase.matchDurationMinutes,
+          phase.breakDurationMinutes,
+        ).map((wave) => ({
+          ...wave,
+          items: wave.items.map((fixture): FullWaveItem => ({
+            kind: 'pool',
+            fixture,
+          })),
+        }));
+      });
+
+      const brackets: BracketWithPhase[] = competition.phases
+        .filter(
+          (phase) =>
+            phase.type === CompetitionPhaseType.KNOCKOUT &&
+            phase.knockoutBracket,
+        )
+        .map((phase) => ({ ...phase.knockoutBracket!, phase }));
+      let plans: KnockoutPlan[] = await this.bracketsService.planKnockout(
+        organizationId,
+        tournamentId,
+        brackets,
+        { ignoreExisting: true },
+      );
+      // The pools start over: every qualifier is "1er Poule A" again until
+      // they are played, whatever the replaced calendar had decided.
+      if (poolPhases.length > 0) {
+        plans = plans.map((plan) => ({
+          ...plan,
+          slots: plan.slots.map((slot) => ({ ...slot, teamId: null })),
+        }));
+      }
+      const knockoutWaves: Wave<FullWaveItem>[] = this.bracketsService
+        .knockoutWaves(plans, fieldCount)
+        .map((wave) => ({
+          ...wave,
+          items: wave.items.map((item): FullWaveItem => ({
+            kind: 'knockout',
+            item,
+          })),
+        }));
+
+      // A knockout-only competition has nothing to wait for: it plays along
+      // with the pools of the others.
+      if (poolWaves.length > 0) {
+        firstPart.push(poolWaves);
+        secondPart.push(knockoutWaves);
+      } else {
+        firstPart.push(knockoutWaves);
+      }
+    }
+
+    const alternate = dto.alternate ?? true;
+    const busy = await this.busyIntervals(
+      dto.fieldIds,
+      existing
+        .map((match) => match.timeSlotId)
+        .filter((id): id is string => id !== null),
+    );
+    const pools = placeWaves(
+      interleaveWaves(firstPart, alternate),
+      dto.fieldIds,
+      new Date(dto.startDateTime),
+      busy,
+    );
+    if (pools.placed.length === 0 && secondPart.every((list) => !list.length)) {
+      throw new BadRequestException(
+        'Aucun match à planifier : générez d’abord la structure des catégories.',
+      );
+    }
+    const knockoutStart = pools.lastEnd
+      ? new Date(
+          pools.lastEnd.getTime() +
+            (dto.breakBetweenPhasesMinutes ??
+              DEFAULT_BREAK_BETWEEN_PHASES_MINUTES) *
+              60_000,
+        )
+      : new Date(dto.startDateTime);
+    const knockouts = placeWaves(
+      interleaveWaves(secondPart, alternate),
+      dto.fieldIds,
+      knockoutStart,
+      [
+        ...busy,
+        ...pools.placed.map(({ fieldId, start, end }) => ({
+          fieldId,
+          start,
+          end,
+        })),
+      ],
+    );
+    const placed = [...pools.placed, ...knockouts.placed];
+
+    const refereePools = new Map<string, RefereePoolEntry[]>();
+    for (const { item } of placed) {
+      if (item.kind === 'pool' && !refereePools.has(item.fixture.categoryId)) {
+        refereePools.set(
+          item.fixture.categoryId,
+          await this.buildRefereePool(
+            tournamentId,
+            item.fixture.categoryId,
+            tournament.teamsCanReferee,
+          ),
+        );
+      }
+    }
+
+    await this.prisma.$transaction(
+      async (tx) => {
+        if (existing.length > 0) {
+          const ids = existing.map((match) => match.id);
+          await tx.matchOfficial.deleteMany({
+            where: { matchId: { in: ids } },
+          });
+          await tx.match.deleteMany({ where: { id: { in: ids } } });
+          await tx.timeSlot.deleteMany({
+            where: {
+              id: {
+                in: existing
+                  .map((match) => match.timeSlotId)
+                  .filter((id): id is string => id !== null),
+              },
+            },
+          });
+          // Scores are gone: the pools are no longer "validated".
+          await tx.competitionPhase.updateMany({
+            where: { category: { tournamentId } },
+            data: { scoresValidatedAt: null },
+          });
+        }
+
+        const poolIndex = new Map<string, number>();
+        for (const { item, fieldId, start, end } of placed) {
+          if (item.kind === 'knockout') {
+            await this.bracketsService.createPlannedMatches(tx, [
+              { item: item.item, fieldId, start, end },
+            ]);
+            continue;
+          }
+          const { fixture } = item;
+          const timeSlot = await tx.timeSlot.create({
+            data: { fieldId, startTime: start, endTime: end },
+          });
+          const match = await tx.match.create({
+            data: {
+              groupId: fixture.groupId,
+              homeTeamId: fixture.homeTeamId,
+              awayTeamId: fixture.awayTeamId,
+              timeSlotId: timeSlot.id,
+              round: fixture.round,
+            },
+          });
+          const index = poolIndex.get(fixture.categoryId) ?? 0;
+          poolIndex.set(fixture.categoryId, index + 1);
+          for (const official of this.pickOfficials(
+            refereePools.get(fixture.categoryId) ?? [],
+            fixture,
+            fixture.refereesPerMatch,
+            index,
+          )) {
+            await tx.matchOfficial.create({
+              data: { matchId: match.id, ...official },
+            });
+          }
+        }
+      },
+      { timeout: 120_000 },
+    );
+
+    return {
+      matches: placed.length,
+      poolMatches: pools.placed.length,
+      knockoutMatches: knockouts.placed.length,
+      startTime: placed[0]?.start ?? null,
+      knockoutStartTime: knockouts.placed[0]?.start ?? null,
+      endTime: knockouts.lastEnd ?? pools.lastEnd,
+    };
+  }
+
+  /**
+   * « On a 10 minutes de retard » for the whole tournament: every
+   * not-yet-played match of every category moves by the same amount, so
+   * alternated categories keep their order.
+   */
+  async shiftAll(
+    organizationId: string,
+    tournamentId: string,
+    dto: ShiftScheduleDto,
+  ): Promise<{ moved: number }> {
+    await this.tournamentsService.assertTournamentIsEditable(
+      organizationId,
+      tournamentId,
+    );
+    const moved = await this.moveScheduled(
+      {
+        OR: [
+          { group: { phase: { category: { tournamentId } } } },
+          { knockoutBracket: { phase: { category: { tournamentId } } } },
+        ],
+      },
+      dto.minutes,
+      'Aucun match à venir à décaler dans ce tournoi.',
+    );
+    return { moved };
   }
 
   async reset(
@@ -239,9 +618,27 @@ export class ScheduleGenerationService {
     );
     await this.phasesService.assertPhaseExists(tournamentId, phaseId);
 
+    await this.moveScheduled(
+      { OR: [{ group: { phaseId } }, { knockoutBracket: { phaseId } }] },
+      dto.minutes,
+      'Aucun match à venir à décaler dans cette phase.',
+    );
+    return this.list(organizationId, tournamentId, phaseId);
+  }
+
+  /**
+   * Moves every not-yet-played match matching `where` by `minutes`,
+   * keeping their order and fields; rejected if a moved slot would overlap
+   * a slot this move doesn't touch on the same field. Returns how many moved.
+   */
+  private async moveScheduled(
+    where: Prisma.MatchWhereInput,
+    minutes: number,
+    emptyMessage: string,
+  ): Promise<number> {
     const matches = await this.prisma.match.findMany({
       where: {
-        OR: [{ group: { phaseId } }, { knockoutBracket: { phaseId } }],
+        ...where,
         status: MatchStatus.SCHEDULED,
         timeSlotId: { not: null },
       },
@@ -251,12 +648,10 @@ export class ScheduleGenerationService {
       .map((match) => match.timeSlot)
       .filter((slot): slot is NonNullable<typeof slot> => slot !== null);
     if (slots.length === 0) {
-      throw new BadRequestException(
-        'Aucun match à venir à décaler dans cette phase.',
-      );
+      throw new BadRequestException(emptyMessage);
     }
 
-    const offsetMs = dto.minutes * 60_000;
+    const offsetMs = minutes * 60_000;
     const moved = slots.map((slot) => ({
       id: slot.id,
       fieldId: slot.fieldId,
@@ -296,7 +691,7 @@ export class ScheduleGenerationService {
         }),
       ),
     );
-    return this.list(organizationId, tournamentId, phaseId);
+    return moved.length;
   }
 
   async list(organizationId: string, tournamentId: string, phaseId: string) {
@@ -333,6 +728,29 @@ export class ScheduleGenerationService {
       round: fixture.round + maxRound,
       homeTeamId: fixture.awayTeamId,
       awayTeamId: fixture.homeTeamId,
+    }));
+  }
+
+  /**
+   * Time ranges already taken on these fields (other categories' or
+   * divisions' matches, manual slots), except the slots in `excludeSlotIds`
+   * -- the calendar being replaced.
+   */
+  async busyIntervals(
+    fieldIds: string[],
+    excludeSlotIds: string[] = [],
+  ): Promise<BusyInterval[]> {
+    const slots = await this.prisma.timeSlot.findMany({
+      where: {
+        fieldId: { in: fieldIds },
+        ...(excludeSlotIds.length > 0 && { id: { notIn: excludeSlotIds } }),
+      },
+      select: { fieldId: true, startTime: true, endTime: true },
+    });
+    return slots.map((slot) => ({
+      fieldId: slot.fieldId,
+      start: slot.startTime,
+      end: slot.endTime,
     }));
   }
 

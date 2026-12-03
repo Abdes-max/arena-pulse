@@ -3,6 +3,7 @@ import {
   CompetitionPhaseType,
   MatchStatus,
 } from '../../generated/prisma/client';
+import { BracketsService } from './brackets.service';
 import { PhasesService } from './phases.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ScheduleGenerationService } from './schedule-generation.service';
@@ -119,6 +120,11 @@ describe('ScheduleGenerationService', () => {
   };
   let phasesService: { assertPhaseExists: jest.Mock };
   let service: ScheduleGenerationService;
+  let bracketsService: {
+    planKnockout: jest.Mock;
+    knockoutWaves: jest.Mock;
+    createPlannedMatches: jest.Mock;
+  };
 
   const basePhase = {
     id: 'phase-1',
@@ -142,6 +148,11 @@ describe('ScheduleGenerationService', () => {
     phasesService = {
       assertPhaseExists: jest.fn().mockResolvedValue({ ...basePhase }),
     };
+    bracketsService = {
+      planKnockout: jest.fn().mockResolvedValue([]),
+      knockoutWaves: jest.fn().mockReturnValue([]),
+      createPlannedMatches: jest.fn().mockResolvedValue([]),
+    };
     const knownFields = [
       { id: 'field-1' },
       { id: 'field-2' },
@@ -157,6 +168,7 @@ describe('ScheduleGenerationService', () => {
       prisma as unknown as PrismaService,
       tournamentsService as unknown as TournamentsService,
       phasesService as unknown as PhasesService,
+      bracketsService as unknown as BracketsService,
     );
   });
 

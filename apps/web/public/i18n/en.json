@@ -1596,6 +1596,21 @@
         "slotOverlap": "This slot overlaps an existing slot on this field.",
         "createSlotGeneric": "Unable to create this slot, please try again.",
         "deleteSlot": "Unable to delete this slot, please try again."
+      },
+      "full": {
+        "toggle": "Generate the whole tournament (every category, taking turns)",
+        "toggleDivisions": "Generate the whole tournament (every category and division, taking turns)",
+        "hint": "Categories take turns on every field (U11, then U10, then U11…), then the knockout stages after the pools and the break.",
+        "breakBetweenPhasesLabel": "Break between pools and knockouts (min)",
+        "generate": "Generate the whole schedule",
+        "success": "Schedule generated: {{matches}} matches.",
+        "confirmTitle": "Replace the existing schedule?",
+        "confirmBody": "The current schedule ({{matches}} matches) will be deleted, then generated again for every category and every stage.",
+        "confirmPlayed": "{{played}} match(es) already started or played: their scores will be permanently deleted.",
+        "confirmCancel": "Cancel",
+        "confirmOverwrite": "Replace and regenerate",
+        "confirmOverwritePlayed": "Delete the scores and regenerate",
+        "errorGeneric": "Couldn't generate the tournament schedule."
       }
     },
     "scores": {

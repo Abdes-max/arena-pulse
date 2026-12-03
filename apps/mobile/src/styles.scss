@@ -197,3 +197,21 @@ ion-segment-button ion-label {
   background: none;
   color: var(--ap-color-muted);
 }
+
+// Confirmation before replacing an existing calendar (wizard, Calendrier).
+.ap-overwrite-confirm {
+  margin: var(--ap-space-3) 0;
+  padding: var(--ap-space-3);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: var(--ap-radius-md);
+  background: var(--ap-color-surface);
+}
+
+.ap-overwrite-confirm--played {
+  border-color: var(--ap-color-error);
+}
+
+.ap-overwrite-confirm__warning {
+  color: var(--ap-color-error);
+  font-weight: 600;
+}
