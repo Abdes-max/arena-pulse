@@ -595,7 +595,7 @@ export class OrganizerLivePage {
     }
   }
 
-  /** "On a 5 minutes de retard": moves every not-yet-played pool match. */
+  /** "On a 5 minutes de retard": moves every not-yet-played match of the tournament. */
   protected async shift(minutes: number): Promise<void> {
     const organizationId = this.auth.organizations()[0]?.id;
     if (!organizationId || this.saving()) {
@@ -604,9 +604,8 @@ export class OrganizerLivePage {
     this.saving.set(true);
     this.errorMessage.set(null);
     try {
-      for (const phaseId of this.groupPhaseIds) {
-        await this.creationApi.shiftSchedule(organizationId, this.tournamentId, phaseId, minutes);
-      }
+      // Categories share the fields (and take turns on them): they all move.
+      await this.creationApi.shiftTournament(organizationId, this.tournamentId, minutes);
       await this.load();
     } catch (error) {
       this.errorMessage.set(

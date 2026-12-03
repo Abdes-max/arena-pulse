@@ -12,6 +12,31 @@ export interface GenerateSchedulePayload {
   refereesPerMatch?: number;
 }
 
+/** The whole tournament at once: every category and division, pools then knockouts. */
+export interface GenerateFullSchedulePayload extends GenerateSchedulePayload {
+  /** Categories take turns wave by wave (default true). */
+  alternate?: boolean;
+  breakBetweenPhasesMinutes?: number;
+  /** Confirms replacing the existing calendar (scores included). */
+  overwrite?: boolean;
+}
+
+export interface FullScheduleResult {
+  matches: number;
+  poolMatches: number;
+  knockoutMatches: number;
+  startTime: string | null;
+  knockoutStartTime: string | null;
+  endTime: string | null;
+}
+
+/** 409 body when a calendar already exists: what overwriting would replace. */
+export interface ScheduleExistsError {
+  code: 'SCHEDULE_EXISTS';
+  matches: number;
+  played: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ScheduleService {
   private readonly http = inject(HttpClient);
@@ -30,6 +55,33 @@ export class ScheduleService {
       this.http.post<Match[]>(
         `${this.base(organizationId, tournamentId)}/phases/${phaseId}/generate-schedule`,
         payload,
+      ),
+    );
+  }
+
+  generateFullSchedule(
+    organizationId: string,
+    tournamentId: string,
+    payload: GenerateFullSchedulePayload,
+  ): Promise<FullScheduleResult> {
+    return firstValueFrom(
+      this.http.post<FullScheduleResult>(
+        `${this.base(organizationId, tournamentId)}/schedule/generate-all`,
+        payload,
+      ),
+    );
+  }
+
+  /** « On a 5 minutes de retard » for the whole tournament (negative = earlier). */
+  shiftTournament(
+    organizationId: string,
+    tournamentId: string,
+    minutes: number,
+  ): Promise<{ moved: number }> {
+    return firstValueFrom(
+      this.http.post<{ moved: number }>(
+        `${this.base(organizationId, tournamentId)}/schedule/shift`,
+        { minutes },
       ),
     );
   }

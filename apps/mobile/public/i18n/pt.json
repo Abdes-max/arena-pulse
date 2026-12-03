@@ -352,7 +352,16 @@
         "regenerate": "Regenerate the calendar",
         "regenerateSummary": "Change the date, time or fields",
         "shiftLabel": "Shift upcoming matches",
-        "shiftError": "Could not shift the calendar."
+        "shiftError": "Could not shift the calendar.",
+        "fullToggle": "Gerar todo o torneio (todas as categorias e níveis à vez)",
+        "fullHint": "As categorias alternam em todos os campos (U11, depois U10, depois U11…), e depois as fases finais após os grupos e a pausa.",
+        "breakBetweenPhasesLabel": "Pausa entre grupos e fases finais (min)",
+        "confirmTitle": "Substituir o calendário existente?",
+        "confirmBody": "O calendário atual ({{matches}} jogos) será apagado e gerado de novo para todas as categorias e fases.",
+        "confirmPlayed": "{{played}} jogo(s) já começado(s) ou jogado(s): os resultados serão apagados definitivamente.",
+        "confirmCancel": "Cancelar",
+        "confirmOverwrite": "Substituir e regenerar",
+        "confirmOverwritePlayed": "Apagar os resultados e regenerar"
       },
       "publish": {
         "visibilityTitle": "Visibilidade",

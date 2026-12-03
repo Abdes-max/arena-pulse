@@ -1596,6 +1596,21 @@
         "slotOverlap": "Ce créneau chevauche un créneau existant sur ce terrain.",
         "createSlotGeneric": "Impossible de créer ce créneau, réessayez.",
         "deleteSlot": "Impossible de supprimer ce créneau, réessayez."
+      },
+      "full": {
+        "toggle": "Générer tout le tournoi (toutes les catégories en alternance)",
+        "toggleDivisions": "Générer tout le tournoi (toutes les catégories et niveaux en alternance)",
+        "hint": "Les catégories jouent à tour de rôle sur tous les terrains (U11, puis U10, puis U11…), puis les phases finales après les poules et la pause.",
+        "breakBetweenPhasesLabel": "Pause entre poules et phases finales (min)",
+        "generate": "Générer tout le calendrier",
+        "success": "Calendrier généré : {{matches}} matchs.",
+        "confirmTitle": "Écraser le calendrier existant ?",
+        "confirmBody": "Le calendrier actuel ({{matches}} matchs) sera effacé, puis régénéré pour toutes les catégories et toutes les phases.",
+        "confirmPlayed": "{{played}} match(s) déjà commencé(s) ou joué(s) : leurs scores seront définitivement effacés.",
+        "confirmCancel": "Annuler",
+        "confirmOverwrite": "Écraser et régénérer",
+        "confirmOverwritePlayed": "Effacer les scores et régénérer",
+        "errorGeneric": "Impossible de générer le calendrier du tournoi."
       }
     },
     "scores": {

@@ -1025,6 +1025,23 @@
 
           <ng-template #scheduleSettings>
             <div class="wizard-page__schedule-settings">
+              @if (fullScheduleAvailable()) {
+                <label class="wizard-page__switchrow">
+                  <span>
+                    <span class="wizard-page__switchrow-label">{{
+                      'organizer.wizard.calendar.fullToggle' | transloco
+                    }}</span>
+                    <span class="wizard-page__switchrow-hint">{{
+                      'organizer.wizard.calendar.fullHint' | transloco
+                    }}</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    [checked]="fullScheduleMode()"
+                    (change)="fullScheduleMode.set(!fullScheduleMode())"
+                  />
+                </label>
+              }
               <div class="wizard-page__row">
                 <ap-text-field
                   type="date"
@@ -1066,6 +1083,55 @@
                   (valueChange)="breakDurationMinutes.set($event)"
                 />
               </div>
+              @if (useFullSchedule()) {
+                <ap-text-field
+                  type="number"
+                  [min]="0"
+                  [label]="'organizer.wizard.calendar.breakBetweenPhasesLabel' | transloco"
+                  [value]="breakBetweenPhasesMinutes()"
+                  (valueChange)="breakBetweenPhasesMinutes.set($event)"
+                />
+              }
+              @if (overwriteConfirm(); as confirm) {
+                <div
+                  class="ap-overwrite-confirm"
+                  [class.ap-overwrite-confirm--played]="confirm.played > 0"
+                  role="alertdialog"
+                >
+                  <strong>{{ 'organizer.wizard.calendar.confirmTitle' | transloco }}</strong>
+                  <p>
+                    {{
+                      'organizer.wizard.calendar.confirmBody'
+                        | transloco: { matches: confirm.matches }
+                    }}
+                  </p>
+                  @if (confirm.played > 0) {
+                    <p class="ap-overwrite-confirm__warning">
+                      {{
+                        'organizer.wizard.calendar.confirmPlayed'
+                          | transloco: { played: confirm.played }
+                      }}
+                    </p>
+                  }
+                  <div class="wizard-page__row">
+                    <ap-button type="button" variant="ghost" (click)="overwriteConfirm.set(null)">
+                      {{ 'organizer.wizard.calendar.confirmCancel' | transloco }}
+                    </ap-button>
+                    <ap-button
+                      type="button"
+                      [disabled]="generatingSchedule()"
+                      (click)="generateFullSchedule(true)"
+                    >
+                      {{
+                        (confirm.played > 0
+                          ? 'organizer.wizard.calendar.confirmOverwritePlayed'
+                          : 'organizer.wizard.calendar.confirmOverwrite'
+                        ) | transloco
+                      }}
+                    </ap-button>
+                  </div>
+                </div>
+              }
               <ap-button
                 type="button"
                 [disabled]="generatingSchedule()"
