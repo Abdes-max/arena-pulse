@@ -126,7 +126,7 @@ export class StandingsPage {
   protected readonly selectedCategoryId = signal('');
   protected readonly cachedAt = signal<number | null>(null);
 
-  protected readonly activeTab = signal<StandingsTab>('all');
+  protected readonly activeTab = signal<StandingsTab>('pools');
   /** 'all' or a division id ("" for the teams without one). */
   protected readonly level = signal(ALL_LEVELS);
   private readonly rankingByLevel = signal(new Map<string, FinalRankingRow[]>());
@@ -371,7 +371,7 @@ export class StandingsPage {
       this.activeTab.set('ranking');
       return;
     }
-    this.activeTab.set('all');
+    this.activeTab.set(this.hasGroupStagePhase() ? 'pools' : 'final');
   }
 
   // One "page" per round -- the third-place match rides along on the last
@@ -521,9 +521,7 @@ export class StandingsPage {
   }
 
   protected onTabChange(value: string | number | undefined): void {
-    this.activeTab.set(
-      value === 'final' || value === 'ranking' || value === 'all' ? value : 'pools',
-    );
+    this.activeTab.set(value === 'final' || value === 'ranking' ? value : 'pools');
   }
 
   protected retry(): void {

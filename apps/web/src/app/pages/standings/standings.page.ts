@@ -803,7 +803,7 @@ export class StandingsPage {
    * its knockouts. A finished tournament opens on the final ranking.
    */
   protected readonly sharedView = signal<'all' | StandingsView>(
-    this.context.tournament()?.isFinished ? 'final' : 'all',
+    this.context.tournament()?.isFinished ? 'final' : 'pools',
   );
   /** 'all' or one section's key. */
   protected readonly levelFilter = signal('all');
@@ -820,7 +820,6 @@ export class StandingsPage {
     );
   }
   protected readonly sharedViewOptions = computed(() => [
-    { value: 'all', label: this.t('shell.scope.all') },
     { value: 'pools', label: this.t('schedule.poolsTab') },
     { value: 'knockout', label: this.t('schedule.knockoutTab') },
     { value: 'final', label: this.t('standings.finalRankingTab') },
