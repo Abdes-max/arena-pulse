@@ -265,6 +265,15 @@
   // an edge stay above the curve instead of being cut by it.
   padding: 0 var(--ap-space-6) var(--ap-space-5);
   overflow-x: auto;
+  // Soft fade at both ends: a tab running past an edge melts away instead
+  // of being cut flat.
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--ap-space-6),
+    #000 calc(100% - 40px),
+    transparent
+  );
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
