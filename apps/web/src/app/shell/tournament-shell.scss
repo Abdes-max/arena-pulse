@@ -347,9 +347,12 @@
     background-color var(--ap-motion-fast) var(--ap-easing-standard),
     border-color var(--ap-motion-fast) var(--ap-easing-standard);
 
-  &:hover {
-    border-color: var(--ap-color-signal);
-    background: var(--ap-color-signal-soft);
+  // Real pointers only: on a phone, :hover sticks after a tap.
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--ap-color-signal);
+      background: var(--ap-color-signal-soft);
+    }
   }
 
   &:focus-visible {
@@ -358,7 +361,8 @@
   }
 }
 
-.tournament-shell__scope-option--selected {
+.tournament-shell__scope-option--selected,
+.tournament-shell__scope-option--selected:hover {
   border-color: var(--ap-color-signal);
   background: var(--ap-color-signal);
   color: var(--ap-color-on-signal, var(--ap-color-bg));
