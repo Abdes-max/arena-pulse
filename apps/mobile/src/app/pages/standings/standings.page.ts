@@ -223,11 +223,26 @@ export class StandingsPage {
     if (this.levels().length < 2) return null;
     return this.levels().find((level) => level.key === (divisionId ?? ''))?.name ?? null;
   }
+  /** Position of a level in the category (Niveau 1 before Niveau 2). */
+  private levelRank(divisionId: string | null | undefined): number {
+    const index = this.levels().findIndex((level) => level.key === (divisionId ?? ''));
+    return index < 0 ? Number.MAX_SAFE_INTEGER : index;
+  }
   protected readonly shownGroups = computed(() =>
-    this.groupStandings().filter((group) => this.inLevel(group.divisionId)),
+    this.groupStandings()
+      .filter((group) => this.inLevel(group.divisionId))
+      .map((group, index) => ({ group, index }))
+      .sort(
+        (a, b) =>
+          this.levelRank(a.group.divisionId) - this.levelRank(b.group.divisionId) ||
+          a.index - b.index,
+      )
+      .map(({ group }) => group),
   );
   protected readonly shownKnockoutPhases = computed(() =>
-    this.knockoutPhases().filter((phase) => this.inLevel(phase.divisionId)),
+    this.knockoutPhases()
+      .filter((phase) => this.inLevel(phase.divisionId))
+      .sort((a, b) => this.levelRank(a.divisionId) - this.levelRank(b.divisionId)),
   );
   /** « Niveau 1 · Poule A » while several levels are on screen. */
   protected groupTitle(group: GroupStandings): string {

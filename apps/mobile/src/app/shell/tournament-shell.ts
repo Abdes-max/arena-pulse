@@ -73,6 +73,8 @@ const THEME_MAP: Record<PublicTheme, ThemeName> = {
 
 import { GameFormatPipe } from '../shared/game-format.pipe';
 
+import { PublicApiService } from 'api-client';
+import type { Category } from 'shared-models';
 @Component({
   selector: 'app-tournament-shell',
   imports: [
@@ -123,6 +125,17 @@ export class TournamentShell {
   protected readonly context = inject(TournamentContextService);
 
   protected readonly tournament = this.context.tournament;
+  private readonly publicApi = inject(PublicApiService);
+  private readonly categories = signal<Category[]>([]);
+  /** « U8 · Niveau 1 », « U8 · Niveau 2 »... (or just « U8 »), as on the web header. */
+  protected readonly competitionLabels = computed(() => {
+    const separated = this.tournament()?.divisionsAsSeparateCompetitions ?? false;
+    return this.categories().flatMap((category) =>
+      separated && category.divisions.length > 0
+        ? category.divisions.map((division) => `${category.name} · ${division.name}`)
+        : [category.name],
+    );
+  });
   protected readonly loading = this.context.loading;
   protected readonly errorMessage = this.context.errorMessage;
   protected readonly cachedAt = this.context.cachedAt;
@@ -220,6 +233,10 @@ export class TournamentShell {
       const slug = params.get('slug');
       if (slug) {
         void this.context.load(slug).then(() => this.openFinishedOnStandings(slug));
+        this.publicApi
+          .listCategories(slug)
+          .then((categories) => this.categories.set(categories))
+          .catch(() => this.categories.set([]));
       }
     });
 

@@ -103,6 +103,14 @@
           </span>
         </p>
       }
+      @if (competitionLabels().length > 0) {
+        <!-- Categories (and levels), same pills as the web header. -->
+        <div class="tournament-shell__scope">
+          @for (label of competitionLabels(); track label) {
+            <span class="tournament-shell__scope-value">{{ label }}</span>
+          }
+        </div>
+      }
     </div>
     @if (cachedAt(); as cachedAt) {
       <div class="tournament-shell__offline-banner" role="status">

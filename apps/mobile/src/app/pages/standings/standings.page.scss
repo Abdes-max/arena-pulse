@@ -58,13 +58,14 @@
     border-bottom: var(--ap-border-width) solid var(--ap-color-border);
   }
 
+  // J / Pts / +/- : narrow, the team name gets the rest (as on the web).
+  th:nth-child(2),
+  td:nth-child(2),
   th:nth-child(3),
   td:nth-child(3),
   th:nth-child(4),
-  td:nth-child(4),
-  th:nth-child(5),
-  td:nth-child(5) {
-    width: 44px;
+  td:nth-child(4) {
+    width: 36px;
   }
 
   th {
@@ -314,4 +315,31 @@
 
 .standings-page__podium-step--3 {
   order: 3;
+}
+
+// Rank, logo and name side by side; a long name wraps beside the logo.
+.standings-page__team-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-2);
+}
+
+.standings-page__rank {
+  flex: 0 0 1.2em;
+  color: var(--ap-color-muted);
+  font-weight: 700;
+  text-align: right;
+}
+
+.standings-page__team-cell .standings-page__team-logo {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.standings-page__team-name {
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.25;
 }

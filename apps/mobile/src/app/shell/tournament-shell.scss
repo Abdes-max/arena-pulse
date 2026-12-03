@@ -247,3 +247,24 @@ ion-tab-button.tab-selected {
     border-radius: 2px;
   }
 }
+
+// Categories / levels under the date: the web header's pills.
+.tournament-shell__scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ap-space-2);
+  margin-top: var(--ap-space-3);
+}
+
+.tournament-shell__scope-value {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: var(--ap-space-1) var(--ap-space-3);
+  border: var(--ap-border-width) solid color-mix(in srgb, var(--ap-color-signal) 55%, transparent);
+  border-radius: 999px;
+  color: var(--ap-color-fg);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+}
