@@ -91,6 +91,7 @@ Voir constat détaillé dans la section Frontend ci-dessous.
 - **Problème** : `@Throttle` limite à 5/min par IP (3/min pour le super-admin), mais aucun compteur d'échecs par compte.
 - **Scénario d'exploitation** : bruteforce ciblé sur un compte précis depuis plusieurs IP (botnet/proxies), chaque IP restant sous le seuil.
 - **Recommandation** : ajouter un verrouillage progressif ou un CAPTCHA par compte après N échecs, en complément du rate limiting IP déjà en place.
+- **Note (4 décembre 2026)** : jusqu'à cette date, l'API derrière Caddy et nginx ne voyait que l'IP de nginx : chaque limite par IP était en réalité partagée par tous les clients. Corrigé par `trust proxy` (2 sauts) ; la limite globale est de 300 requêtes/min par IP client (voir `infra/deployment/README.md`).
 
 ### [Faible] Vulnérabilités npm de sévérité élevée dans les dépendances de production de l'API
 - **Fichier** : `apps/api/package.json`

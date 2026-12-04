@@ -76,6 +76,18 @@ Le service `migrate` s'exécute avant `api` à chaque `up`, applique les migrati
 attente puis peuple/rafraîchit les données de référence (sports, permissions — idempotent, sans
 effet si déjà à jour) ; `api` ne démarre que si `migrate` s'est terminé avec succès.
 
+### Limite de requêtes et IP client
+
+Les requêtes arrivent à l'API par Caddy puis par le nginx du conteneur `web`. L'API fait donc
+confiance à 2 proxys (`app.set('trust proxy', 2)`, `apps/api/src/main.ts`) pour lire l'IP du
+client dans `X-Forwarded-For` (Caddy remplace celui envoyé par le client, nginx y ajoute celle de
+Caddy). La limite globale (`ThrottlerModule`, `apps/api/src/app.module.ts`) est de **300 requêtes
+par minute et par IP client** ; les routes d'authentification ont leur propre limite, plus basse.
+Ajouter ou retirer un proxy devant l'API impose d'ajuster ce nombre : sans cela, tous les
+utilisateurs partagent un seul compteur (incident du 4 décembre 2026, « Impossible de charger le
+tournoi »). Les en-têtes `x-ratelimit-limit` / `x-ratelimit-remaining` d'une réponse de l'API
+permettent de vérifier la limite en production.
+
 ## Déployer en continu (GitHub Actions)
 
 Le workflow `.github/workflows/deploy-prod.yml` reproduit la section
