@@ -11,6 +11,8 @@ export interface StructureTeam {
   categoryId: string;
   divisionId: string | null;
   groupId: string | null;
+  /** Order inside its pool (null: alphabetical). */
+  groupPosition?: number | null;
 }
 
 export interface StructureStandingRule {

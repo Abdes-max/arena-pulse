@@ -23,6 +23,11 @@
         (valueChange)="onCategoryChange($event)"
       />
 
+      <!-- Outside the form: it disappears once the structure exists. -->
+      @if (presetSuccessMessage(); as message) {
+        <p class="structure-page__success" role="status">{{ message }}</p>
+      }
+
       @if (visiblePhases().length === 0) {
         <section class="structure-page__section">
           <h2>{{ 'admin.structure.preset.title' | transloco }}</h2>
@@ -57,9 +62,6 @@
               {{ 'admin.structure.preset.noUnassigned' | transloco }}
             }
           </p>
-          @if (presetSuccessMessage(); as message) {
-            <p class="structure-page__success">{{ message }}</p>
-          }
 
           <h3>{{ 'admin.structure.preset.poolsTitle' | transloco }}</h3>
           <div class="structure-page__inline-form">
@@ -215,6 +217,29 @@
           }
           @if (presetValidationError(); as message) {
             <p class="structure-page__error" role="alert">{{ message }}</p>
+          }
+
+          @if (categoryOptions().length > 1) {
+            <!-- Building the event: the same structure for the other
+                 categories (divisions), each with its own teams. -->
+            <label class="structure-page__checkbox-label structure-page__apply-others">
+              <input
+                type="checkbox"
+                [checked]="presetApplyToOthers()"
+                (change)="presetApplyToOthers.set(!presetApplyToOthers())"
+              />
+              <span>
+                {{
+                  (divisionsSeparated()
+                    ? 'admin.structure.preset.applyToOthersDivisions'
+                    : 'admin.structure.preset.applyToOthers'
+                  ) | transloco
+                }}
+                <small class="structure-page__hint">{{
+                  'admin.structure.preset.applyToOthersHint' | transloco
+                }}</small>
+              </span>
+            </label>
           }
 
           <ap-button

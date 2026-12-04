@@ -334,7 +334,14 @@
           "bestOfPositionNotInSmallestPool": "Position {{bestPosition}} doesn't exist in every pool: the smallest pool only has {{smallestPoolSize}} team(s).",
           "tierBracketNotPowerOfTwo": "Tier \"{{tierName}}\": {{poolCount}} pool(s) × {{qualifiers}} qualifier(s) = {{bracketSize}} qualified team(s). This number must be a power of 2 (2, 4, 8, 16…) to form a knockout bracket.",
           "tierBracketNotPowerOfTwoWithBest": "Tier \"{{tierName}}\": {{poolCount}} pool(s) × {{qualifiers}} qualifier(s) + {{bestCount}} best-ranked team(s) = {{bracketSize}} qualified team(s). This number must be a power of 2 (2, 4, 8, 16…) to form a knockout bracket."
-        }
+        },
+        "applyToOthers": "Same structure for the other categories",
+        "applyToOthersDivisions": "Same structure for the other categories and divisions",
+        "applyToOthersHint": "Only those without a structure yet, each with its own teams.",
+        "othersApplied": "Same structure applied to: {{names}}.",
+        "othersFailed": "Not applied to {{name}}: {{reason}}",
+        "othersNotEnoughTeams": "Not applied to {{name}}: at least 2 teams without a pool are needed.",
+        "othersGenericError": "unexpected error"
       },
       "calendar": {
         "title": "Match schedule",
@@ -372,7 +379,16 @@
         "resetConfirm": "Empty the schedule",
         "resetError": "Couldn't empty the schedule.",
         "balanceFields": "Rotate teams across all fields",
-        "balanceFieldsHint": "Each team moves from field to field over its matches instead of always playing on the same one."
+        "balanceFieldsHint": "Each team moves from field to field over its matches instead of always playing on the same one.",
+        "allCompetitions": "All (whole event)",
+        "breakTitle": "Break before the knockouts: {{minutes}} min",
+        "breakEdit": "Edit",
+        "breakEditAria": "Edit the break between the pools and the knockouts",
+        "breakMinutesLabel": "Break length (minutes)",
+        "breakSave": "Save",
+        "breakCancel": "Cancel",
+        "breakInvalid": "Enter a valid break length (in minutes).",
+        "breakConflict": "Not possible: knockout matches would overlap pool matches. Shorten the break less."
       },
       "publish": {
         "visibilityTitle": "Visibility",

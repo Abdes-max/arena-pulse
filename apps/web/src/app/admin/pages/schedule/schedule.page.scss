@@ -525,3 +525,70 @@
     color: var(--ap-color-muted);
   }
 }
+
+// Break between the pools and the knockouts: clearly marked, tap to change.
+.schedule-page__break-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ap-space-3);
+  margin-block: var(--ap-space-3);
+}
+
+.schedule-page__break {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ap-space-3);
+  padding: var(--ap-space-2) var(--ap-space-4);
+  border: var(--ap-border-width) dashed var(--ap-color-primary);
+  border-radius: var(--ap-radius-md);
+  background: var(--ap-color-signal-soft);
+  color: var(--ap-color-fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  strong,
+  small {
+    display: block;
+  }
+
+  small {
+    color: var(--ap-color-muted);
+  }
+
+  &:focus-visible {
+    outline: var(--ap-border-width-strong) solid var(--ap-color-focus);
+    outline-offset: 2px;
+  }
+}
+
+.schedule-page__break .ap-pause-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--ap-color-primary);
+}
+
+.schedule-page__break-action {
+  color: var(--ap-color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.schedule-page__break--column {
+  justify-content: center;
+  width: 100%;
+  margin-block-end: var(--ap-space-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.schedule-page__break-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ap-space-2);
+
+  ap-text-field {
+    width: 6rem;
+  }
+}

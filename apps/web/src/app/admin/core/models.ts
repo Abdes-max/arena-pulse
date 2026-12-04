@@ -237,6 +237,8 @@ export interface Team {
   // Club picked from the directory ("fff:553079" / "siren:..."), see ClubSearchService.
   externalClubId: string | null;
   position: number;
+  /** Order inside its pool (null: alphabetical). */
+  groupPosition?: number | null;
 }
 
 export interface TeamImportError {
@@ -278,6 +280,7 @@ export interface TimeSlot {
 
 export interface CompetitionPhase {
   id: string;
+  categoryId?: string;
   divisionId: string | null;
   name: string;
   type: CompetitionPhaseType;

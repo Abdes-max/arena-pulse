@@ -1418,7 +1418,13 @@
           "tierBracketNotPowerOfTwo": "Palier \"{{tierName}}\" : {{poolCount}} poule(s) × {{qualifiers}} qualifié(s) = {{bracketSize}} équipe(s) qualifiée(s). Ce nombre doit être une puissance de 2 (2, 4, 8, 16…) pour former un tableau à élimination directe.",
           "tierBracketNotPowerOfTwoWithBest": "Palier \"{{tierName}}\" : {{poolCount}} poule(s) × {{qualifiers}} qualifié(s) + {{bestCount}} meilleur(s) classé(s) = {{bracketSize}} équipe(s) qualifiée(s). Ce nombre doit être une puissance de 2 (2, 4, 8, 16…) pour former un tableau à élimination directe.",
           "generic": "Impossible de générer la structure."
-        }
+        },
+        "applyToOthers": "Même structure pour les autres catégories",
+        "applyToOthersDivisions": "Même structure pour les autres catégories et divisions",
+        "applyToOthersHint": "Seulement celles qui n’ont pas encore de structure, chacune avec ses propres équipes.",
+        "othersApplied": "Même structure appliquée à : {{names}}.",
+        "othersFailed": "Non appliquée à {{name}} : {{reason}}",
+        "othersNotEnoughTeams": "Non appliquée à {{name}} : il faut au moins 2 équipes sans poule."
       },
       "addPhase": {
         "title": "Ajouter une phase",
@@ -1601,7 +1607,9 @@
         "removeOfficial": "Impossible de retirer cet officiel, réessayez.",
         "slotOverlap": "Ce créneau chevauche un créneau existant sur ce terrain.",
         "createSlotGeneric": "Impossible de créer ce créneau, réessayez.",
-        "deleteSlot": "Impossible de supprimer ce créneau, réessayez."
+        "deleteSlot": "Impossible de supprimer ce créneau, réessayez.",
+        "breakInvalid": "Indiquez une durée de pause valide (en minutes).",
+        "breakConflict": "Impossible : des phases finales chevaucheraient des matchs de poule. Raccourcissez moins la pause."
       },
       "full": {
         "toggle": "Générer tout le tournoi (toutes les catégories en alternance)",
@@ -1629,6 +1637,15 @@
         "resetConfirm": "Vider le calendrier",
         "balanceFields": "Faire tourner les équipes sur tous les terrains",
         "balanceFieldsHint": "Chaque équipe change de terrain au fil de ses matchs au lieu de rester toujours sur le même."
+      },
+      "allCompetitions": "Tous (tout l’événement)",
+      "break": {
+        "title": "Pause avant les phases finales : {{minutes}} min",
+        "edit": "Modifier",
+        "editAria": "Modifier la pause entre les poules et les phases finales",
+        "minutesLabel": "Durée de la pause (minutes)",
+        "save": "Valider",
+        "cancel": "Annuler"
       }
     },
     "scores": {

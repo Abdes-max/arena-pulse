@@ -562,6 +562,36 @@ describe('Full tournament schedule (e2e)', () => {
     expectCoherent(await scheduledMatches(prisma));
   });
 
+  it('lengthens the break before the knockouts: only the knockouts move', async () => {
+    const setup = await setUpTournament(app, 2);
+    const preset = {
+      format: 'POOLS_AND_KNOCKOUT',
+      poolCount: 1,
+      tiers: [{ name: 'Finale', qualifiersPerPool: 2 }],
+    };
+    await addCategory(app, setup, 'U11', 4, preset);
+    await addCategory(app, setup, 'U10', 4, preset);
+    await generateAll(setup).expect(201);
+    const before = await scheduledMatches(prisma);
+
+    const res = await setup
+      .auth(request(app.getHttpServer()).post(`${setup.base}/schedule/shift`))
+      .send({ minutes: 10, knockoutsOnly: true })
+      .expect(201);
+    expect((res.body as { moved: number }).moved).toBe(
+      before.filter((m) => m.knockout).length,
+    );
+    const after = new Map(
+      (await scheduledMatches(prisma)).map((m) => [m.id, m.start.getTime()]),
+    );
+    for (const match of before) {
+      expect(after.get(match.id)! - match.start.getTime()).toBe(
+        match.knockout ? 10 * 60_000 : 0,
+      );
+    }
+    expectCoherent(await scheduledMatches(prisma));
+  });
+
   it('moves every not-yet-played match of the tournament on a delay', async () => {
     const setup = await setUpTournament(app, 2);
     const preset = { format: 'POOLS_ONLY', poolCount: 1 };

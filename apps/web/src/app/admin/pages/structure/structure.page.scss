@@ -605,3 +605,15 @@
 .structure-page__section {
   @include section-card.section-card;
 }
+
+// « Même structure pour les autres catégories »: label and its hint stacked.
+.structure-page__apply-others {
+  align-items: flex-start;
+  margin-top: var(--ap-space-4);
+
+  span {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ap-space-1);
+  }
+}

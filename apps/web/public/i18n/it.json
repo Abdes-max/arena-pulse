@@ -1316,7 +1316,13 @@
           "tierBracketNotPowerOfTwo": "Livello \"{{tierName}}\": {{poolCount}} girone/i × {{qualifiers}} qualificata/e = {{bracketSize}} squadra/e qualificata/e. Questo numero deve essere una potenza di 2 (2, 4, 8, 16…) per formare un tabellone a eliminazione diretta.",
           "tierBracketNotPowerOfTwoWithBest": "Livello \"{{tierName}}\": {{poolCount}} girone/i × {{qualifiers}} qualificata/e + {{bestCount}} migliore/i classificata/e = {{bracketSize}} squadra/e qualificata/e. Questo numero deve essere una potenza di 2 (2, 4, 8, 16…) per formare un tabellone a eliminazione diretta.",
           "generic": "Impossibile generare la struttura."
-        }
+        },
+        "applyToOthers": "Stessa struttura per le altre categorie",
+        "applyToOthersDivisions": "Stessa struttura per le altre categorie e divisioni",
+        "applyToOthersHint": "Solo quelle ancora senza struttura, ognuna con le proprie squadre.",
+        "othersApplied": "Stessa struttura applicata a: {{names}}.",
+        "othersFailed": "Non applicata a {{name}}: {{reason}}",
+        "othersNotEnoughTeams": "Non applicata a {{name}}: servono almeno 2 squadre senza girone."
       },
       "addPhase": {
         "title": "Aggiungi una fase",
@@ -1499,7 +1505,9 @@
         "removeOfficial": "Impossibile rimuovere questo ufficiale di gara, riprova.",
         "slotOverlap": "Questo slot si sovrappone a uno slot esistente su questo campo.",
         "createSlotGeneric": "Impossibile creare questo slot, riprova.",
-        "deleteSlot": "Impossibile eliminare questo slot, riprova."
+        "deleteSlot": "Impossibile eliminare questo slot, riprova.",
+        "breakInvalid": "Indica una durata della pausa valida (in minuti).",
+        "breakConflict": "Impossibile: partite delle fasi finali si sovrapporrebbero a partite dei gironi. Accorcia meno la pausa."
       },
       "full": {
         "toggle": "Genera tutto il torneo (tutte le categorie a turno)",
@@ -1527,6 +1535,15 @@
         "resetConfirm": "Svuota il calendario",
         "balanceFields": "Far ruotare le squadre su tutti i campi",
         "balanceFieldsHint": "Ogni squadra cambia campo nel corso delle sue partite invece di giocare sempre sullo stesso."
+      },
+      "allCompetitions": "Tutti (intero evento)",
+      "break": {
+        "title": "Pausa prima delle fasi finali: {{minutes}} min",
+        "edit": "Modifica",
+        "editAria": "Modifica la pausa tra i gironi e le fasi finali",
+        "minutesLabel": "Durata della pausa (minuti)",
+        "save": "Conferma",
+        "cancel": "Annulla"
       }
     },
     "scores": {

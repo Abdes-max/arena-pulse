@@ -66,7 +66,12 @@ import {
   OrganizationSubscriptionStatus,
   OrganizerOrganizationsService,
 } from '../../core/organizations.service';
-import { MatchSummary, TournamentCreationService } from '../../core/tournament-creation.service';
+import { OrganizerStructureService } from '../../core/structure.service';
+import {
+  MatchSummary,
+  StructurePresetOptions,
+  TournamentCreationService,
+} from '../../core/tournament-creation.service';
 import { PresetTierDraft, poolsKnockoutPresetError } from '../../core/structure-preset';
 import { assignPastedNames, isPlaceholderTeamName } from '../../core/placeholder-teams';
 import { OrganizerTeamsService } from '../../core/teams.service';
@@ -74,8 +79,11 @@ import { OrganizerTournamentsService } from '../../core/tournaments.service';
 import { environment } from '../../../../environments/environment';
 import { isIosNative } from '../../../core/native-platform.util';
 import { showErrorsInSnackbar } from '../../../core/error-snackbar';
+import { SnackbarService } from '../../../core/snackbar.service';
 
 const CLUB_SEARCH_STORAGE_KEY = 'ta.teamClubSearch';
+/** The Calendrier select's « Tous » option: the whole event. */
+const CALENDAR_ALL = '__all__';
 // Infos step's sport tiles.
 const SPORT_EMOJI: Record<string, string> = {
   Football: '⚽',
@@ -214,6 +222,8 @@ export class OrganizerTournamentWizardPage {
   private readonly tournamentsApi = inject(OrganizerTournamentsService);
   private readonly teamsApi = inject(OrganizerTeamsService);
   private readonly creationApi = inject(TournamentCreationService);
+  private readonly structureApi = inject(OrganizerStructureService);
+  private readonly snackbar = inject(SnackbarService);
   private readonly scheduleApi = inject(OrganizerScheduleService);
   private readonly organizationsApi = inject(OrganizerOrganizationsService);
   private readonly publicApi = inject(PublicApiService);
@@ -626,6 +636,8 @@ export class OrganizerTournamentWizardPage {
   protected readonly boardSlots = signal<Map<string, ScheduleSlot[]>>(new Map());
   protected readonly boardMatches = signal<Match[]>([]);
   private readonly boardPhases = signal<CompetitionPhase[]>([]);
+  /** Phase id -> competition option value, to name the category under « Tous ». */
+  private boardPhaseScope = new Map<string, string>();
   protected readonly slotDrafts = signal<Record<string, { minutes: string; label: string }>>({});
 
   protected readonly boardMatchBySlot = computed(() => {
@@ -642,25 +654,43 @@ export class OrganizerTournamentWizardPage {
     const organizationId = this.organizationId;
     const tournamentId = this.tournamentId;
     const categoryId = this.categoryId;
-    if (!organizationId || !tournamentId || !categoryId) {
+    const all = this.showingAll();
+    if (!organizationId || !tournamentId || (!categoryId && !all)) {
       return;
     }
+    const categoryIds = all
+      ? [...new Set(this.competitionOptions().map((option) => option.value.split('|')[0]))]
+      : [categoryId!];
     try {
-      const [venues, phases] = await Promise.all([
+      const [venues, phaseLists] = await Promise.all([
         this.scheduleApi.listVenues(organizationId, tournamentId),
-        this.scheduleApi.listPhases(organizationId, tournamentId, categoryId),
+        Promise.all(
+          categoryIds.map((id) => this.scheduleApi.listPhases(organizationId, tournamentId, id)),
+        ),
       ]);
+      const boardScopes = new Map<string, string>();
+      phaseLists.forEach((list, index) => {
+        for (const phase of list) {
+          const key = this.divisionsAsSeparateCompetitions()
+            ? `${categoryIds[index]}|${phase.divisionId ?? 'none'}`
+            : `${categoryIds[index]}|none`;
+          boardScopes.set(phase.id, key);
+        }
+      });
+      const phases = phaseLists.flat();
       const fields = venues.flatMap((venue) =>
         [...(venue.fields ?? [])]
           .sort((a, b) => a.position - b.position)
           .map((field) => ({ id: field.id, name: field.name })),
       );
       const selectedDivisionId = this.selectedCompetition()?.divisionId ?? null;
+      // Pools and knockouts (a knockout's slot must not look free).
       const realPhases = phases.filter(
         (phase) =>
           !phase.isSeedPhase &&
-          phase.type === 'GROUP_STAGE' &&
-          (!this.divisionsAsSeparateCompetitions() || phase.divisionId === selectedDivisionId),
+          (all ||
+            !this.divisionsAsSeparateCompetitions() ||
+            phase.divisionId === selectedDivisionId),
       );
       const [slotLists, matchLists] = await Promise.all([
         Promise.all(
@@ -670,7 +700,9 @@ export class OrganizerTournamentWizardPage {
           realPhases.map((p) => this.scheduleApi.listMatches(organizationId, tournamentId, p.id)),
         ),
       ]);
+      if (all !== this.showingAll()) return;
       this.boardFields.set(fields);
+      this.boardPhaseScope = boardScopes;
       this.boardPhases.set(realPhases);
       this.boardSlots.set(
         new Map(
@@ -712,7 +744,100 @@ export class OrganizerTournamentWizardPage {
       return '';
     }
     const label = boardRoundLabel(phase, match, 'compact', lang);
-    return phase.type === 'GROUP_STAGE' ? `${phase.name} · ${label}` : label;
+    const round = phase.type === 'GROUP_STAGE' ? `${phase.name} · ${label}` : label;
+    if (!this.showingAll()) return round;
+    const scope = this.competitionOptions().find(
+      (option) => option.value === this.boardPhaseScope.get(phase.id),
+    );
+    return scope ? `${scope.label} · ${round}` : round;
+  }
+
+  /**
+   * The break between the pools and the knockouts on the board: from the
+   * end of the last pool match to the start of the first knockout. Null
+   * without both, or when they overlap (categories generated apart).
+   */
+  protected readonly phaseBreak = computed(() => {
+    let poolsEnd = 0;
+    let knockoutsStart = Infinity;
+    for (const match of this.boardMatches()) {
+      if (!match.timeSlot) continue;
+      if (match.groupId) {
+        poolsEnd = Math.max(poolsEnd, new Date(match.timeSlot.endTime).getTime());
+      } else if (match.knockoutBracketId) {
+        knockoutsStart = Math.min(knockoutsStart, new Date(match.timeSlot.startTime).getTime());
+      }
+    }
+    if (!poolsEnd || knockoutsStart === Infinity || knockoutsStart < poolsEnd) return null;
+    return {
+      start: new Date(poolsEnd).toISOString(),
+      end: new Date(knockoutsStart).toISOString(),
+      minutes: Math.round((knockoutsStart - poolsEnd) / 60_000),
+    };
+  });
+
+  /** Per field, the slot the break marker goes before (the first one after the pools). */
+  protected readonly breakIndexByField = computed(() => {
+    const pause = this.phaseBreak();
+    const indexes = new Map<string, number>();
+    if (!pause) return indexes;
+    const start = new Date(pause.start).getTime();
+    for (const [fieldId, slots] of this.boardSlots()) {
+      const index = slots.findIndex((slot) => new Date(slot.startTime).getTime() >= start);
+      if (index >= 0) indexes.set(fieldId, index);
+    }
+    return indexes;
+  });
+
+  /** Minutes being typed for the break, while editing it. */
+  protected readonly breakDraft = signal<string | null>(null);
+  protected readonly savingBreak = signal(false);
+
+  protected editBreak(): void {
+    const pause = this.phaseBreak();
+    if (!pause) return;
+    this.breakDraft.set(String(pause.minutes));
+    // Tapped from a field's marker, far down: bring the editor into view.
+    setTimeout(() => {
+      const input = document.querySelector<HTMLInputElement>('.wizard-page__break-edit input');
+      input?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      input?.focus({ preventScroll: true });
+    });
+  }
+
+  /** New break length: every not-yet-played knockout (all categories share the fields) moves by the difference. */
+  protected async saveBreak(): Promise<void> {
+    const organizationId = this.organizationId;
+    const tournamentId = this.tournamentId;
+    const pause = this.phaseBreak();
+    const minutes = Number(this.breakDraft());
+    if (!organizationId || !tournamentId || !pause || this.savingBreak()) return;
+    const delta = minutes - pause.minutes;
+    if (!Number.isInteger(minutes) || minutes < 0 || Math.abs(delta) > 720) {
+      this.errorMessage.set('organizer.wizard.calendar.breakInvalid');
+      return;
+    }
+    if (delta === 0) {
+      this.breakDraft.set(null);
+      return;
+    }
+    this.errorMessage.set(null);
+    this.savingBreak.set(true);
+    try {
+      await this.creationApi.shiftTournament(organizationId, tournamentId, delta, {
+        knockoutsOnly: true,
+      });
+      this.breakDraft.set(null);
+      await this.loadBoard();
+    } catch (error) {
+      this.errorMessage.set(
+        error instanceof HttpErrorResponse && error.status === 409
+          ? 'organizer.wizard.calendar.breakConflict'
+          : 'organizer.wizard.calendar.shiftError',
+      );
+    } finally {
+      this.savingBreak.set(false);
+    }
   }
 
   protected boardTeam(team: { name: string } | null, fallback: string | null): string {
@@ -990,6 +1115,20 @@ export class OrganizerTournamentWizardPage {
         void this.loadBoard();
       }
     });
+    // Back on Calendrier from another step (structure, teams changed...):
+    // what it shows is read again.
+    let previousStep = this.step();
+    effect(() => {
+      const step = this.step();
+      const entering = step === 4 && previousStep !== 4;
+      previousStep = step;
+      if (!entering) return;
+      untracked(() => {
+        if (!this.initializing() && (this.mode() === 'edit' || this.matches() !== null)) {
+          void this.loadCalendar();
+        }
+      });
+    });
     effect(() => {
       if (this.step() === 5 && this.isRepublish()) {
         void this.loadPublicationQuote();
@@ -1118,7 +1257,7 @@ export class OrganizerTournamentWizardPage {
       this.structureSummary.set(
         this.structureSummariesByScope.get(this.selectedCompetitionKey()) ?? null,
       );
-      await this.loadCalendarForScope(this.selectedCompetitionKey());
+      await this.loadCalendar();
     } catch {
       this.errorMessage.set('organizer.wizard.errorGeneric');
     } finally {
@@ -1359,9 +1498,14 @@ export class OrganizerTournamentWizardPage {
       this.tournamentId,
       this.groupPhaseId,
     );
-    if (key !== this.selectedCompetitionKey()) return;
+    if (key !== this.selectedCompetitionKey() || this.showingAll()) return;
     if (matches.length === 0) return;
     this.matches.set(matches);
+    this.applyCalendarSettingsFrom(matches);
+  }
+
+  /** The generation form starts from the existing calendar (first kickoff, fields used). */
+  private applyCalendarSettingsFrom(matches: MatchSummary[]): void {
     const starts = matches
       .map((match) => match.timeSlot?.startTime)
       .filter((start): start is string => !!start)
@@ -2432,52 +2576,247 @@ export class OrganizerTournamentWizardPage {
       organizationId,
       tournamentId,
       categoryId,
-      {
-        format: this.format(),
-        teamCount: this.teams().length,
-        poolCount: Number(this.poolCount()) || 1,
-        qualifiersPerPool: Number(this.qualifiersPerPool()) || 1,
-        ...(this.multiTier() && {
-          tiers: this.tiers().map((tier, index) => ({
-            name: tier.name.trim() || this.tierName(index),
-            qualifiersPerPool: Number(tier.qualifiersPerPool),
-          })),
-        }),
-        ...(this.bestOfPositionEnabled() && {
-          bestOfPosition: {
-            position: Number(this.bestPosition()),
-            bestCount: Number(this.bestCount()),
-          },
-        }),
-      },
+      this.structureOptions(this.teams().length),
       this.divisionsAsSeparateCompetitions() ? (scope?.divisionId ?? undefined) : undefined,
     );
     this.groupPhaseId = result.groupPhaseId;
     const key = this.selectedCompetitionKey();
     this.groupPhaseIdsByScope.set(key, result.groupPhaseId);
+    const summary = this.newStructureSummary();
+    this.structureSummariesByScope.set(key, summary);
+    this.markStructured(key, true);
+    this.structureSummary.set(summary);
+    this.saveStructureDraft(key);
+    if (this.structureApplyToOthers() && this.competitionOptions().length > 1) {
+      await this.applyStructureToOthers(organizationId, tournamentId, key);
+    }
+  }
+
+  /** « Même structure pour les autres catégories / divisions » (step 3). */
+  protected readonly structureApplyToOthers = signal(false);
+  /** What the last « même structure » did, shown under the summary. */
+  protected readonly structureOthersReport = signal<string | null>(null);
+
+  private newStructureSummary(): string {
     const summaryKey =
       this.format() === 'knockout-only'
         ? 'organizer.wizard.structure.summary.knockoutOnly'
         : this.format() === 'league'
           ? 'organizer.wizard.structure.summary.pools'
           : 'organizer.wizard.structure.summary.poolsKnockout';
-    const summary = this.transloco.translate(
+    return this.transloco.translate(
       summaryKey,
       { count: this.format() === 'league' ? 1 : this.poolCount() },
       this.transloco.getActiveLang(),
     );
-    this.structureSummariesByScope.set(key, summary);
-    this.markStructured(key, summary !== null);
-    this.structureSummary.set(summary);
-    this.saveStructureDraft(key);
+  }
+
+  /**
+   * The structure just generated, for every other competition without one,
+   * each with its own teams (those not in a pool yet).
+   */
+  private async applyStructureToOthers(
+    organizationId: string,
+    tournamentId: string,
+    currentKey: string,
+  ): Promise<void> {
+    const lang = this.transloco.getActiveLang();
+    const applied: string[] = [];
+    const notes: string[] = [];
+    for (const option of this.competitionOptions()) {
+      if (option.value === currentKey) continue;
+      const [categoryId, divisionKey] = option.value.split('|');
+      const divisionId = divisionKey === 'none' ? null : divisionKey;
+      const separated = this.divisionsAsSeparateCompetitions();
+      try {
+        const [phases, teams] = await Promise.all([
+          this.creationApi.listPhases(organizationId, tournamentId, categoryId),
+          this.structureApi.listTeams(
+            organizationId,
+            tournamentId,
+            categoryId,
+            separated ? divisionId : undefined,
+          ),
+        ]);
+        const hasStructure = phases.some(
+          (phase) => !phase.isSeedPhase && (!separated || phase.divisionId === divisionId),
+        );
+        if (hasStructure) continue; // already structured: left as is
+        const teamCount = teams.filter((team) => team.groupId === null).length;
+        if (teamCount < 2) {
+          notes.push(
+            this.transloco.translate(
+              'organizer.wizard.structure.othersNotEnoughTeams',
+              { name: option.label },
+              lang,
+            ),
+          );
+          continue;
+        }
+        const result = await this.creationApi.createStructurePreset(
+          organizationId,
+          tournamentId,
+          categoryId,
+          this.structureOptions(teamCount),
+          separated ? (divisionId ?? undefined) : undefined,
+        );
+        const summary = this.newStructureSummary();
+        this.groupPhaseIdsByScope.set(option.value, result.groupPhaseId);
+        this.structureSummariesByScope.set(option.value, summary);
+        this.markStructured(option.value, true);
+        this.saveStructureDraft(option.value);
+        applied.push(option.label);
+      } catch (error) {
+        const reason =
+          error instanceof HttpErrorResponse &&
+          typeof (error.error as { message?: unknown })?.message === 'string'
+            ? (error.error as { message: string }).message
+            : this.transloco.translate('organizer.wizard.structure.othersGenericError', {}, lang);
+        notes.push(
+          this.transloco.translate(
+            'organizer.wizard.structure.othersFailed',
+            { name: option.label, reason },
+            lang,
+          ),
+        );
+      }
+    }
+    this.structureApplyToOthers.set(false);
+    // The wizard moves on to the calendar right after: say it there too.
+    if (applied.length)
+      this.snackbar.success(
+        this.transloco.translate(
+          'organizer.wizard.structure.othersApplied',
+          { names: applied.join(', ') },
+          lang,
+        ),
+      );
+    if (notes.length) this.snackbar.error(notes.join(' '));
+    this.structureOthersReport.set(
+      [
+        ...(applied.length
+          ? [
+              this.transloco.translate(
+                'organizer.wizard.structure.othersApplied',
+                { names: applied.join(', ') },
+                lang,
+              ),
+            ]
+          : []),
+        ...notes,
+      ].join(' ') || null,
+    );
+  }
+
+  /** The step-3 form, for `teamCount` teams. */
+  private structureOptions(teamCount: number): StructurePresetOptions {
+    return {
+      format: this.format(),
+      teamCount,
+      poolCount: Number(this.poolCount()) || 1,
+      qualifiersPerPool: Number(this.qualifiersPerPool()) || 1,
+      ...(this.multiTier() && {
+        tiers: this.tiers().map((tier, index) => ({
+          name: tier.name.trim() || this.tierName(index),
+          qualifiersPerPool: Number(tier.qualifiersPerPool),
+        })),
+      }),
+      ...(this.bestOfPositionEnabled() && {
+        bestOfPosition: {
+          position: Number(this.bestPosition()),
+          bestCount: Number(this.bestCount()),
+        },
+      }),
+    };
   }
 
   // « Générer tout le tournoi »: every category (and division) at once,
   // taking turns on every field, knockouts after the pools and this break.
   // Offered as soon as there is more than one competition.
   protected readonly fullScheduleAvailable = computed(() => this.competitionOptions().length > 1);
-  /** Whole tournament (default), or the selected category alone. */
-  protected readonly generationScope = signal<'tournament' | 'category'>('tournament');
+  /**
+   * Calendrier: « Tous » (first option of its select, the default) shows the
+   * whole event -- every category's matches on the board, generation of the
+   * whole tournament in the order below. Only with more than one competition.
+   */
+  private readonly calendarAll = signal(true);
+  protected readonly showingAll = computed(
+    () => this.calendarAll() && this.fullScheduleAvailable(),
+  );
+  /** Whole tournament (« Tous »), or the selected category alone. */
+  protected readonly generationScope = computed<'tournament' | 'category'>(() =>
+    this.showingAll() ? 'tournament' : 'category',
+  );
+  protected readonly calendarOptions = computed<SelectOption[]>(() => {
+    const options = this.competitionOptions();
+    if (options.length < 2) return options;
+    return [
+      {
+        value: CALENDAR_ALL,
+        label: this.transloco.translate('organizer.wizard.calendar.allCompetitions'),
+      },
+      ...options,
+    ];
+  });
+  protected readonly calendarValue = computed(() =>
+    this.showingAll() ? CALENDAR_ALL : this.selectedCompetitionKey(),
+  );
+
+  /** The Calendrier select: « Tous », or one competition (shared with the other steps). */
+  protected async selectCalendarScope(value: string): Promise<void> {
+    if (value === CALENDAR_ALL) {
+      if (this.showingAll()) return;
+      this.calendarAll.set(true);
+      await this.loadCalendar();
+      return;
+    }
+    const wasAll = this.showingAll();
+    this.calendarAll.set(false);
+    if (value !== this.selectedCompetitionKey()) {
+      await this.selectCompetition(value);
+    } else if (wasAll) {
+      await this.loadCalendarForScope(value);
+    }
+  }
+
+  /** Reloads what the Calendrier shows: the whole event, or the selected competition. */
+  private async loadCalendar(): Promise<void> {
+    if (this.showingAll()) {
+      await this.loadCalendarAll();
+    } else {
+      await this.loadCalendarForScope(this.selectedCompetitionKey());
+    }
+  }
+
+  /** « Tous »: every competition's pool matches (the board then loads all phases). */
+  private async loadCalendarAll(): Promise<void> {
+    this.resetCalendarSettings();
+    this.boardFields.set([]);
+    this.boardPhases.set([]);
+    this.boardSlots.set(new Map());
+    this.boardMatches.set([]);
+    const organizationId = this.organizationId;
+    const tournamentId = this.tournamentId;
+    if (!organizationId || !tournamentId) return;
+    await this.refreshUnassignedTeams();
+    await this.loadAllStructures();
+    if (!this.showingAll()) return;
+    const phaseIds = [
+      ...new Set(
+        this.competitionOptions()
+          .map((option) => this.groupPhaseIdsByScope.get(option.value))
+          .filter((id): id is string => !!id),
+      ),
+    ];
+    const matches = (
+      await Promise.all(
+        phaseIds.map((id) => this.creationApi.listMatches(organizationId, tournamentId, id)),
+      )
+    ).flat();
+    if (!this.showingAll() || matches.length === 0) return;
+    this.matches.set(matches);
+    this.applyCalendarSettingsFrom(matches);
+  }
   /** The organizer's turn order of categories (option values), remembered per tournament. */
   private readonly competitionOrder = signal<string[]>(this.readCompetitionOrder());
   protected readonly orderedCompetitions = computed(() => {
@@ -2562,7 +2901,7 @@ export class OrganizerTournamentWizardPage {
         wholeTournament ? undefined : this.generationCompetitions(),
       );
       this.matches.set(null);
-      await this.loadCalendarForScope(this.selectedCompetitionKey());
+      await this.loadCalendar();
     } catch {
       this.errorMessage.set('organizer.wizard.calendar.resetError');
     }
@@ -2607,7 +2946,7 @@ export class OrganizerTournamentWizardPage {
         balanceFields: this.balanceFields(),
         overwrite,
       });
-      await this.loadCalendarForScope(this.selectedCompetitionKey());
+      await this.loadCalendar();
     } catch (error) {
       const existing =
         error instanceof HttpErrorResponse && error.status === 409
@@ -2637,7 +2976,7 @@ export class OrganizerTournamentWizardPage {
   protected async shiftSchedule(minutes: number): Promise<void> {
     const organizationId = this.organizationId;
     const tournamentId = this.tournamentId;
-    const scopeKey = this.selectedCompetitionKey();
+    const scopeKey = this.calendarValue();
     if (!organizationId || !tournamentId || this.shiftingSchedule()) {
       return;
     }
@@ -2645,11 +2984,11 @@ export class OrganizerTournamentWizardPage {
     this.errorMessage.set(null);
     try {
       await this.creationApi.shiftTournament(organizationId, tournamentId, minutes);
-      if (scopeKey === this.selectedCompetitionKey()) {
-        await this.loadCalendarForScope(scopeKey);
+      if (scopeKey === this.calendarValue()) {
+        await this.loadCalendar();
       }
     } catch {
-      if (scopeKey === this.selectedCompetitionKey()) {
+      if (scopeKey === this.calendarValue()) {
         this.errorMessage.set('organizer.wizard.calendar.shiftError');
       }
     } finally {
@@ -2659,7 +2998,11 @@ export class OrganizerTournamentWizardPage {
 
   /** Format doesn't create a pool phase to schedule (KNOCKOUT_ONLY) -- see tournament-creation.service.ts's comment on generateSchedule(). In edit mode format() may still be its unused default (the format picker never ran), so this checks the real preloaded groupPhaseId instead. */
   protected readonly hasSchedulableStructure = (): boolean =>
-    this.mode() === 'edit' ? this.groupPhaseId !== null : this.format() !== 'knockout-only';
+    this.mode() === 'edit'
+      ? this.showingAll()
+        ? this.competitionOptions().some((option) => !!this.groupPhaseIdsByScope.get(option.value))
+        : this.groupPhaseId !== null
+      : this.format() !== 'knockout-only';
 
   protected logoUrl(url: string | null | undefined): string | null {
     return this.assetUrl.resolve(url ?? null);

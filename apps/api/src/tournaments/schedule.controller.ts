@@ -17,6 +17,7 @@ import { RequireTournamentPermission } from './decorators/require-tournament-per
 import { GenerateFullScheduleDto } from './dto/generate-full-schedule.dto';
 import { GenerateScheduleDto } from './dto/generate-schedule.dto';
 import { ResetFullScheduleDto } from './dto/reset-full-schedule.dto';
+import { ShiftFullScheduleDto } from './dto/shift-full-schedule.dto';
 import { ShiftScheduleDto } from './dto/shift-schedule.dto';
 import { TournamentPermissionGuard } from './guards/tournament-permission.guard';
 import { ScheduleGenerationService } from './schedule-generation.service';
@@ -62,14 +63,18 @@ export class ScheduleController {
     );
   }
 
-  /** Delay for the whole tournament: every not-yet-played match moves. */
+  /**
+   * Delay for the whole tournament: every not-yet-played match moves -- or
+   * only the knockouts (the break after the pools), optionally of some
+   * competitions.
+   */
   @RequireOrgRole(OrganizationRole.ORG_MEMBER)
   @RequireTournamentPermission('MANAGE_SCHEDULE')
   @Post('schedule/shift')
   shiftAll(
     @Param('organizationId') organizationId: string,
     @Param('tournamentId') tournamentId: string,
-    @Body() dto: ShiftScheduleDto,
+    @Body() dto: ShiftFullScheduleDto,
   ) {
     return this.scheduleGenerationService.shiftAll(
       organizationId,

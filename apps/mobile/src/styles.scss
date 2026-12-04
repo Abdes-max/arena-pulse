@@ -299,3 +299,81 @@ ion-segment-button ion-label {
     animation-duration: 2s;
   }
 }
+
+// Wizard Calendrier: break between the pools and the knockouts, clearly marked, tap to change.
+.wizard-page__break-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-2);
+  margin-block: var(--ap-space-3);
+}
+
+.wizard-page__break {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-3);
+  width: 100%;
+  padding: var(--ap-space-3);
+  border: var(--ap-border-width) dashed var(--ap-color-primary);
+  border-radius: var(--ap-radius-md);
+  background: var(--ap-color-signal-soft);
+  color: var(--ap-color-fg);
+  font: inherit;
+  text-align: start;
+}
+
+.wizard-page__break .ap-pause-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--ap-color-primary);
+}
+
+.wizard-page__break-text {
+  flex: 1;
+
+  strong,
+  small {
+    display: block;
+  }
+
+  small {
+    color: var(--ap-color-muted);
+  }
+}
+
+.wizard-page__break-action {
+  color: var(--ap-color-primary);
+  font-weight: 600;
+}
+
+.wizard-page__break--column {
+  justify-content: center;
+  padding: var(--ap-space-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.wizard-page__break-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-2);
+}
+
+.wizard-page__break-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ap-space-2);
+}
+
+// Pause icon (break between the pools and the knockouts).
+.ap-pause-icon {
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
+// Hint under a switch row title (« Même structure pour les autres catégories »).
+.wizard-page__switchrow-hint {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+}

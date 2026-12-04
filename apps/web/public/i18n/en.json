@@ -1418,7 +1418,13 @@
           "tierBracketNotPowerOfTwo": "Tier \"{{tierName}}\": {{poolCount}} pool(s) × {{qualifiers}} qualifier(s) = {{bracketSize}} qualified team(s). This number must be a power of 2 (2, 4, 8, 16…) to form a knockout bracket.",
           "tierBracketNotPowerOfTwoWithBest": "Tier \"{{tierName}}\": {{poolCount}} pool(s) × {{qualifiers}} qualifier(s) + {{bestCount}} best-ranked team(s) = {{bracketSize}} qualified team(s). This number must be a power of 2 (2, 4, 8, 16…) to form a knockout bracket.",
           "generic": "Unable to generate the structure."
-        }
+        },
+        "applyToOthers": "Same structure for the other categories",
+        "applyToOthersDivisions": "Same structure for the other categories and divisions",
+        "applyToOthersHint": "Only those without a structure yet, each with its own teams.",
+        "othersApplied": "Same structure applied to: {{names}}.",
+        "othersFailed": "Not applied to {{name}}: {{reason}}",
+        "othersNotEnoughTeams": "Not applied to {{name}}: at least 2 teams without a pool are needed."
       },
       "addPhase": {
         "title": "Add a phase",
@@ -1601,7 +1607,9 @@
         "removeOfficial": "Unable to remove this official, please try again.",
         "slotOverlap": "This slot overlaps an existing slot on this field.",
         "createSlotGeneric": "Unable to create this slot, please try again.",
-        "deleteSlot": "Unable to delete this slot, please try again."
+        "deleteSlot": "Unable to delete this slot, please try again.",
+        "breakInvalid": "Enter a valid break length (in minutes).",
+        "breakConflict": "Not possible: knockout matches would overlap pool matches. Shorten the break less."
       },
       "full": {
         "toggle": "Generate the whole tournament (every category, taking turns)",
@@ -1629,6 +1637,15 @@
         "resetConfirm": "Empty the schedule",
         "balanceFields": "Rotate teams across all fields",
         "balanceFieldsHint": "Each team moves from field to field over its matches instead of always playing on the same one."
+      },
+      "allCompetitions": "All (whole event)",
+      "break": {
+        "title": "Break before the knockouts: {{minutes}} min",
+        "edit": "Edit",
+        "editAria": "Edit the break between the pools and the knockouts",
+        "minutesLabel": "Break length (minutes)",
+        "save": "Save",
+        "cancel": "Cancel"
       }
     },
     "scores": {

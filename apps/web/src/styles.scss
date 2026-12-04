@@ -201,3 +201,9 @@ textarea {
     animation-duration: 2s;
   }
 }
+
+// Pause icon (break between the pools and the knockouts).
+.ap-pause-icon {
+  flex-shrink: 0;
+  fill: currentColor;
+}

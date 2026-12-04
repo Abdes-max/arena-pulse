@@ -276,11 +276,11 @@ describe('StructurePresetsService', () => {
     expect(prisma.team.update).toHaveBeenCalledTimes(8);
     expect(prisma.team.update).toHaveBeenNthCalledWith(1, {
       where: { id: 'team-1' },
-      data: { groupId: 'group-1' },
+      data: { groupId: 'group-1', groupPosition: null },
     });
     expect(prisma.team.update).toHaveBeenNthCalledWith(2, {
       where: { id: 'team-2' },
-      data: { groupId: 'group-2' },
+      data: { groupId: 'group-2', groupPosition: null },
     });
 
     expect(prisma.knockoutBracket.create).toHaveBeenCalledWith({
@@ -450,7 +450,7 @@ describe('StructurePresetsService', () => {
       expect(prisma.team.update).toHaveBeenCalledTimes(8);
       expect(prisma.team.update).toHaveBeenNthCalledWith(1, {
         where: { id: 'team-1' },
-        data: { groupId: 'group-1' },
+        data: { groupId: 'group-1', groupPosition: null },
       });
 
       expect(prisma.competitionPhase.create).toHaveBeenNthCalledWith(2, {

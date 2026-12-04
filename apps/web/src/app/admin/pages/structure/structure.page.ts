@@ -16,6 +16,7 @@ import { AuthService } from '../../core/auth.service';
 import {
   BracketFirstRound,
   CompetitionFormatsService,
+  CreateStructurePresetPayload,
   StructurePresetFormat,
 } from '../../core/competition-formats.service';
 import {
@@ -715,8 +716,14 @@ export class StructurePage {
     ];
   }
 
+  /** The pool's teams in the order they were added (alphabetical where unnumbered). */
   protected teamsForGroup(groupId: string): Team[] {
-    return this.teams().filter((team) => team.groupId === groupId);
+    return this.teams()
+      .filter((team) => team.groupId === groupId)
+      .sort(
+        (a, b) =>
+          (a.groupPosition ?? 0) - (b.groupPosition ?? 0) || a.name.localeCompare(b.name, 'fr'),
+      );
   }
 
   private async loadCategories(): Promise<void> {
@@ -1705,6 +1712,114 @@ export class StructurePage {
     this.presetBestOfPositionBestCount.set(value);
   }
 
+  /** « Même structure pour les autres catégories / divisions ». */
+  protected readonly presetApplyToOthers = signal(false);
+
+  /** The form as sent to structure-presets, for `teamCount` teams of a (division) scope. */
+  private presetPayload(
+    teamCount: number,
+    divisionId: string | null,
+  ): CreateStructurePresetPayload {
+    const format = this.presetFormat();
+    return {
+      ...(this.divisionsSeparated() && { divisionId }),
+      format,
+      teamCount,
+      ...(format !== 'KNOCKOUT_ONLY' && { poolCount: Number(this.presetPoolCount()) }),
+      ...(format === 'POOLS_AND_KNOCKOUT' && {
+        tiers: this.presetTiers().map((tier) => ({
+          name: tier.name.trim(),
+          qualifiersPerPool: Number(tier.qualifiersPerPool),
+          hasRankingMatch: tier.hasRankingMatch,
+        })),
+        ...(this.presetBestOfPositionEnabled() && {
+          bestOfPosition: {
+            position: Number(this.presetBestOfPositionPosition()),
+            bestCount: Number(this.presetBestOfPositionBestCount()),
+          },
+        }),
+      }),
+      ...(format === 'KNOCKOUT_ONLY' && {
+        ...(this.presetKnockoutName().trim() && {
+          knockoutName: this.presetKnockoutName().trim(),
+        }),
+        hasRankingMatch: this.presetKnockoutHasRankingMatch(),
+      }),
+    };
+  }
+
+  /**
+   * The same structure for every other category (division) that has none
+   * yet, each with its own teams. Returns what to tell the organizer.
+   */
+  private async applyPresetToOthers(organizationId: string): Promise<string[]> {
+    const lang = this.languageService.language();
+    const current = `${this.selectedCategoryId()}|${this.divisionsSeparated() ? (this.selectedDivisionId() ?? 'none') : ''}`;
+    const applied: string[] = [];
+    const notes: string[] = [];
+    for (const option of this.categoryOptions()) {
+      if (option.value === current) continue;
+      const [categoryId, divisionKey] = option.value.split('|');
+      const divisionId = divisionKey === 'none' || !divisionKey ? null : divisionKey;
+      const scopeDivision = this.divisionsSeparated() ? divisionId : undefined;
+      try {
+        const [phases, teams] = await Promise.all([
+          this.competitionFormatsService.listPhases(
+            organizationId,
+            this.tournamentId,
+            categoryId,
+            scopeDivision,
+          ),
+          this.teamsService.listTeams(organizationId, this.tournamentId, categoryId, scopeDivision),
+        ]);
+        if (phases.length > 0) continue; // already structured: left as is
+        const teamCount = teams.filter((team) => team.groupId === null).length;
+        if (teamCount < 2) {
+          notes.push(
+            this.transloco.translate(
+              'admin.structure.preset.othersNotEnoughTeams',
+              { name: option.label },
+              lang,
+            ),
+          );
+          continue;
+        }
+        await this.competitionFormatsService.createStructurePreset(
+          organizationId,
+          this.tournamentId,
+          categoryId,
+          this.presetPayload(teamCount, divisionId),
+        );
+        applied.push(option.label);
+      } catch (error) {
+        const reason =
+          error instanceof HttpErrorResponse &&
+          typeof (error.error as { message?: unknown })?.message === 'string'
+            ? (error.error as { message: string }).message
+            : this.transloco.translate('admin.structure.preset.errors.generic', {}, lang);
+        notes.push(
+          this.transloco.translate(
+            'admin.structure.preset.othersFailed',
+            { name: option.label, reason },
+            lang,
+          ),
+        );
+      }
+    }
+    return [
+      ...(applied.length
+        ? [
+            this.transloco.translate(
+              'admin.structure.preset.othersApplied',
+              { names: applied.join(', ') },
+              lang,
+            ),
+          ]
+        : []),
+      ...notes,
+    ];
+  }
+
   protected async generateStructurePreset(): Promise<void> {
     const organizationId = this.organization()?.id;
     const categoryId = this.selectedCategoryId();
@@ -1721,32 +1836,13 @@ export class StructurePage {
         organizationId,
         this.tournamentId,
         categoryId,
-        {
-          ...(this.divisionsSeparated() && { divisionId: this.selectedDivisionId() }),
-          format,
-          teamCount: Number(this.presetTeamCount()),
-          ...(format !== 'KNOCKOUT_ONLY' && { poolCount: Number(poolCount) }),
-          ...(format === 'POOLS_AND_KNOCKOUT' && {
-            tiers: this.presetTiers().map((tier) => ({
-              name: tier.name.trim(),
-              qualifiersPerPool: Number(tier.qualifiersPerPool),
-              hasRankingMatch: tier.hasRankingMatch,
-            })),
-            ...(this.presetBestOfPositionEnabled() && {
-              bestOfPosition: {
-                position: Number(this.presetBestOfPositionPosition()),
-                bestCount: Number(this.presetBestOfPositionBestCount()),
-              },
-            }),
-          }),
-          ...(format === 'KNOCKOUT_ONLY' && {
-            ...(this.presetKnockoutName().trim() && {
-              knockoutName: this.presetKnockoutName().trim(),
-            }),
-            hasRankingMatch: this.presetKnockoutHasRankingMatch(),
-          }),
-        },
+        this.presetPayload(Number(this.presetTeamCount()), this.selectedDivisionId()),
       );
+      // Before the form is reset: the others get the very same settings.
+      const othersSummary =
+        this.presetApplyToOthers() && this.categoryOptions().length > 1
+          ? await this.applyPresetToOthers(organizationId)
+          : [];
       this.resetPresetForm();
       const lang = this.languageService.language();
       const tiersSummary = result.tiers
@@ -1765,11 +1861,14 @@ export class StructurePage {
             ? 'successKnockoutOnly'
             : 'successMixed';
       this.presetSuccessMessage.set(
-        this.transloco.translate(
-          `admin.structure.preset.${successKey}`,
-          { poolCount, tiersSummary },
-          lang,
-        ),
+        [
+          this.transloco.translate(
+            `admin.structure.preset.${successKey}`,
+            { poolCount, tiersSummary },
+            lang,
+          ),
+          ...othersSummary,
+        ].join(' '),
       );
       await this.loadCategoryData();
     } catch (error) {
