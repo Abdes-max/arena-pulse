@@ -494,6 +494,7 @@ export class SchedulePage {
       this.activeRequests === 0 &&
         !lists.pending.size &&
         !this.refreshSession?.pending.size &&
+        !this.refreshSession?.failed.size &&
         this.refreshSession?.sweepTimer === undefined,
     );
   }

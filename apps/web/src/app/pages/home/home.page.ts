@@ -74,7 +74,7 @@ export class HomePage {
           registration: this.registration(),
           myTeams: this.myTeams(),
         },
-        this.pendingLoads === 0,
+        this.pendingLoads === 0 && !this.loadFailed,
       ),
     );
     if (!cached?.fresh) void this.load();
@@ -132,6 +132,10 @@ export class HomePage {
     this.pendingLoads++;
     try {
       await this.loadBlocks(slug);
+    } catch (error) {
+      // The next visit refetches everything; the error is reported as before.
+      this.loadFailed = true;
+      throw error;
     } finally {
       this.pendingLoads--;
     }
@@ -139,6 +143,7 @@ export class HomePage {
 
   /** Requests still running: the cached snapshot may then miss some. */
   private pendingLoads = 0;
+  private loadFailed = false;
 
   private async loadBlocks(slug: string): Promise<void> {
     // Independent blocks: requested together, not one after the other.

@@ -405,7 +405,11 @@ export class StandingsScope {
         completeBrackets: this.completeBrackets(),
         selectedTab: this.selectedTab(),
       },
-      !this.refreshing,
+      // Fresh only if every table is loaded (none pending or failed).
+      !this.refreshing &&
+        [this.standingsByGroup(), this.qualificationsByGroup(), this.matchesByBracket()].every(
+          (resources) => [...resources.values()].every(({ status }) => status === 'ready'),
+        ),
     );
   }
 
