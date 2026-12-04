@@ -25,6 +25,7 @@ import { AssetUrlService, PublicApiService } from 'api-client';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { LanguageService } from 'design-tokens';
 import { TournamentContextService } from '../../core/tournament-context.service';
+import { PublicPageCache } from '../../core/public-page-cache';
 import {
   BracketView,
   CompetitionPhase,
@@ -59,6 +60,15 @@ interface QualificationTier {
 
 type Resource<T> =
   { status: 'ready'; value: T } | { status: 'loading'; value?: T } | { status: 'error'; value?: T };
+
+interface ScopeSnapshot {
+  phases: CompetitionPhase[];
+  standingsByGroup: Map<string, Resource<Standings>>;
+  qualificationsByGroup: Map<string, Resource<Qualification[]>>;
+  matchesByBracket: Map<string, Resource<Match[]>>;
+  completeBrackets: { phase: BracketPhase; matches: Match[] }[] | null;
+  selectedTab: string;
+}
 
 type BracketPhase = CompetitionPhase & {
   knockoutBracket: NonNullable<CompetitionPhase['knockoutBracket']>;
@@ -110,6 +120,8 @@ export class StandingsScope {
   private readonly context = inject(TournamentContextService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly requests = inject(StandingsRequestQueue);
+  private readonly pageCache = inject(PublicPageCache);
+  private restoredFromCache = false;
   private refreshPending = false;
   private refreshing = false;
 
@@ -317,6 +329,7 @@ export class StandingsScope {
   });
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.saveToCache());
     effect(() => {
       const slug = this.context.slug();
       const scope = this.scope();
@@ -324,6 +337,8 @@ export class StandingsScope {
         ? scope.divisionId
         : undefined;
       this.context.lastMatchEvent();
+      // Left a few seconds ago, no live event since: nothing to refetch.
+      if (untracked(() => this.restoreFromCache(slug, scope))) return;
 
       this.refreshPending = true;
       if (!this.refreshing) {
@@ -351,6 +366,51 @@ export class StandingsScope {
         onCleanup(() => cancelAnimationFrame(frame));
       }
     });
+  }
+
+  private cacheKey(slug: string, scope: CompetitionScope): string {
+    return `standings|${slug}|${scope.key}`;
+  }
+
+  /**
+   * Back on this tab: the tables of the last visit at once, while the same
+   * requests as a first visit refresh them (stale values stay shown while
+   * loading, exactly as after a live score event).
+   */
+  private restoreFromCache(slug: string, scope: CompetitionScope): boolean {
+    if (this.restoredFromCache) return false;
+    this.restoredFromCache = true;
+    const entry = this.pageCache.get<ScopeSnapshot>(this.cacheKey(slug, scope));
+    if (!entry) return false;
+    const cached = entry.value;
+    this.phases.set(cached.phases);
+    this.standingsByGroup.set(cached.standingsByGroup);
+    this.qualificationsByGroup.set(cached.qualificationsByGroup);
+    this.matchesByBracket.set(cached.matchesByBracket);
+    this.completeBrackets.set(cached.completeBrackets);
+    this.selectedTab.set(cached.selectedTab);
+    return entry.fresh;
+  }
+
+  private saveToCache(): void {
+    const phases = this.phases();
+    if (!phases || this.loadError()) return;
+    this.pageCache.set<ScopeSnapshot>(
+      this.cacheKey(this.context.slug(), this.scope()),
+      {
+        phases,
+        standingsByGroup: this.standingsByGroup(),
+        qualificationsByGroup: this.qualificationsByGroup(),
+        matchesByBracket: this.matchesByBracket(),
+        completeBrackets: this.completeBrackets(),
+        selectedTab: this.selectedTab(),
+      },
+      // Fresh only if every table is loaded (none pending or failed).
+      !this.refreshing &&
+        [this.standingsByGroup(), this.qualificationsByGroup(), this.matchesByBracket()].every(
+          (resources) => [...resources.values()].every(({ status }) => status === 'ready'),
+        ),
+    );
   }
 
   // ap-match-card's own height isn't fixed (a "Terminé" badge, a forfeit

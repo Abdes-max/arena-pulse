@@ -6,7 +6,8 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, withInMemoryScrolling, withPreloading } from '@angular/router';
+import { PublicTabsPreloading } from './core/public-tabs-preloading';
 import { provideApiClient } from 'api-client';
 import { provideTransloco } from '@jsverse/transloco';
 import {
@@ -42,7 +43,11 @@ export const appConfig: ApplicationConfig = {
     // nothing there yet. This re-attempts it once the route's finished
     // rendering (also covers the very first navigation, not just later
     // in-app ones).
-    provideRouter(routes, withInMemoryScrolling({ anchorScrolling: 'enabled' })),
+    provideRouter(
+      routes,
+      withInMemoryScrolling({ anchorScrolling: 'enabled' }),
+      withPreloading(PublicTabsPreloading),
+    ),
     // Each interceptor only ever attaches its own token to its own
     // URL-scoped requests (see
     // super-admin-scoped-request.ts) -- a no-op otherwise, so all three are

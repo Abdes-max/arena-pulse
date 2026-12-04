@@ -14,6 +14,7 @@ import { AssetUrlService, PublicApiService } from 'api-client';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { LanguageService } from 'design-tokens';
 import { TournamentContextService } from '../../core/tournament-context.service';
+import { PublicPageCache } from '../../core/public-page-cache';
 import { retryAfterMs } from '../../core/retry-after';
 import {
   MATCH_STATUS_FILTERS,
@@ -33,8 +34,10 @@ const POOLS_TAB = 'pools';
 const KNOCKOUT_TAB = 'knockout';
 // `knockout:<scope key>`: one competition under Phases finales (or poules).
 const SCOPE_TAB_SEPARATOR = ':';
-// Leave headroom below the API's 100 requests per minute default.
-const REQUEST_INTERVAL_MS = 1_250;
+// A few requests at once: fast on a tab switch, far below the API's per
+// client limit (300 per minute) even for a large tournament. A 429 still
+// pauses every request until its Retry-After.
+const MAX_CONCURRENT_REQUESTS = 4;
 const UNKNOWN_MATCH_SWEEP_INTERVAL_MS = 60_000;
 
 interface ScopedPhase extends CompetitionPhase {
@@ -43,6 +46,24 @@ interface ScopedPhase extends CompetitionPhase {
 
 interface ScheduleMatch extends Match {
   phase: ScopedPhase;
+}
+
+interface ScheduleSnapshot {
+  phases: ScopedPhase[];
+  matchesByPhase: Map<ScopedPhase, ScheduleMatch[]>;
+  selectedPhaseId: string;
+  statusFilter: MatchStatusFilter | null;
+}
+
+function samePhases(previous: ScopedPhase[], next: CompetitionPhase[]): boolean {
+  return (
+    previous.length === next.length &&
+    previous.every((phase, index) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { scope, ...rest } = phase;
+      return JSON.stringify(rest) === JSON.stringify(next[index]);
+    })
+  );
 }
 
 interface ScopePhaseLists {
@@ -63,6 +84,8 @@ interface MatchRefreshSession {
   failed: Set<ScopedPhase>;
   nextSweepAt: number;
   sweepTimer?: ReturnType<typeof setTimeout>;
+  /** Revalidating what the cache already shows: no loading message. */
+  quiet: boolean;
 }
 
 @Component({
@@ -78,6 +101,7 @@ export class SchedulePage {
   private readonly assetUrl = inject(AssetUrlService);
   private readonly languageService = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
+  private readonly pageCache = inject(PublicPageCache);
 
   private readonly listStatus = signal<'loading' | 'ready' | 'error'>('loading');
   private readonly matchStatus = signal<'loading' | 'ready' | 'error'>('ready');
@@ -93,8 +117,10 @@ export class SchedulePage {
   private readonly matches = computed(() => [...this.matchesByPhase().values()].flat());
   private phaseLists?: ScopePhaseLists;
   private refreshSession?: MatchRefreshSession;
-  private refreshing = false;
+  private activeRequests = 0;
+  private drainTimer?: ReturnType<typeof setTimeout>;
   private nextRequestAt = 0;
+  private skipRevalidation = false;
   protected readonly query = signal('');
 
   protected readonly matchesByDay = computed(() => {
@@ -189,6 +215,8 @@ export class SchedulePage {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
+      this.saveToCache();
+      clearTimeout(this.drainTimer);
       clearTimeout(this.refreshSession?.sweepTimer);
       this.refreshSession = undefined;
       this.phaseLists = undefined;
@@ -209,16 +237,39 @@ export class SchedulePage {
       if (!scopes.length) {
         return;
       }
+      // Back on this tab: the last visit's matches at once, then the same
+      // requests as a first visit refresh them (nothing live is skipped).
+      const entry = this.pageCache.get<ScheduleSnapshot>(
+        this.cacheKey(slug, scopes, separateDivisions),
+      );
+      const cached = entry?.value;
+      // Left a few seconds ago, no live event since: nothing to refetch.
+      this.skipRevalidation = entry?.fresh ?? false;
+      if (cached) {
+        this.phases.set(cached.phases);
+        this.matchesByPhase.set(cached.matchesByPhase);
+        this.selectedPhaseId.set(cached.selectedPhaseId);
+        this.statusFilter.set(cached.statusFilter);
+        this.listStatus.set('ready');
+      }
 
-      this.phaseLists = {
+      const lists: ScopePhaseLists = {
         slug,
         scopes,
         all: scopes.length > 1,
         separateDivisions,
         pending: new Set(scopes),
         failed: new Set(),
-        results: new Map(),
+        results: new Map(
+          scopes.map((scope) => [
+            scope,
+            (cached?.phases ?? []).filter((phase) => phase.scope.key === scope.key),
+          ]),
+        ),
       };
+      if (!cached) lists.results.clear();
+      if (this.skipRevalidation) lists.pending.clear();
+      this.phaseLists = lists;
       onCleanup(() => {
         this.phaseLists = undefined;
       });
@@ -259,9 +310,17 @@ export class SchedulePage {
         loading: new Set(phases),
         failed: new Set(),
         nextSweepAt: 0,
+        // Matches already on screen (cache, or a tab seen before): refresh
+        // them without the loading message.
+        quiet: untracked(() => phases.every((phase) => this.matchesByPhase().has(phase))),
       };
+      if (this.skipRevalidation && session.quiet) {
+        session.pending.clear();
+        session.loading.clear();
+      }
+      this.skipRevalidation = false;
       this.refreshSession = session;
-      this.matchStatus.set('loading');
+      this.updateMatchStatus(session);
       void this.drainQueue();
     });
 
@@ -308,32 +367,33 @@ export class SchedulePage {
     );
   }
 
-  private async drainQueue(): Promise<void> {
-    if (this.refreshing) return;
-    this.refreshing = true;
-    let preferMatch = false;
-    try {
-      while (this.phaseLists?.pending.size || this.refreshSession?.pending.size) {
-        const delay = Math.ceil(this.nextRequestAt - performance.now());
-        if (delay > 0) await new Promise<void>((resolve) => setTimeout(resolve, delay));
-
-        // Both kinds of request spend the same slot, including a manual retry.
-        const lists = this.phaseLists;
-        const scope = lists?.pending.values().next().value;
-        const session = this.refreshSession;
-        const phase = session?.pending.values().next().value;
-        if (!scope && !phase) return;
-        this.nextRequestAt = performance.now() + REQUEST_INTERVAL_MS;
-        if (lists && scope && (!phase || !preferMatch)) {
-          await this.loadScopePhases(lists, scope);
-          preferMatch = true;
-        } else if (session && phase) {
-          await this.loadMatches(session, phase);
-          preferMatch = false;
+  /** Starts queued requests, a few at a time, scopes' phase lists first. */
+  private drainQueue(): void {
+    while (this.activeRequests < MAX_CONCURRENT_REQUESTS) {
+      const delay = Math.ceil(this.nextRequestAt - performance.now());
+      if (delay > 0) {
+        // Rate limited (429): wait for Retry-After, then carry on.
+        if (this.drainTimer === undefined) {
+          this.drainTimer = setTimeout(() => {
+            this.drainTimer = undefined;
+            this.drainQueue();
+          }, delay);
         }
+        return;
       }
-    } finally {
-      this.refreshing = false;
+      const lists = this.phaseLists;
+      const scope = lists?.pending.values().next().value;
+      const session = this.refreshSession;
+      const phase = session?.pending.values().next().value;
+      let request: Promise<void>;
+      if (lists && scope) request = this.loadScopePhases(lists, scope);
+      else if (session && phase) request = this.loadMatches(session, phase);
+      else return;
+      this.activeRequests++;
+      void request.finally(() => {
+        this.activeRequests--;
+        this.drainQueue();
+      });
     }
   }
 
@@ -347,13 +407,23 @@ export class SchedulePage {
       );
       if (this.phaseLists !== lists) return;
       lists.failed.delete(scope);
-      lists.results.set(
-        scope,
-        phases.map((phase) => ({ ...phase, scope })),
-      );
-      const ordered = lists.scopes.flatMap((item) => lists.results.get(item) ?? []);
-      this.phases.set(ordered);
-      if (!this.selectedPhaseId() && ordered.length) {
+      const previous = lists.results.get(scope);
+      // Unchanged since the cached visit: keep the same objects, so the
+      // matches already on screen stay attached to them.
+      if (!previous || !samePhases(previous, phases)) {
+        lists.results.set(
+          scope,
+          phases.map((phase) => ({ ...phase, scope })),
+        );
+        const ordered = lists.scopes.flatMap((item) => lists.results.get(item) ?? []);
+        this.phases.set(ordered);
+        this.matchesByPhase.update((current) => {
+          const kept = new Map([...current].filter(([phase]) => ordered.includes(phase)));
+          return kept.size === current.size ? current : kept;
+        });
+      }
+      const selected = this.selectedPhaseId();
+      if (this.phases().length && (!selected || !this.isKnownSelection(selected))) {
         this.selectedPhaseId.set(ALL_PHASES_TAB);
       }
     } catch (error) {
@@ -382,6 +452,8 @@ export class SchedulePage {
       this.applyRetryAfter(error);
       if (this.refreshSession !== session) return;
       session.failed.add(phase);
+      // A failure while revalidating the cache says so (retry button).
+      session.quiet = false;
     }
     session.loading.delete(phase);
     this.updateMatchStatus(session);
@@ -389,7 +461,41 @@ export class SchedulePage {
 
   private updateMatchStatus(session: MatchRefreshSession): void {
     this.matchStatus.set(
-      session.failed.size ? 'error' : session.loading.size ? 'loading' : 'ready',
+      session.failed.size ? 'error' : session.loading.size && !session.quiet ? 'loading' : 'ready',
+    );
+  }
+
+  /** A tab value still standing for something after the phases changed. */
+  private isKnownSelection(value: string): boolean {
+    if (value === ALL_PHASES_TAB) return true;
+    const [tab] = value.split(SCOPE_TAB_SEPARATOR);
+    return (
+      (tab === POOLS_TAB && this.poolPhases().length > 0) ||
+      (tab === KNOCKOUT_TAB && this.knockoutPhases().length > 0) ||
+      this.phases().some((phase) => phase.id === value)
+    );
+  }
+
+  private cacheKey(slug: string, scopes: CompetitionScope[], separate: boolean): string {
+    return `schedule|${slug}|${separate}|${scopes.map(({ key }) => key).join(',')}`;
+  }
+
+  private saveToCache(): void {
+    const lists = this.phaseLists;
+    if (!lists || this.listStatus() !== 'ready' || !this.phases().length) return;
+    this.pageCache.set<ScheduleSnapshot>(
+      this.cacheKey(lists.slug, lists.scopes, lists.separateDivisions),
+      {
+        phases: this.phases(),
+        matchesByPhase: this.matchesByPhase(),
+        selectedPhaseId: this.selectedPhaseId(),
+        statusFilter: this.statusFilter(),
+      },
+      this.activeRequests === 0 &&
+        !lists.pending.size &&
+        !this.refreshSession?.pending.size &&
+        !this.refreshSession?.failed.size &&
+        this.refreshSession?.sweepTimer === undefined,
     );
   }
 

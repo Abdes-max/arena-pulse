@@ -2,6 +2,7 @@ import { RouterLink } from '@angular/router';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   effect,
   inject,
   signal,
@@ -12,8 +13,17 @@ import { AssetUrlService, PublicApiService } from 'api-client';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { LanguageService } from 'design-tokens';
 import { TournamentContextService } from '../../core/tournament-context.service';
+import { PublicPageCache } from '../../core/public-page-cache';
 import { Match, PublicTournament, PublicRegistrationInfo, StandingRow } from 'shared-models';
 import { AuthService } from '../../admin/core/auth.service';
+
+interface HomeSnapshot {
+  upcomingMatches: Match[];
+  recentResults: Match[];
+  standings: { group: string; rows: StandingRow[] } | null;
+  registration: PublicRegistrationInfo | null;
+  myTeams: number;
+}
 
 @Component({
   selector: 'app-home-page',
@@ -40,13 +50,41 @@ export class HomePage {
   /** That pool's table, shown beside the results. */
   protected readonly standings = signal<{ group: string; rows: StandingRow[] } | null>(null);
 
+  private readonly pageCache = inject(PublicPageCache);
+
   constructor() {
-    void this.load();
+    // Back on this tab: the last visit's blocks at once, refreshed below.
+    const cacheKey = `home|${this.context.slug()}`;
+    const cached = this.pageCache.get<HomeSnapshot>(cacheKey);
+    if (cached) {
+      const { value } = cached;
+      this.upcomingMatches.set(value.upcomingMatches);
+      this.recentResults.set(value.recentResults);
+      this.standings.set(value.standings);
+      this.registration.set(value.registration);
+      this.myTeams.set(value.myTeams);
+    }
+    inject(DestroyRef).onDestroy(() =>
+      this.pageCache.set<HomeSnapshot>(
+        cacheKey,
+        {
+          upcomingMatches: this.upcomingMatches(),
+          recentResults: this.recentResults(),
+          standings: this.standings(),
+          registration: this.registration(),
+          myTeams: this.myTeams(),
+        },
+        this.pendingLoads === 0 && !this.loadFailed,
+      ),
+    );
+    if (!cached?.fresh) void this.load();
     effect(() => {
       if (this.context.lastMatchEvent()) {
+        this.pendingLoads++;
         void this.api
           .listUpcomingMatches(this.context.slug(), 3)
-          .then((matches) => this.upcomingMatches.set(matches));
+          .then((matches) => this.upcomingMatches.set(matches))
+          .finally(() => this.pendingLoads--);
       }
     });
   }
@@ -54,7 +92,11 @@ export class HomePage {
   /** Recent results and the first pool's table -- best effort, both optional. */
   private async loadResults(slug: string): Promise<void> {
     try {
-      const [category] = await this.api.listCategories(slug);
+      // The shell already has the categories (no second request).
+      const [category] =
+        this.context.categoryStatus() === 'ready'
+          ? this.context.categories()
+          : await this.api.listCategories(slug);
       if (!category) {
         return;
       }
@@ -87,13 +129,29 @@ export class HomePage {
     if (!slug) {
       return;
     }
-    this.upcomingMatches.set(await this.api.listUpcomingMatches(slug, 3));
-    void this.loadResults(slug);
+    this.pendingLoads++;
     try {
-      this.registration.set(await this.api.getRegistrationInfo(slug));
-    } catch {
-      // No registration block then.
+      await this.loadBlocks(slug);
+    } catch (error) {
+      // The next visit refetches everything; the error is reported as before.
+      this.loadFailed = true;
+      throw error;
+    } finally {
+      this.pendingLoads--;
     }
+  }
+
+  /** Requests still running: the cached snapshot may then miss some. */
+  private pendingLoads = 0;
+  private loadFailed = false;
+
+  private async loadBlocks(slug: string): Promise<void> {
+    // Independent blocks: requested together, not one after the other.
+    const results = this.loadResults(slug);
+    const registration = this.api.getRegistrationInfo(slug).catch(() => null);
+    this.upcomingMatches.set(await this.api.listUpcomingMatches(slug, 3));
+    // No registration block when it fails.
+    this.registration.set(await registration);
     if (this.player()) {
       try {
         const mine = await this.api.listMyRegistrations();
@@ -107,6 +165,7 @@ export class HomePage {
         this.myTeams.set(0);
       }
     }
+    await results;
   }
 
   /** Pre-registrations of this tournament (shown while they're open). */
