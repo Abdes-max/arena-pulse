@@ -327,10 +327,12 @@ export const routes: Routes = [
     children: [
       {
         path: '',
+        data: { preload: true },
         loadComponent: () => import('./pages/home/home.page').then((m) => m.HomePage),
       },
       {
         path: 'team',
+        data: { preload: true },
         loadComponent: () =>
           import('./pages/team-search/team-search.page').then((m) => m.TeamSearchPage),
       },
@@ -341,11 +343,13 @@ export const routes: Routes = [
       },
       {
         path: 'standings',
+        data: { preload: true },
         loadComponent: () =>
           import('./pages/standings/standings.page').then((m) => m.StandingsPage),
       },
       {
         path: 'schedule',
+        data: { preload: true },
         loadComponent: () => import('./pages/schedule/schedule.page').then((m) => m.SchedulePage),
       },
       {

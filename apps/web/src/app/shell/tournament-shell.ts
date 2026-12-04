@@ -33,6 +33,7 @@ import { Button, ShareButton, ThemeModeToggle } from 'design-system';
 import { DEFAULT_THEME, LanguageService, ThemeMode, ThemeName, ThemeService } from 'design-tokens';
 import { PageMeta, PageMetaService } from '../core/page-meta.service';
 import { TournamentContextService } from '../core/tournament-context.service';
+import { PublicPageCache } from '../core/public-page-cache';
 import { PublicTheme } from 'shared-models';
 
 const DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
@@ -69,7 +70,7 @@ import { GameFormatPipe } from '../shared/game-format.pipe';
     ShareButton,
     TranslocoPipe,
   ],
-  providers: [TournamentContextService],
+  providers: [TournamentContextService, PublicPageCache],
   templateUrl: './tournament-shell.html',
   styleUrl: './tournament-shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
