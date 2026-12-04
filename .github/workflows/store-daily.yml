@@ -40,7 +40,7 @@ jobs:
           node-version: 22
 
       - name: Test the rules
-        run: node --test infra/scripts/lib/
+        run: node --test infra/scripts/lib/*.test.mjs
 
       - name: Follow up the stores
         env:
@@ -63,8 +63,8 @@ jobs:
           issue=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
             --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
           if [ -z "$issue" ]; then
-            gh issue create --title "$TITLE" \
-              --body "Rapport quotidien du workflow « Store daily follow-up » (.github/workflows/store-daily.yml)."
-            issue=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
+            # The search index lags behind a fresh issue: keep the URL create prints.
+            issue=$(gh issue create --title "$TITLE" \
+              --body "Rapport quotidien du workflow « Store daily follow-up » (.github/workflows/store-daily.yml).")
           fi
           gh issue comment "$issue" --body-file store-daily-report.md
