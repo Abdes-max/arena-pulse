@@ -252,9 +252,40 @@ export class StandingsPage {
       )
       .map(({ group }) => group),
   );
+  /**
+   * Phases finales, a level with several knockout phases (« LDC », « EP »):
+   * one tab per name at the top, for every level shown -- rather than every
+   * bracket stacked down the page.
+   */
+  protected readonly knockoutNameFilter = signal(ALL_LEVELS);
+  protected readonly knockoutNameOptions = computed(() => {
+    if (this.activeTab() !== 'final') return [];
+    const phases = this.knockoutPhases().filter((phase) => this.inLevel(phase.levelKey));
+    const perLevel = new Map<string, number>();
+    for (const phase of phases)
+      perLevel.set(phase.levelKey ?? '', (perLevel.get(phase.levelKey ?? '') ?? 0) + 1);
+    if (![...perLevel.values()].some((count) => count > 1)) return [];
+    return [
+      { value: ALL_LEVELS, label: this.transloco.translate('schedule.all', {}, this.language()) },
+      ...[...new Set(phases.map((phase) => phase.name))].map((name) => ({
+        value: name,
+        label: name,
+      })),
+    ];
+  });
+  private readonly shownKnockoutName = computed(() => {
+    const chosen = this.knockoutNameFilter();
+    return this.knockoutNameOptions().some((option) => option.value === chosen)
+      ? chosen
+      : ALL_LEVELS;
+  });
   protected readonly shownKnockoutPhases = computed(() =>
     this.knockoutPhases()
       .filter((phase) => this.inLevel(phase.levelKey))
+      .filter(
+        (phase) =>
+          this.shownKnockoutName() === ALL_LEVELS || phase.name === this.shownKnockoutName(),
+      )
       .sort((a, b) => this.levelRank(a.levelKey) - this.levelRank(b.levelKey)),
   );
   /** « Niveau 1 · Poule A » while several levels are on screen. */

@@ -32,6 +32,8 @@ type ScopedPhase = CompetitionPhase & { categoryId: string; scopeKey: string };
 const ALL_TAB = 'all';
 const POOLS_TAB = 'pools';
 const KNOCKOUT_TAB = 'knockout';
+// `knockout:<scope key>`: one competition under Phases finales (or poules).
+const SCOPE_TAB_SEPARATOR = ':';
 
 @Component({
   selector: 'app-schedule-page',
@@ -73,13 +75,59 @@ export class SchedulePage {
   );
   protected readonly phaseTab = computed(() => {
     const selected = this.selectedPhaseId();
-    if (selected === POOLS_TAB || this.nonKnockoutPhases().some((p) => p.id === selected)) {
+    const [tab] = selected.split(SCOPE_TAB_SEPARATOR);
+    if (tab === POOLS_TAB || this.nonKnockoutPhases().some((p) => p.id === selected)) {
       return POOLS_TAB;
     }
-    if (selected === KNOCKOUT_TAB || this.knockoutPhases().some((p) => p.id === selected)) {
+    if (tab === KNOCKOUT_TAB || this.knockoutPhases().some((p) => p.id === selected)) {
       return KNOCKOUT_TAB;
     }
     return ALL_TAB;
+  });
+  private readonly tabPhases = computed(() => {
+    const tab = this.phaseTab();
+    return tab === POOLS_TAB
+      ? this.nonKnockoutPhases()
+      : tab === KNOCKOUT_TAB
+        ? this.knockoutPhases()
+        : [];
+  });
+  /**
+   * Several competitions, one of them with several phases of the open kind
+   * (e.g. « LDC » and « EP » per level): one sub-tab per competition, its
+   * phases one level below -- rather than « U8 · Niveau 1 · LDC »,
+   * « U8 · Niveau 1 · EP », « U8 · Niveau 2 · LDC »...
+   */
+  private readonly groupedByScope = computed(() => {
+    const phases = this.tabPhases();
+    const keys = new Set(phases.map((phase) => phase.scopeKey));
+    return (
+      keys.size > 1 &&
+      [...keys].some((key) => phases.filter((phase) => phase.scopeKey === key).length > 1)
+    );
+  });
+  private scopeTabValue(phase: ScopedPhase): string {
+    return `${this.phaseTab()}${SCOPE_TAB_SEPARATOR}${phase.scopeKey}`;
+  }
+  /** The competition sub-tab the selection sits in (grouped tabs only). */
+  protected readonly selectedScopeTab = computed(() => {
+    const selected = this.selectedPhaseId();
+    if (!this.groupedByScope() || selected.includes(SCOPE_TAB_SEPARATOR)) return selected;
+    const phase = this.tabPhases().find((item) => item.id === selected);
+    return phase ? this.scopeTabValue(phase) : selected;
+  });
+  /** Phases of the selected competition, below its sub-tab (2+ phases only). */
+  protected readonly scopePhaseOptions = computed(() => {
+    if (!this.groupedByScope()) return [];
+    const scopeTab = this.selectedScopeTab();
+    const [, scopeKey] = scopeTab.split(SCOPE_TAB_SEPARATOR);
+    if (scopeKey === undefined) return [];
+    const phases = this.tabPhases().filter((phase) => phase.scopeKey === scopeKey);
+    if (phases.length < 2) return [];
+    return [
+      { value: scopeTab, label: this.transloco.translate('schedule.all', {}, this.language()) },
+      ...phases.map((phase) => ({ value: phase.id, label: phase.name })),
+    ];
   });
   /** Sub-tabs of the open tab: Toutes, then each level (none for a single phase). */
   protected readonly subPhaseOptions = computed(() => {
@@ -91,8 +139,29 @@ export class SchedulePage {
           ? this.knockoutPhases()
           : [];
     if (phases.length < 2) return [];
+    const all = {
+      value: tab,
+      label: this.transloco.translate('schedule.all', {}, this.language()),
+    };
+    if (this.groupedByScope()) {
+      const seen = new Set<string>();
+      return [
+        all,
+        ...phases
+          .filter((phase) => !seen.has(phase.scopeKey) && seen.add(phase.scopeKey))
+          .sort((a, b) => this.scopeRank(a) - this.scopeRank(b))
+          .map((phase) => ({
+            // A competition with a single phase opens it directly.
+            value:
+              phases.filter((other) => other.scopeKey === phase.scopeKey).length > 1
+                ? this.scopeTabValue(phase)
+                : phase.id,
+            label: this.scopeName(phase) ?? phase.name,
+          })),
+      ];
+    }
     return [
-      { value: tab, label: this.transloco.translate('schedule.all', {}, this.language()) },
+      all,
       ...phases.map((phase) => ({ value: phase.id, label: this.levelLabel(phase, phases) })),
     ];
   });
@@ -100,8 +169,16 @@ export class SchedulePage {
   private readonly shownPhases = computed(() => {
     const selected = this.selectedPhaseId();
     if (selected === ALL_TAB) return this.phases();
-    if (selected === POOLS_TAB) return this.nonKnockoutPhases();
-    if (selected === KNOCKOUT_TAB) return this.knockoutPhases();
+    const [tab, scopeKey] = selected.split(SCOPE_TAB_SEPARATOR);
+    const ofTab =
+      tab === POOLS_TAB
+        ? this.nonKnockoutPhases()
+        : tab === KNOCKOUT_TAB
+          ? this.knockoutPhases()
+          : null;
+    if (ofTab) {
+      return scopeKey === undefined ? ofTab : ofTab.filter((phase) => phase.scopeKey === scopeKey);
+    }
     return this.phases().filter((phase) => phase.id === selected);
   });
   /** Several categories / levels on screen. */
@@ -121,6 +198,16 @@ export class SchedulePage {
     const sameScope = siblings.filter((other) => other.scopeKey === phase.scopeKey).length;
     if (!scope) return phase.name;
     return sameScope > 1 ? `${scope} · ${phase.name}` : scope;
+  }
+
+  /** Header order: category, then division (Niveau 1 before Niveau 2). */
+  private scopeRank(phase: ScopedPhase): number {
+    const categories = this.categories();
+    const index = categories.findIndex((item) => item.id === phase.categoryId);
+    const division = (categories[index]?.divisions ?? []).findIndex(
+      (item) => item.id === phase.divisionId,
+    );
+    return index * 1000 + division;
   }
 
   private scopeName(phase: ScopedPhase): string | null {
@@ -259,7 +346,10 @@ export class SchedulePage {
         const selected = this.selectedPhaseId();
         const stillThere =
           [ALL_TAB, POOLS_TAB, KNOCKOUT_TAB].includes(selected) ||
-          phases.some((phase) => phase.id === selected);
+          phases.some(
+            (phase) =>
+              phase.id === selected || selected.endsWith(`${SCOPE_TAB_SEPARATOR}${phase.scopeKey}`),
+          );
         this.selectedPhaseId.set(stillThere && selected ? selected : ALL_TAB);
         await this.loadMatches();
       } else {

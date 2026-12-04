@@ -33,11 +33,25 @@
       @if (subPhaseOptions().length > 0) {
         <ion-segment
           class="schedule-page__filters"
-          [value]="selectedPhaseId()"
+          [value]="selectedScopeTab()"
           (ionChange)="onPhaseChange(asString($event.detail.value))"
           scrollable
         >
           @for (option of subPhaseOptions(); track option.value) {
+            <ion-segment-button [value]="option.value">
+              <ion-label>{{ option.label }}</ion-label>
+            </ion-segment-button>
+          }
+        </ion-segment>
+      }
+      @if (scopePhaseOptions().length > 0) {
+        <ion-segment
+          class="schedule-page__filters"
+          [value]="selectedPhaseId()"
+          (ionChange)="onPhaseChange(asString($event.detail.value))"
+          scrollable
+        >
+          @for (option of scopePhaseOptions(); track option.value) {
             <ion-segment-button [value]="option.value">
               <ion-label>{{ option.label }}</ion-label>
             </ion-segment-button>

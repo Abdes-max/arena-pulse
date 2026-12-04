@@ -9,6 +9,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -116,6 +117,14 @@ export class StandingsScope {
   readonly label = input.required<string>();
   /** Set by the page when several levels are shown: one tab bar for all of them. */
   readonly view = input<StandingsView | null>(null);
+  /**
+   * Set by the page when several levels show their knockouts together: the
+   * knockout phase (by name, e.g. « LDC ») picked once at the top for all of
+   * them -- each level then has no tab bar of its own.
+   */
+  readonly knockoutName = input<string | null>(null);
+  /** This level's knockout phase names, for the page's shared tab bar. */
+  readonly knockoutNames = output<string[]>();
 
   // Sets sports (padel, tennis, volleyball, badminton): the table counts sets
   // won/lost and the games/points difference instead of goals.
@@ -494,6 +503,9 @@ export class StandingsScope {
   protected readonly viewUnavailable = computed(() => {
     const view = this.view();
     if (!view || this.phases() === null) return false;
+    if (view === 'knockout' && this.knockoutName() !== null) {
+      return !this.knockoutPhases().some((phase) => phase.name === this.knockoutName());
+    }
     return view === 'pools'
       ? this.groupStagePhases().length === 0
       : this.knockoutPhases().length === 0;
@@ -514,6 +526,23 @@ export class StandingsScope {
       } else if (view === 'final' && selected !== 'final') {
         this.selectTab('final');
       }
+    });
+  });
+
+  private readonly reportKnockoutNames = effect(() => {
+    if (this.phases() === null) return;
+    const names = this.knockoutPhases().map((phase) => phase.name);
+    untracked(() => this.knockoutNames.emit(names));
+  });
+
+  private readonly followKnockoutName = effect(() => {
+    const name = this.knockoutName();
+    if (name === null || this.view() !== 'knockout' || this.phases() === null) return;
+    const phase = this.knockoutPhases().find((item) => item.name === name);
+    untracked(() => {
+      // A level without that phase shows « nothing for this view ».
+      const target = phase?.id ?? '';
+      if (this.selectedTab() !== target) this.selectTab(target);
     });
   });
 
@@ -771,12 +800,24 @@ export class StandingsScope {
             (valueChange)="levelFilter.set($event)"
           />
         }
+        @if (sharedKnockoutOptions().length > 0) {
+          <!-- Once for every level shown, rather than one bar per level. -->
+          <ap-tabs
+            class="standings-page__shared-tabs"
+            [label]="'schedule.knockoutTab' | transloco"
+            [value]="sharedKnockoutName()"
+            [options]="sharedKnockoutOptions()"
+            (valueChange)="knockoutName.set($event)"
+          />
+        }
       }
       @for (section of shownSections(); track section.key) {
         <app-standings-scope
           [scope]="section.scope"
           [label]="section.label"
           [view]="section.view"
+          [knockoutName]="sharedKnockoutOptions().length > 0 ? sharedKnockoutName() : null"
+          (knockoutNames)="setKnockoutNames(section.scope.key, $event)"
         />
       } @empty {
         <p>{{ 'schedule.noCategories' | transloco }}</p>
@@ -861,6 +902,34 @@ export class StandingsPage {
   protected selectView(view: string): void {
     this.sharedView.set(view as 'all' | StandingsView);
   }
+
+  /** Knockout phase names of each level (scope key), as its view reports them. */
+  private readonly knockoutNamesByScope = signal<ReadonlyMap<string, string[]>>(new Map());
+  protected readonly knockoutName = signal<string | null>(null);
+  protected setKnockoutNames(scopeKey: string, names: string[]): void {
+    const current = this.knockoutNamesByScope().get(scopeKey);
+    if (current && current.join('\n') === names.join('\n')) return;
+    this.knockoutNamesByScope.update((map) => new Map(map).set(scopeKey, names));
+  }
+  /**
+   * Phases finales with several levels shown: their knockout phases (« LDC »,
+   * « EP »...) in one tab bar at the top, by name, when some level has more
+   * than one.
+   */
+  protected readonly sharedKnockoutOptions = computed(() => {
+    const shown = this.shownSections();
+    if (this.sharedView() !== 'knockout' || shown.length < 2) return [];
+    const byScope = this.knockoutNamesByScope();
+    const lists = shown.map((section) => byScope.get(section.scope.key) ?? []);
+    if (!lists.some((names) => names.length > 1)) return [];
+    const names = [...new Set(lists.flat())];
+    return names.map((name) => ({ value: name, label: name }));
+  });
+  protected readonly sharedKnockoutName = computed(() => {
+    const options = this.sharedKnockoutOptions();
+    const chosen = this.knockoutName();
+    return options.some((option) => option.value === chosen) ? chosen! : (options[0]?.value ?? '');
+  });
 
   protected readonly sections = computed(() => {
     const slug = this.context.slug();
