@@ -149,9 +149,12 @@
 }
 
 @media (max-width: 720px) {
+  // Phones: below the rounded hero rather than pulled up over it, as in
+  // the mobile app.
   .landing-page__stats {
     grid-template-columns: repeat(2, 1fr);
-    margin-inline: var(--ap-space-4);
+    margin: var(--ap-space-6) var(--ap-space-4);
+    border-radius: 20px;
   }
 }
 

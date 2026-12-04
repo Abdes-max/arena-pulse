@@ -14,7 +14,8 @@
       "badge": "Offre de lancement",
       "title": "3 tournois offerts, −50 % sur l’annuel",
       "detail": "Pour les 50 premiers inscrits, avec le code",
-      "cta": "J’en profite"
+      "cta": "J’en profite",
+      "codeLabel": "Avec le code"
     },
     "eyebrow": {
       "brand": "TournArena",

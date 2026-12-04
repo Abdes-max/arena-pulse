@@ -14,7 +14,8 @@
       "badge": "Offerta di lancio",
       "title": "3 tornei gratis, −50% sull’annuale",
       "detail": "Per i primi 50 iscritti, con il codice",
-      "cta": "Approfittane"
+      "cta": "Approfittane",
+      "codeLabel": "Con il codice"
     },
     "eyebrow": {
       "brand": "TournArena",
