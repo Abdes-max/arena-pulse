@@ -91,8 +91,22 @@ permettent de vérifier la limite en production.
 ## Déployer en continu (GitHub Actions)
 
 Le workflow `.github/workflows/deploy-prod.yml` reproduit la section
-"Mettre à jour" ci-dessus par SSH, déclenché manuellement ("Run workflow"
-depuis l'onglet Actions du dépôt — un clic).
+"Mettre à jour" ci-dessus par SSH. Il est lancé :
+
+- **automatiquement** par le job `deploy` de `ci.yml`, après une CI verte sur `master`, et
+  seulement si le merge touche ce qui compose la production (`apps/api`, `apps/web`, `libs`,
+  dépendances npm, `infra/docker`, `docker-compose.prod.yml`, `Caddyfile`, `deploy-prod.yml` :
+  filtre `prod` de `ci.yml`). Un merge qui ne touche que la documentation (`docs/`, `*.md`),
+  l'app mobile ou le site Kelto ne redéploie pas ;
+- **manuellement** ("Run workflow" depuis l'onglet Actions), par exemple pour relancer après un
+  délai SSH dépassé.
+
+Deux déploiements ne tournent jamais en même temps (`concurrency: deploy-prod`).
+
+La CI elle-même ne lance que les jobs concernés (filtre `changes`) : API si `apps/api` change,
+web/mobile s'ils changent ou si `libs`/les dépendances changent, rien pour la documentation seule.
+Les apps mobiles (`deploy-android.yml`, `deploy-ios.yml`) ne sont reconstruites que si
+`apps/mobile`, `libs` ou les dépendances changent.
 
 Prérequis, à faire une seule fois :
 

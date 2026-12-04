@@ -6,10 +6,12 @@
 # to GHCR (only the pruned `runtime` stage is published) -- see
 # docs/architecture/adr/0004-deployment-strategy.md.
 #
-# Runs automatically on every push to master -- same "merge = deployed"
-# model as deploy-android.yml/deploy-ios.yml. workflow_dispatch is kept for
-# a manual re-run (e.g. retrying a transient SSH timeout without an empty
-# commit, see the timeout note below).
+# Runs automatically from ci.yml's `deploy` job: after a green CI on master,
+# and only when the production stack can change (not for docs, the mobile
+# app or the Kelto site -- see the `prod` filter there). It used to run on
+# every push, in parallel with CI, so a red CI still deployed.
+# workflow_dispatch is kept for a manual re-run (e.g. retrying a transient
+# SSH timeout without an empty commit, see the timeout note below).
 #
 # `caddy` has no `build:` in docker-compose.prod.yml (fixed `caddy:2-alpine`
 # image) and its Caddyfile is a read-only bind-mount, not baked into an
@@ -34,9 +36,13 @@
 name: Deploy to production
 
 on:
-  push:
-    branches: [master]
+  workflow_call: {}
   workflow_dispatch: {}
+
+# Never two deploys at once on the VPS; a waiting one runs after.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
 
 jobs:
   deploy:

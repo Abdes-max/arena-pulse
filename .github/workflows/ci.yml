@@ -1,15 +1,82 @@
 name: CI
 
+# Documentation-only changes run nothing here (and so deploy nothing).
 on:
   pull_request:
     branches: [master]
+    paths-ignore: ['docs/**', '**/*.md']
   push:
     branches: [master]
+    paths-ignore: ['docs/**', '**/*.md']
+
+# A new push to a pull request cancels its previous, now useless run.
+# Never on master: a cancelled run there would skip a deploy.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # What the change touches: each job below only runs for its own part.
+  changes:
+    name: Changed parts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+      mobile: ${{ steps.filter.outputs.mobile }}
+      api: ${{ steps.filter.outputs.api }}
+      prod: ${{ steps.filter.outputs.prod }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            shared: &shared
+              - 'libs/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'angular.json'
+              - 'tsconfig.json'
+              - 'eslint.config.js'
+              - '.prettierrc'
+              - '.github/workflows/ci.yml'
+            web:
+              - *shared
+              - 'apps/web/**'
+              - 'e2e/**'
+              - 'playwright.config.ts'
+            mobile:
+              - *shared
+              - 'apps/mobile/**'
+            api:
+              - 'apps/api/**'
+              - '.github/workflows/ci.yml'
+            # What the production stack (api, web, caddy) is built from.
+            # Not the mobile app, the Kelto site or the store scripts.
+            prod:
+              - 'apps/api/**'
+              - 'apps/web/**'
+              - 'libs/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'angular.json'
+              - 'tsconfig.json'
+              - 'infra/docker/**'
+              - 'infra/deployment/docker-compose.prod.yml'
+              - 'infra/deployment/Caddyfile'
+              - '.github/workflows/deploy-prod.yml'
+
   web:
     name: Web (Angular) — lint, build, test
+    needs: changes
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
+    env:
+      WEB: ${{ needs.changes.outputs.web }}
+      MOBILE: ${{ needs.changes.outputs.mobile }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -23,18 +90,28 @@ jobs:
       - run: npx ng lint shared-models
       - run: npx ng lint api-client
       - run: npx ng lint realtime-client
+      # Libraries built once (the build:*/test:* scripts each rebuilt them).
+      - run: npm run build:libs
       - run: npm run lint:web
+        if: env.WEB == 'true'
       - run: npm run lint:mobile
-      - run: npm run build:web
-      - run: npm run build:mobile
+        if: env.MOBILE == 'true'
+      - run: npx ng build web
+        if: env.WEB == 'true'
+      - run: npx ng build mobile
+        if: env.MOBILE == 'true'
       - run: npm run test:shared-models
       - run: npm run test:api-client
       - run: npm run test:realtime-client
-      - run: npm run test:web
-      - run: npm run test:mobile
+      - run: npx ng test web --watch=false
+        if: env.WEB == 'true'
+      - run: npx ng test mobile --watch=false
+        if: env.MOBILE == 'true'
 
   api:
     name: API (NestJS) — lint, build, test
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -78,6 +155,9 @@ jobs:
 
   e2e:
     name: End-to-end (Playwright)
+    # Smoke tests of the web app (playwright.config.ts serves apps/web only).
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     # Safety net for the hang below (and any other future one) -- without
     # this, a stuck step runs until GitHub's own 360-minute job default,
@@ -123,9 +203,14 @@ jobs:
     name: Publish Docker images (GHCR)
     runs-on: ubuntu-latest
     # Only on master push, after everything else is green -- never for PRs
-    # (would otherwise publish an image per branch/commit for no reason).
-    needs: [web, api, e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    # (would otherwise publish an image per branch/commit for no reason) --
+    # and only when the images can differ. Production does not pull them
+    # (deploy-prod.yml builds on the VPS, see ADR 0004).
+    needs: [changes, web, api, e2e]
+    if: >-
+      !cancelled() && !failure() &&
+      github.event_name == 'push' && github.ref == 'refs/heads/master' &&
+      needs.changes.outputs.prod == 'true'
     permissions:
       contents: read
       packages: write
@@ -195,3 +280,15 @@ jobs:
       # Revisit (drop continue-on-error) once @nestjs/swagger ships a fix.
       - run: npm --prefix apps/api audit --audit-level=high
         continue-on-error: true
+
+  # Production deploy: after a green CI only, and only when the production
+  # stack can change (not for the mobile app, the Kelto site or the docs).
+  deploy:
+    name: Deploy to production
+    needs: [changes, web, api, e2e, secrets-scan]
+    if: >-
+      !cancelled() && !failure() &&
+      github.event_name == 'push' && github.ref == 'refs/heads/master' &&
+      needs.changes.outputs.prod == 'true'
+    uses: ./.github/workflows/deploy-prod.yml
+    secrets: inherit
