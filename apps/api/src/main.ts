@@ -19,6 +19,12 @@ async function bootstrap() {
   });
   const configService = app.get(ConfigService);
 
+  // Requests reach the API through Caddy then the web container's nginx:
+  // without this, req.ip is nginx's address for everyone, so the rate limit
+  // (ThrottlerModule, per IP) was one bucket shared by every user at once.
+  // Caddy replaces any client-sent X-Forwarded-For, nginx appends Caddy's.
+  app.set('trust proxy', 2);
+
   // Registered before useStaticAssets below -- Express applies middleware in
   // registration order, so /uploads/* responses need enableCors() to have
   // already run or they're served with no CORS headers at all (found while

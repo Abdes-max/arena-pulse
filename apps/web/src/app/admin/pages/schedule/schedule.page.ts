@@ -550,7 +550,12 @@ export class SchedulePage {
         return;
       }
       this.matches.set(results.flat());
-      this.review()?.reload();
+      // « Tous »: the review gets the whole event from here, no refetch.
+      this.review()?.reload(
+        this.showingAll()
+          ? { teams: this.teams(), phases: this.phases(), matches: this.matches() }
+          : undefined,
+      );
     } catch {
       if (
         requestGeneration === this.matchesRequestGeneration &&

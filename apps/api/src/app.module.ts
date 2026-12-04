@@ -51,7 +51,9 @@ import { SeoModule } from './seo/seo.module';
     // the e2e suite logs in dozens of times across 17 spec files, which a
     // production-appropriate limit would otherwise throttle mid-run.
     ThrottlerModule.forRoot([
-      { ttl: 60_000, limit: process.env.NODE_ENV === 'test' ? 100_000 : 100 },
+      // Per client IP (see main.ts 'trust proxy'). Calendrier « Tous » alone
+      // loads every phase's matches: 100 a minute was too tight for organizers.
+      { ttl: 60_000, limit: process.env.NODE_ENV === 'test' ? 100_000 : 300 },
     ]),
     PrismaModule,
     AuthModule,

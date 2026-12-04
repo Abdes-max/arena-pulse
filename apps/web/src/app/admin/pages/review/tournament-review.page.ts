@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  input,
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -7,7 +15,7 @@ import { LanguageService } from 'design-tokens';
 import { CompetitionPhase, Match, RoundLabelLang, Venue, matchRoundLabel } from 'shared-models';
 import { AuthService } from '../../core/auth.service';
 import { CompetitionFormatsService } from '../../core/competition-formats.service';
-import { Team, TournamentDetail } from '../../core/models';
+import { Category, Team, TournamentDetail } from '../../core/models';
 import { ScheduleService } from '../../core/schedule.service';
 import { TeamsService } from '../../core/teams.service';
 import { TournamentsService } from '../../core/tournaments.service';
@@ -28,6 +36,13 @@ interface ScheduleRow {
  * renamable in place), a read-only rotations x fields grid and the key
  * numbers -- then publishes once they tick "j'ai vérifié".
  */
+/** What Calendrier already holds and hands over (see reload()). */
+export interface ReviewData {
+  teams: Team[];
+  phases: CompetitionPhase[];
+  matches: Match[];
+}
+
 @Component({
   selector: 'app-tournament-review-page',
   imports: [Button, TranslocoPipe],
@@ -35,7 +50,7 @@ interface ScheduleRow {
   styleUrl: './tournament-review.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TournamentReviewPage {
+export class TournamentReviewPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
   private readonly tournamentsService = inject(TournamentsService);
@@ -107,47 +122,87 @@ export class TournamentReviewPage {
       .map(([startTime, cells]) => ({ startTime, cells }));
   });
 
-  constructor() {
-    void this.load();
+  ngOnInit(): void {
+    // Inside Calendrier (compact), Calendrier hands over its data as soon as
+    // its matches are loaded (reload()): only the basics are fetched here.
+    void this.load(this.compact() ? { teams: [], phases: [], matches: [] } : undefined);
   }
 
-  /** Calendrier calls this after each change, so the numbers stay current. */
-  reload(): void {
-    void this.load();
+  /**
+   * Calendrier calls this after each change, so the numbers stay current.
+   * With `data` (Calendrier « Tous » already holds every team, phase and
+   * match of the event) nothing but the tournament, categories and venues
+   * is fetched -- and those only once: one Calendrier change used to cost a
+   * full reload here, enough to hit the API's request limit.
+   */
+  reload(data?: ReviewData): void {
+    void this.load(data);
   }
 
-  private async load(): Promise<void> {
+  /** Tournament, categories, venues: fetched once, refreshed by a full reload. */
+  private basics: Promise<[TournamentDetail, Category[], Venue[]]> | null = null;
+  private loadGeneration = 0;
+
+  private async load(data?: ReviewData): Promise<void> {
     const organizationId = this.organizationId();
     if (!organizationId) {
       return;
     }
+    const generation = ++this.loadGeneration;
     this.loading.set(true);
     try {
-      const [tournament, teams, categories, venues] = await Promise.all([
-        this.tournamentsService.getTournament(organizationId, this.tournamentId),
-        this.teamsService.listTeams(organizationId, this.tournamentId),
-        this.tournamentsService.listCategories(organizationId, this.tournamentId),
-        this.tournamentsService.listVenues(organizationId, this.tournamentId),
-      ]);
+      if (!data || !this.basics) {
+        this.basics = Promise.all([
+          this.tournamentsService.getTournament(organizationId, this.tournamentId),
+          this.tournamentsService.listCategories(organizationId, this.tournamentId),
+          this.tournamentsService.listVenues(organizationId, this.tournamentId),
+        ]);
+      }
+      const basics = this.basics;
+      let tournament: TournamentDetail, categories: Category[], venues: Venue[];
+      try {
+        [tournament, categories, venues] = await basics;
+      } catch (error) {
+        if (this.basics === basics) this.basics = null; // retried next time
+        throw error;
+      }
+      let teams: Team[];
+      let phases: CompetitionPhase[];
+      let matches: Match[][];
+      if (data) {
+        teams = data.teams;
+        phases = data.phases;
+        matches = phases.map((phase) =>
+          data.matches.filter(
+            (match) =>
+              phase.groups.some((group) => group.id === match.groupId) ||
+              (phase.knockoutBracket !== null &&
+                match.knockoutBracketId === phase.knockoutBracket.id),
+          ),
+        );
+      } else {
+        teams = await this.teamsService.listTeams(organizationId, this.tournamentId);
+        phases = (
+          await Promise.all(
+            categories.map((category) =>
+              this.competitionFormatsService.listPhases(
+                organizationId,
+                this.tournamentId,
+                category.id,
+              ),
+            ),
+          )
+        ).flat();
+        matches = await Promise.all(
+          phases.map((phase) =>
+            this.scheduleService.listMatches(organizationId, this.tournamentId, phase.id),
+          ),
+        );
+      }
+      if (generation !== this.loadGeneration) return;
       this.tournament.set(tournament);
       this.teams.set(teams);
       this.venues.set(venues);
-      const phases = (
-        await Promise.all(
-          categories.map((category) =>
-            this.competitionFormatsService.listPhases(
-              organizationId,
-              this.tournamentId,
-              category.id,
-            ),
-          ),
-        )
-      ).flat();
-      const matches = await Promise.all(
-        phases.map((phase) =>
-          this.scheduleService.listMatches(organizationId, this.tournamentId, phase.id),
-        ),
-      );
       const phaseByMatchId = new Map<string, CompetitionPhase>();
       matches.forEach((list, index) => {
         for (const match of list) {
@@ -159,7 +214,7 @@ export class TournamentReviewPage {
     } catch {
       this.errorMessage.set('admin.review.errors.load');
     } finally {
-      this.loading.set(false);
+      if (generation === this.loadGeneration) this.loading.set(false);
     }
   }
 
