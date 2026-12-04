@@ -154,19 +154,23 @@ export const routes: Routes = [
       },
       {
         path: 'home',
+        data: { preload: true },
         loadComponent: () => import('./pages/home/home.page').then((m) => m.HomePage),
       },
       {
         path: 'schedule',
+        data: { preload: true },
         loadComponent: () => import('./pages/schedule/schedule.page').then((m) => m.SchedulePage),
       },
       {
         path: 'standings',
+        data: { preload: true },
         loadComponent: () =>
           import('./pages/standings/standings.page').then((m) => m.StandingsPage),
       },
       {
         path: 'team',
+        data: { preload: true },
         loadComponent: () =>
           import('./pages/team-search/team-search.page').then((m) => m.TeamSearchPage),
       },

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -15,6 +16,13 @@ import { Match, PublicRegistrationInfo } from 'shared-models';
 import { environment } from '../../../environments/environment';
 import { OrganizerAuthService } from '../../organizer/core/auth.service';
 import { TournamentContextService } from '../../core/tournament-context.service';
+import { PublicPageCache } from '../../core/public-page-cache';
+
+interface HomeSnapshot {
+  upcomingMatches: Match[];
+  registration: PublicRegistrationInfo | null;
+  myTeams: number;
+}
 
 /** Mirrors apps/web's home.page.ts (the "Tournoi" tab's content). */
 @Component({
@@ -68,15 +76,57 @@ export class HomePage {
     return `${environment.webUrl}/${encodeURIComponent(slug)}/register`;
   }
 
+  private readonly pageCache = inject(PublicPageCache);
+  /** Requests still running (or failed): the snapshot left behind is then not fresh. */
+  private pendingLoads = 0;
+  private loadFailed = false;
+
   constructor() {
-    void this.load();
+    // Back on this tab: the last visit's blocks at once, refreshed below
+    // unless left a few seconds ago with no live event since.
+    const cacheKey = `home|${this.context.slug()}`;
+    const cached = this.pageCache.get<HomeSnapshot>(cacheKey);
+    if (cached) {
+      this.upcomingMatches.set(cached.value.upcomingMatches);
+      this.registration.set(cached.value.registration);
+      this.myTeams.set(cached.value.myTeams);
+    }
+    inject(DestroyRef).onDestroy(() =>
+      this.pageCache.set<HomeSnapshot>(
+        cacheKey,
+        {
+          upcomingMatches: this.upcomingMatches(),
+          registration: this.registration(),
+          myTeams: this.myTeams(),
+        },
+        this.pendingLoads === 0 && !this.loadFailed,
+      ),
+    );
+    if (!cached?.fresh) void this.track(this.load());
+    // Only events after this page opened: load() already has the earlier ones.
+    let lastEvent = this.context.lastMatchEvent();
     effect(() => {
-      if (this.context.lastMatchEvent()) {
-        void this.api
+      const event = this.context.lastMatchEvent();
+      if (event === lastEvent) return;
+      lastEvent = event;
+      void this.track(
+        this.api
           .listUpcomingMatches(this.context.slug(), 3)
-          .then((matches) => this.upcomingMatches.set(matches));
-      }
+          .then((matches) => this.upcomingMatches.set(matches)),
+      );
     });
+  }
+
+  private async track(load: Promise<void>): Promise<void> {
+    this.pendingLoads++;
+    try {
+      await load;
+    } catch (error) {
+      this.loadFailed = true;
+      throw error;
+    } finally {
+      this.pendingLoads--;
+    }
   }
 
   private async load(): Promise<void> {
@@ -84,24 +134,30 @@ export class HomePage {
     if (!slug) {
       return;
     }
-    void this.api
-      .getRegistrationInfo(slug)
-      .then((info) => this.registration.set(info))
-      .catch(() => this.registration.set(null));
+    const side: Promise<unknown>[] = [];
+    side.push(
+      this.api
+        .getRegistrationInfo(slug)
+        .then((info) => this.registration.set(info))
+        .catch(() => this.registration.set(null)),
+    );
     if (this.player()) {
-      void this.api
-        .listMyRegistrations()
-        .then((mine) =>
-          this.myTeams.set(
-            mine.filter(
-              (r) =>
-                r.tournament.slug === slug && r.status !== 'REJECTED' && r.status !== 'CANCELLED',
-            ).length,
-          ),
-        )
-        .catch(() => this.myTeams.set(0));
+      side.push(
+        this.api
+          .listMyRegistrations()
+          .then((mine) =>
+            this.myTeams.set(
+              mine.filter(
+                (r) =>
+                  r.tournament.slug === slug && r.status !== 'REJECTED' && r.status !== 'CANCELLED',
+              ).length,
+            ),
+          )
+          .catch(() => this.myTeams.set(0)),
+      );
     }
     this.upcomingMatches.set(await this.api.listUpcomingMatches(slug, 3));
+    await Promise.all(side);
   }
 
   protected formatKickoff(startTime: string): string {

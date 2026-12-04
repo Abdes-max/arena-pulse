@@ -50,6 +50,7 @@ import { FavoritesService } from '../core/favorites.service';
 import { NotificationsService } from '../core/notifications.service';
 import { OfflineCacheService } from '../core/offline-cache.service';
 import { TournamentContextService } from '../core/tournament-context.service';
+import { PublicPageCache } from '../core/public-page-cache';
 
 const DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   weekday: 'long',
@@ -91,7 +92,7 @@ import { GameFormatPipe } from '../shared/game-format.pipe';
     ThemeModeToggle,
     ShareButton,
   ],
-  providers: [TournamentContextService],
+  providers: [TournamentContextService, PublicPageCache],
   templateUrl: './tournament-shell.html',
   styleUrl: './tournament-shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

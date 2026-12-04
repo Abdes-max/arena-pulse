@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   effect,
@@ -36,6 +37,7 @@ import {
 } from 'shared-models';
 import { OfflineCacheService } from '../../core/offline-cache.service';
 import { TournamentContextService } from '../../core/tournament-context.service';
+import { PublicPageCache } from '../../core/public-page-cache';
 
 interface GroupStandings {
   groupId: string;
@@ -96,6 +98,17 @@ interface CachedStandingsSnapshot {
   finalRanking: FinalRankingRow[];
   /** Final ranking of each header pill (category / level). */
   rankingByLevelEntries?: [string, FinalRankingRow[]][];
+}
+
+/** What the tab showed when left, painted at once when coming back. */
+interface StandingsPageSnapshot {
+  phases: LevelPhase[];
+  groupStandings: GroupStandings[];
+  bracketByPhase: Map<string, BracketView>;
+  finalRanking: FinalRankingRow[];
+  rankingByLevel: Map<string, FinalRankingRow[]>;
+  activeTab: StandingsTab;
+  level: string;
 }
 
 @Component({
@@ -326,17 +339,39 @@ export class StandingsPage {
       .filter((section) => section.podium || section.rest.length > 0);
   });
 
+  private readonly pageCache = inject(PublicPageCache);
+  /** Requests still running (or failed): the snapshot left behind is then not fresh. */
+  private pendingLoads = 0;
+  private loadFailed = false;
+  /** Next reload refreshes what the cache already shows: no loading screen. */
+  private quietReload = false;
+
   constructor() {
+    // Back on this tab: the last visit's tables at once, then the same
+    // requests as a first visit refresh them -- unless left a few seconds ago
+    // with no live event since (nothing can have changed).
+    const restored = this.restoreFromCache();
+    let skipFirstLoad = restored === 'fresh';
+    this.quietReload = restored === 'stale';
+    inject(DestroyRef).onDestroy(() => this.saveToCache());
+
     // Reloads whenever the header pills change (or the categories arrive).
     effect(() => {
       this.context.selectedScopes();
       const count = this.categories().length;
+      if (skipFirstLoad) {
+        skipFirstLoad = false;
+        return;
+      }
       untracked(() => void this.reload(count));
     });
+    // Only events after this page opened: the first load has the earlier ones.
+    let lastEvent = this.context.lastMatchEvent();
     effect(() => {
-      if (this.context.lastMatchEvent()) {
-        void this.loadStandings();
-      }
+      const event = this.context.lastMatchEvent();
+      if (event === lastEvent) return;
+      lastEvent = event;
+      void this.loadStandings();
     });
     // Re-measure whenever a bracket's active page changes (round navigation),
     // its data changes (category switch, realtime score update), or the
@@ -385,19 +420,65 @@ export class StandingsPage {
     this.activePageHeightPx.set(heights);
   }
 
+  private cacheKey(): string {
+    const keys = this.context
+      .selectedScopes()
+      .map(({ key }) => key)
+      .sort();
+    return `standings|${this.context.slug()}|${keys.join(',')}`;
+  }
+
+  private restoreFromCache(): 'fresh' | 'stale' | null {
+    if (this.categories().length === 0) return null;
+    const entry = this.pageCache.get<StandingsPageSnapshot>(this.cacheKey());
+    if (!entry) return null;
+    const cached = entry.value;
+    this.phases.set(cached.phases);
+    this.groupStandings.set(cached.groupStandings);
+    this.bracketByPhase.set(cached.bracketByPhase);
+    this.finalRanking.set(cached.finalRanking);
+    this.rankingByLevel.set(cached.rankingByLevel);
+    this.activeTab.set(cached.activeTab);
+    this.level.set(cached.level);
+    this.loading.set(false);
+    return entry.fresh ? 'fresh' : 'stale';
+  }
+
+  private saveToCache(): void {
+    // Offline data (cachedAt) or an error: nothing worth showing again.
+    if (this.loading() || this.errorMessage() || this.cachedAt() !== null) return;
+    if (this.categories().length === 0) return;
+    this.pageCache.set<StandingsPageSnapshot>(
+      this.cacheKey(),
+      {
+        phases: this.phases(),
+        groupStandings: this.groupStandings(),
+        bracketByPhase: this.bracketByPhase(),
+        finalRanking: this.finalRanking(),
+        rankingByLevel: this.rankingByLevel(),
+        activeTab: this.activeTab(),
+        level: this.level(),
+      },
+      this.pendingLoads === 0 && !this.loadFailed,
+    );
+  }
+
   private reloadToken = 0;
 
   private async reload(categoryCount: number): Promise<void> {
     const token = ++this.reloadToken;
+    const quiet = this.quietReload;
+    this.quietReload = false;
     if (categoryCount === 0) {
       this.loading.set(!this.context.tournament());
       return;
     }
-    this.loading.set(true);
+    if (!quiet) this.loading.set(true);
     this.errorMessage.set(null);
     try {
       await this.loadStandings(token);
-      if (token === this.reloadToken) this.syncActiveTabToAvailability();
+      // Back from the cache: keep the tab the visitor was on.
+      if (token === this.reloadToken && !quiet) this.syncActiveTabToAvailability();
     } finally {
       if (token === this.reloadToken) this.loading.set(false);
     }
@@ -572,6 +653,15 @@ export class StandingsPage {
   }
 
   private async loadStandings(token = this.reloadToken): Promise<void> {
+    this.pendingLoads++;
+    try {
+      await this.fetchStandings(token);
+    } finally {
+      this.pendingLoads--;
+    }
+  }
+
+  private async fetchStandings(token: number): Promise<void> {
     const slug = this.context.slug();
     const scopes = this.context.selectedScopes();
     const keys = new Set(scopes.map((scope) => scope.key));
@@ -596,16 +686,25 @@ export class StandingsPage {
             groupName: group.name,
             divisionId: phase.divisionId,
             levelKey: phase.levelKey,
-            standings: await this.api.getStandings(slug, group.id),
-            qualifications: await this.api.getQualifications(slug, group.id),
+            // Both at once, every group at once.
+            ...(await Promise.all([
+              this.api.getStandings(slug, group.id),
+              this.api.getQualifications(slug, group.id),
+            ]).then(([standings, qualifications]) => ({ standings, qualifications }))),
           })),
         ),
       );
 
       const knockoutPhases = phases.filter((p) => p.type === 'KNOCKOUT' && p.knockoutBracket);
+      // Each bracket fetched once, all at once: for its view and the ranking.
+      const allBracketMatches = await Promise.all(
+        knockoutPhases.map(async (phase) => ({
+          phase,
+          matches: await this.api.listBracketMatches(slug, phase.knockoutBracket!.id),
+        })),
+      );
       const bracketByPhase = new Map<string, BracketView>();
-      for (const phase of knockoutPhases) {
-        const matches = await this.api.listBracketMatches(slug, phase.knockoutBracket!.id);
+      for (const { phase, matches } of allBracketMatches) {
         const totalRounds = Math.log2(phase.knockoutBracket!.size);
         bracketByPhase.set(
           phase.id,
@@ -616,12 +715,6 @@ export class StandingsPage {
       let finalRanking: FinalRankingRow[] = [];
       const rankingByLevel = new Map<string, FinalRankingRow[]>();
       if (knockoutPhases.length > 0) {
-        const allBracketMatches = await Promise.all(
-          knockoutPhases.map(async (phase) => ({
-            phase,
-            matches: await this.api.listBracketMatches(slug, phase.knockoutBracket!.id),
-          })),
-        );
         finalRanking = computeFinalRanking(allBracketMatches, this.language() as RoundLabelLang);
         // Each level has its own final ranking: its teams never meet the other's.
         for (const key of new Set(knockoutPhases.map((phase) => phase.levelKey ?? ''))) {
@@ -651,6 +744,7 @@ export class StandingsPage {
         rankingByLevelEntries: [...rankingByLevel.entries()],
       } satisfies CachedStandingsSnapshot);
     } catch (error) {
+      this.loadFailed = true;
       const cached = this.cache.get<CachedStandingsSnapshot>(cacheKey);
       if (token !== this.reloadToken) return;
       if (this.cache.isNetworkFailure(error) && cached) {
