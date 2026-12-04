@@ -1316,7 +1316,13 @@
           "tierBracketNotPowerOfTwo": "Stufe „{{tierName}}“: {{poolCount}} Gruppe(n) × {{qualifiers}} Qualifikant(en) = {{bracketSize}} qualifizierte(s) Team(s). Diese Zahl muss eine Zweierpotenz sein (2, 4, 8, 16…), um einen K.-o.-Turnierbaum zu bilden.",
           "tierBracketNotPowerOfTwoWithBest": "Stufe „{{tierName}}“: {{poolCount}} Gruppe(n) × {{qualifiers}} Qualifikant(en) + {{bestCount}} bestplatzierte(s) Team(s) = {{bracketSize}} qualifizierte(s) Team(s). Diese Zahl muss eine Zweierpotenz sein (2, 4, 8, 16…), um einen K.-o.-Turnierbaum zu bilden.",
           "generic": "Die Struktur konnte nicht erstellt werden."
-        }
+        },
+        "applyToOthers": "Gleiche Struktur für die anderen Kategorien",
+        "applyToOthersDivisions": "Gleiche Struktur für die anderen Kategorien und Divisionen",
+        "applyToOthersHint": "Nur für die ohne Struktur, jeweils mit den eigenen Teams.",
+        "othersApplied": "Gleiche Struktur angewendet auf: {{names}}.",
+        "othersFailed": "Nicht angewendet auf {{name}}: {{reason}}",
+        "othersNotEnoughTeams": "Nicht angewendet auf {{name}}: mindestens 2 Teams ohne Gruppe nötig."
       },
       "addPhase": {
         "title": "Phase hinzufügen",
@@ -1499,7 +1505,9 @@
         "removeOfficial": "Dieser Offizielle konnte nicht entfernt werden, bitte versuchen Sie es erneut.",
         "slotOverlap": "Dieser Slot überschneidet sich mit einem bestehenden Slot auf diesem Feld.",
         "createSlotGeneric": "Dieser Slot konnte nicht erstellt werden, bitte versuchen Sie es erneut.",
-        "deleteSlot": "Dieser Slot konnte nicht gelöscht werden, bitte versuchen Sie es erneut."
+        "deleteSlot": "Dieser Slot konnte nicht gelöscht werden, bitte versuchen Sie es erneut.",
+        "breakInvalid": "Geben Sie eine gültige Pausendauer (in Minuten) ein.",
+        "breakConflict": "Nicht möglich: K.-o.-Spiele würden sich mit Gruppenspielen überschneiden. Verkürzen Sie die Pause weniger."
       },
       "full": {
         "toggle": "Ganzes Turnier erstellen (alle Kategorien abwechselnd)",
@@ -1527,6 +1535,15 @@
         "resetConfirm": "Spielplan leeren",
         "balanceFields": "Teams über alle Plätze rotieren",
         "balanceFieldsHint": "Jedes Team wechselt im Lauf seiner Spiele den Platz, statt immer auf demselben zu spielen."
+      },
+      "allCompetitions": "Alle (gesamte Veranstaltung)",
+      "break": {
+        "title": "Pause vor der K.-o.-Phase: {{minutes}} Min.",
+        "edit": "Ändern",
+        "editAria": "Pause zwischen Gruppen und K.-o.-Phase ändern",
+        "minutesLabel": "Pausendauer (Minuten)",
+        "save": "Bestätigen",
+        "cancel": "Abbrechen"
       }
     },
     "scores": {

@@ -469,6 +469,10 @@ model Team {
   // set when the team was picked from ClubDirectoryService's search.
   externalClubId String?
   position     Int      @default(0)
+  // Order inside its pool (Structure: a team added to a pool goes last, so
+  // the organizer chooses the display order). Null when not in a pool, or
+  // for pools filled before this existed -- those stay alphabetical.
+  groupPosition Int?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

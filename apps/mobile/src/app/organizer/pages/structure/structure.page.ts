@@ -309,8 +309,14 @@ export class OrganizerStructurePage {
 
   // ---- pools ----
 
+  /** The pool's teams in the order they were added (alphabetical where unnumbered). */
   protected teamsOf(groupId: string): StructureTeam[] {
-    return this.teams().filter((team) => team.groupId === groupId);
+    return this.teams()
+      .filter((team) => team.groupId === groupId)
+      .sort(
+        (a, b) =>
+          (a.groupPosition ?? 0) - (b.groupPosition ?? 0) || a.name.localeCompare(b.name, 'fr'),
+      );
   }
 
   protected async place(groupId: string, teamId: string): Promise<void> {

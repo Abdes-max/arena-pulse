@@ -55,6 +55,7 @@ type PrismaMock = {
     findFirst: jest.Mock;
     findUnique: jest.Mock;
     findMany: jest.Mock;
+    aggregate: jest.Mock;
     create: jest.Mock;
     update: jest.Mock;
     delete: jest.Mock;
@@ -68,11 +69,12 @@ type PrismaMock = {
 };
 
 function createPrismaMock(): PrismaMock {
-  return {
+  const mock: PrismaMock = {
     team: {
       findFirst: jest.fn(),
       findUnique: jest.fn(),
       findMany: jest.fn(),
+      aggregate: jest.fn().mockResolvedValue({ _max: { groupPosition: null } }),
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
@@ -82,9 +84,15 @@ function createPrismaMock(): PrismaMock {
     division: { findFirst: jest.fn() },
     registration: { updateMany: jest.fn() },
     match: { count: jest.fn().mockResolvedValue(0) },
-    // Batch form: the operations are already-started mock calls.
-    $transaction: jest.fn((ops: unknown[]) => Promise.all(ops)),
+    // Batch form: the operations are already-started mock calls;
+    // interactive form: the callback runs on this same mock.
+    $transaction: jest.fn((arg: unknown) =>
+      typeof arg === 'function'
+        ? (arg as (tx: PrismaMock) => Promise<unknown>)(mock)
+        : Promise.all(arg as unknown[]),
+    ),
   };
+  return mock;
 }
 
 describe('TeamsService', () => {
@@ -985,7 +993,6 @@ describe('TeamsService', () => {
         ...existingTeam,
         groupId: 'group-1',
       });
-
       const result = await service.assignGroup(
         'org-1',
         'tournament-1',
@@ -997,10 +1004,61 @@ describe('TeamsService', () => {
 
       expect(prisma.team.update).toHaveBeenCalledWith({
         where: { id: 'team-1' },
-        data: { groupId: 'group-1' },
+        data: { groupId: 'group-1', groupPosition: 1 },
       });
       expect(result.groupId).toBe('group-1');
       expect(result.groupName).toBe('Poule A');
+    });
+
+    it('puts the added team last in its pool, moving nobody else', async () => {
+      prisma.team.findUnique.mockResolvedValue(existingTeam);
+      groupsService.assertGroupExists.mockResolvedValue({
+        id: 'group-1',
+        name: 'Poule A',
+        phase: { categoryId: 'category-1' },
+      });
+      prisma.team.aggregate.mockResolvedValue({ _max: { groupPosition: 3 } });
+      prisma.team.update.mockResolvedValue({
+        ...existingTeam,
+        groupId: 'group-1',
+      });
+
+      await service.assignGroup('org-1', 'tournament-1', 'team-1', {
+        groupId: 'group-1',
+      });
+
+      expect(prisma.team.aggregate).toHaveBeenCalledWith({
+        where: { groupId: 'group-1', NOT: { id: 'team-1' } },
+        _max: { groupPosition: true },
+      });
+      expect(prisma.team.update).toHaveBeenCalledTimes(1);
+      expect(prisma.team.update).toHaveBeenCalledWith({
+        where: { id: 'team-1' },
+        data: { groupId: 'group-1', groupPosition: 4 },
+      });
+    });
+
+    it('leaves a team already in that pool where it is', async () => {
+      prisma.team.findUnique.mockResolvedValue({
+        ...existingTeam,
+        groupId: 'group-1',
+        groupPosition: 2,
+      });
+      groupsService.assertGroupExists.mockResolvedValue({
+        id: 'group-1',
+        name: 'Poule A',
+        phase: { categoryId: 'category-1' },
+      });
+
+      const result = await service.assignGroup(
+        'org-1',
+        'tournament-1',
+        'team-1',
+        { groupId: 'group-1' },
+      );
+
+      expect(prisma.team.update).not.toHaveBeenCalled();
+      expect(result.groupPosition).toBe(2);
     });
 
     it('rejects assigning a team to a group from another division when competitions are separated', async () => {
@@ -1042,7 +1100,7 @@ describe('TeamsService', () => {
       expect(groupsService.assertGroupExists).not.toHaveBeenCalled();
       expect(prisma.team.update).toHaveBeenCalledWith({
         where: { id: 'team-1' },
-        data: { groupId: null },
+        data: { groupId: null, groupPosition: null },
       });
       expect(result.groupId).toBeNull();
     });

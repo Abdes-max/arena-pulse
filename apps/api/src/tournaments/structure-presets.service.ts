@@ -178,7 +178,8 @@ export class StructurePresetsService {
           const group = groups[index % groups.length];
           await tx.team.update({
             where: { id: team.id },
-            data: { groupId: group.id },
+            // No number: alphabetical in the pool until the organizer adds one.
+            data: { groupId: group.id, groupPosition: null },
           });
         }
 
@@ -300,7 +301,7 @@ export class StructurePresetsService {
         for (const team of unassignedTeams) {
           await tx.team.update({
             where: { id: team.id },
-            data: { groupId: seedGroup.id },
+            data: { groupId: seedGroup.id, groupPosition: null },
           });
         }
 

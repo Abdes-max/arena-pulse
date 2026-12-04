@@ -19,6 +19,7 @@ import {
 import { GenerateFullScheduleDto } from './dto/generate-full-schedule.dto';
 import { GenerateScheduleDto } from './dto/generate-schedule.dto';
 import { ResetFullScheduleDto } from './dto/reset-full-schedule.dto';
+import { ShiftFullScheduleDto } from './dto/shift-full-schedule.dto';
 import { ShiftScheduleDto } from './dto/shift-schedule.dto';
 import { MATCH_INCLUDE, toMatchSummary } from './match-summary.util';
 import { PhasesService } from './phases.service';
@@ -651,21 +652,24 @@ export class ScheduleGenerationService {
   async shiftAll(
     organizationId: string,
     tournamentId: string,
-    dto: ShiftScheduleDto,
+    dto: ShiftFullScheduleDto,
   ): Promise<{ moved: number }> {
     await this.tournamentsService.assertTournamentIsEditable(
       organizationId,
       tournamentId,
     );
+    const phase: Prisma.CompetitionPhaseWhereInput = {
+      category: { tournamentId },
+    };
+    // knockoutsOnly: the break between the pools and the knockouts.
     const moved = await this.moveScheduled(
-      {
-        OR: [
-          { group: { phase: { category: { tournamentId } } } },
-          { knockoutBracket: { phase: { category: { tournamentId } } } },
-        ],
-      },
+      dto.knockoutsOnly
+        ? { knockoutBracket: { phase } }
+        : { OR: [{ group: { phase } }, { knockoutBracket: { phase } }] },
       dto.minutes,
-      'Aucun match à venir à décaler dans ce tournoi.',
+      dto.knockoutsOnly
+        ? 'Aucune phase finale à venir à décaler.'
+        : 'Aucun match à venir à décaler dans ce tournoi.',
     );
     return { moved };
   }

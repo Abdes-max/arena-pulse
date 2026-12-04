@@ -17,8 +17,8 @@
                 : 'admin.schedule.categoryLabel'
               ) | transloco
             "
-            [options]="categoryOptions()"
-            [value]="selectedCategoryOption()"
+            [options]="scopeSelectOptions()"
+            [value]="viewKey()"
             (valueChange)="onCategoryChange($event)"
           />
         } @else if (categoryOptions()[0]; as scope) {
@@ -45,73 +45,45 @@
           @if (venues().length === 0) {
             <p>{{ 'admin.schedule.addVenueFirst' | transloco }}</p>
           } @else {
-            @if (fullScheduleAvailable()) {
-              <div
-                class="schedule-page__scope"
-                role="radiogroup"
-                [attr.aria-label]="'admin.schedule.full.scopeLabel' | transloco"
-              >
-                <label>
-                  <input
-                    type="radio"
-                    name="schedule-scope"
-                    [checked]="generationScope() === 'tournament'"
-                    (change)="generationScope.set('tournament')"
-                  />
-                  {{ 'admin.schedule.full.scopeTournament' | transloco }}
-                </label>
-                <label>
-                  <input
-                    type="radio"
-                    name="schedule-scope"
-                    [checked]="generationScope() === 'category'"
-                    (change)="generationScope.set('category')"
-                  />
-                  {{
-                    'admin.schedule.full.scopeCategory'
-                      | transloco: { name: selectedCategoryLabel() }
-                  }}
-                </label>
-              </div>
-
-              @if (generationScope() === 'tournament') {
-                <p class="schedule-page__hint">{{ 'admin.schedule.full.orderHint' | transloco }}</p>
-                <ol class="schedule-page__order">
-                  @for (
-                    item of orderedCompetitions();
-                    track item.value;
-                    let i = $index;
-                    let last = $last
-                  ) {
-                    <li>
-                      <span class="schedule-page__order-rank">{{ i + 1 }}</span>
-                      <span class="schedule-page__order-name">{{ item.label }}</span>
-                      <button
-                        type="button"
-                        class="schedule-page__order-move"
-                        [disabled]="i === 0"
-                        [attr.aria-label]="
-                          'admin.schedule.full.moveUp' | transloco: { name: item.label }
-                        "
-                        (click)="moveCompetition(i, -1)"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        class="schedule-page__order-move"
-                        [disabled]="last"
-                        [attr.aria-label]="
-                          'admin.schedule.full.moveDown' | transloco: { name: item.label }
-                        "
-                        (click)="moveCompetition(i, 1)"
-                      >
-                        ↓
-                      </button>
-                    </li>
-                  }
-                </ol>
-              }
+            <!-- « Tous » (the category select): the whole tournament, in this
+                 order; a category: that one alone, around the others' slots. -->
+            @if (showingAll()) {
+              <p class="schedule-page__hint">{{ 'admin.schedule.full.orderHint' | transloco }}</p>
+              <ol class="schedule-page__order">
+                @for (
+                  item of orderedCompetitions();
+                  track item.value;
+                  let i = $index;
+                  let last = $last
+                ) {
+                  <li>
+                    <span class="schedule-page__order-rank">{{ i + 1 }}</span>
+                    <span class="schedule-page__order-name">{{ item.label }}</span>
+                    <button
+                      type="button"
+                      class="schedule-page__order-move"
+                      [disabled]="i === 0"
+                      [attr.aria-label]="
+                        'admin.schedule.full.moveUp' | transloco: { name: item.label }
+                      "
+                      (click)="moveCompetition(i, -1)"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      class="schedule-page__order-move"
+                      [disabled]="last"
+                      [attr.aria-label]="
+                        'admin.schedule.full.moveDown' | transloco: { name: item.label }
+                      "
+                      (click)="moveCompetition(i, 1)"
+                    >
+                      ↓
+                    </button>
+                  </li>
+                }
+              </ol>
             }
 
             <app-field-selector
@@ -298,6 +270,70 @@
               </ap-button>
             </div>
 
+            @if (phaseBreak(); as pause) {
+              <ng-template #breakEditor>
+                @if (breakDraft() !== null) {
+                  <span class="schedule-page__break-edit">
+                    <ap-text-field
+                      [label]="'admin.schedule.break.minutesLabel' | transloco"
+                      [hideLabel]="true"
+                      type="number"
+                      [min]="0"
+                      [step]="5"
+                      [value]="breakDraft() ?? ''"
+                      (valueChange)="breakDraft.set($event)"
+                    />
+                    <span>min</span>
+                    <ap-button
+                      type="button"
+                      size="sm"
+                      [disabled]="savingBreak()"
+                      (click)="saveBreak()"
+                    >
+                      {{ 'admin.schedule.break.save' | transloco }}
+                    </ap-button>
+                    <ap-button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      (click)="breakDraft.set(null)"
+                    >
+                      {{ 'admin.schedule.break.cancel' | transloco }}
+                    </ap-button>
+                  </span>
+                }
+              </ng-template>
+              <div class="schedule-page__break-banner">
+                <button
+                  type="button"
+                  class="schedule-page__break"
+                  [attr.aria-label]="'admin.schedule.break.editAria' | transloco"
+                  (click)="editBreak()"
+                >
+                  <svg
+                    class="ap-pause-icon"
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                  >
+                    <rect x="6" y="5" width="4" height="14" rx="1" />
+                    <rect x="14" y="5" width="4" height="14" rx="1" />
+                  </svg>
+                  <span>
+                    <strong>{{
+                      'admin.schedule.break.title' | transloco: { minutes: pause.minutes }
+                    }}</strong>
+                    <small>{{ formatClock(pause.start) }} – {{ formatClock(pause.end) }}</small>
+                  </span>
+                  <span class="schedule-page__break-action">{{
+                    'admin.schedule.break.edit' | transloco
+                  }}</span>
+                </button>
+                <ng-container *ngTemplateOutlet="breakEditor" />
+              </div>
+            }
+
             <ng-template
               #matchCard
               let-match="match"
@@ -414,6 +450,31 @@
                       <h3>{{ field.venueName }}, {{ field.name }}</h3>
 
                       @for (slot of timeSlotsByField().get(field.id) ?? []; track slot.id) {
+                        @if (
+                          breakIndexByField().get(field.id) === $index && phaseBreak();
+                          as pause
+                        ) {
+                          <button
+                            type="button"
+                            class="schedule-page__break schedule-page__break--column"
+                            [attr.aria-label]="'admin.schedule.break.editAria' | transloco"
+                            (click)="editBreak()"
+                          >
+                            <svg
+                              class="ap-pause-icon"
+                              viewBox="0 0 24 24"
+                              width="16"
+                              height="16"
+                              aria-hidden="true"
+                            >
+                              <rect x="6" y="5" width="4" height="14" rx="1" />
+                              <rect x="14" y="5" width="4" height="14" rx="1" />
+                            </svg>
+                            {{
+                              'admin.schedule.break.title' | transloco: { minutes: pause.minutes }
+                            }}
+                          </button>
+                        }
                         @if (dropTarget()?.fieldId === field.id && dropTarget()?.index === $index) {
                           <div class="schedule-page__drop-placeholder" aria-hidden="true">
                             {{ dropPreviewTime() }}

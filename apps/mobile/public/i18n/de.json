@@ -334,7 +334,14 @@
           "bestOfPositionNotInSmallestPool": "Position {{bestPosition}} existiert nicht in jeder Gruppe: die kleinste Gruppe hat nur {{smallestPoolSize}} Team(s).",
           "tierBracketNotPowerOfTwo": "Stufe „{{tierName}}“: {{poolCount}} Gruppe(n) × {{qualifiers}} Qualifikant(en) = {{bracketSize}} qualifizierte(s) Team(s). Diese Zahl muss eine Zweierpotenz sein (2, 4, 8, 16…), um einen K.-o.-Turnierbaum zu bilden.",
           "tierBracketNotPowerOfTwoWithBest": "Stufe „{{tierName}}“: {{poolCount}} Gruppe(n) × {{qualifiers}} Qualifikant(en) + {{bestCount}} bestplatzierte(s) Team(s) = {{bracketSize}} qualifizierte(s) Team(s). Diese Zahl muss eine Zweierpotenz sein (2, 4, 8, 16…), um einen K.-o.-Turnierbaum zu bilden."
-        }
+        },
+        "applyToOthers": "Gleiche Struktur für die anderen Kategorien",
+        "applyToOthersDivisions": "Gleiche Struktur für die anderen Kategorien und Divisionen",
+        "applyToOthersHint": "Nur für die ohne Struktur, jeweils mit den eigenen Teams.",
+        "othersApplied": "Gleiche Struktur angewendet auf: {{names}}.",
+        "othersFailed": "Nicht angewendet auf {{name}}: {{reason}}",
+        "othersNotEnoughTeams": "Nicht angewendet auf {{name}}: mindestens 2 Teams ohne Gruppe nötig.",
+        "othersGenericError": "unerwarteter Fehler"
       },
       "calendar": {
         "title": "Spielplan",
@@ -372,7 +379,16 @@
         "resetConfirm": "Spielplan leeren",
         "resetError": "Der Spielplan konnte nicht geleert werden.",
         "balanceFields": "Teams über alle Plätze rotieren",
-        "balanceFieldsHint": "Jedes Team wechselt im Lauf seiner Spiele den Platz, statt immer auf demselben zu spielen."
+        "balanceFieldsHint": "Jedes Team wechselt im Lauf seiner Spiele den Platz, statt immer auf demselben zu spielen.",
+        "allCompetitions": "Alle (gesamte Veranstaltung)",
+        "breakTitle": "Pause vor der K.-o.-Phase: {{minutes}} Min.",
+        "breakEdit": "Ändern",
+        "breakEditAria": "Pause zwischen Gruppen und K.-o.-Phase ändern",
+        "breakMinutesLabel": "Pausendauer (Minuten)",
+        "breakSave": "Bestätigen",
+        "breakCancel": "Abbrechen",
+        "breakInvalid": "Geben Sie eine gültige Pausendauer (in Minuten) ein.",
+        "breakConflict": "Nicht möglich: K.-o.-Spiele würden sich mit Gruppenspielen überschneiden. Verkürzen Sie die Pause weniger."
       },
       "publish": {
         "visibilityTitle": "Sichtbarkeit",

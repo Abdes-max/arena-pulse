@@ -652,6 +652,9 @@
           }
           @if (structureSummary(); as summary) {
             <p class="wizard-page__lede">{{ summary }}</p>
+            @if (structureOthersReport(); as report) {
+              <p class="wizard-page__hint" role="status">{{ report }}</p>
+            }
             <ap-button
               type="button"
               variant="secondary"
@@ -802,6 +805,29 @@
                 </p>
               }
 
+              @if (competitionOptions().length > 1) {
+                <!-- Building the event: the same structure for the other
+                     categories (divisions), each with its own teams. -->
+                <label class="wizard-page__switchrow">
+                  <span class="wizard-page__switchrow-label"
+                    >{{
+                      (divisionsAsSeparateCompetitions()
+                        ? 'organizer.wizard.structure.applyToOthersDivisions'
+                        : 'organizer.wizard.structure.applyToOthers'
+                      ) | transloco
+                    }}
+                    <small class="wizard-page__hint wizard-page__switchrow-hint">{{
+                      'organizer.wizard.structure.applyToOthersHint' | transloco
+                    }}</small></span
+                  >
+                  <input
+                    type="checkbox"
+                    [checked]="structureApplyToOthers()"
+                    (change)="structureApplyToOthers.set(!structureApplyToOthers())"
+                  />
+                </label>
+              }
+
               @if (structureError(); as error) {
                 <p class="wizard-page__error" role="alert">
                   {{ 'organizer.wizard.structure.errors.' + error.key | transloco: error.params }}
@@ -817,9 +843,9 @@
           @if (competitionOptions().length > 1) {
             <ap-select
               [label]="'organizer.wizard.infos.categoriesTitle' | transloco"
-              [options]="competitionOptions()"
-              [value]="selectedCompetitionKey()"
-              (valueChange)="selectCompetition($event)"
+              [options]="calendarOptions()"
+              [value]="calendarValue()"
+              (valueChange)="selectCalendarScope($event)"
             />
           }
           @if (!hasSchedulableStructure()) {
@@ -862,11 +888,96 @@
                 </div>
               }
               <p class="wizard-page__hint">{{ 'organizer.schedule.hint' | transloco }}</p>
+              @if (phaseBreak(); as pause) {
+                <div class="wizard-page__break-banner">
+                  <button
+                    type="button"
+                    class="wizard-page__break"
+                    [attr.aria-label]="'organizer.wizard.calendar.breakEditAria' | transloco"
+                    (click)="editBreak()"
+                  >
+                    <svg
+                      class="ap-pause-icon"
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                    >
+                      <rect x="6" y="5" width="4" height="14" rx="1" />
+                      <rect x="14" y="5" width="4" height="14" rx="1" />
+                    </svg>
+                    <span class="wizard-page__break-text">
+                      <strong>{{
+                        'organizer.wizard.calendar.breakTitle'
+                          | transloco: { minutes: pause.minutes }
+                      }}</strong>
+                      <small>{{ boardClock(pause.start) }} – {{ boardClock(pause.end) }}</small>
+                    </span>
+                    <span class="wizard-page__break-action">{{
+                      'organizer.wizard.calendar.breakEdit' | transloco
+                    }}</span>
+                  </button>
+                  @if (breakDraft() !== null) {
+                    <div class="wizard-page__break-edit">
+                      <ap-text-field
+                        type="number"
+                        [label]="'organizer.wizard.calendar.breakMinutesLabel' | transloco"
+                        [min]="0"
+                        [step]="5"
+                        [value]="breakDraft() ?? ''"
+                        (valueChange)="breakDraft.set($event)"
+                      />
+                      <div class="wizard-page__break-edit-actions">
+                        <ap-button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          (click)="breakDraft.set(null)"
+                        >
+                          {{ 'organizer.wizard.calendar.breakCancel' | transloco }}
+                        </ap-button>
+                        <ap-button
+                          type="button"
+                          size="sm"
+                          [disabled]="savingBreak()"
+                          (click)="saveBreak()"
+                        >
+                          {{ 'organizer.wizard.calendar.breakSave' | transloco }}
+                        </ap-button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
               @for (field of boardFields(); track field.id) {
                 <section class="wizard-page__field" [attr.data-field-id]="field.id">
                   <h4 class="wizard-page__field-title">{{ field.name }}</h4>
                   <div class="wizard-page__matchlist">
                     @for (slot of boardSlots().get(field.id) ?? []; track slot.id; let i = $index) {
+                      @if (breakIndexByField().get(field.id) === i && phaseBreak(); as pause) {
+                        <button
+                          type="button"
+                          class="wizard-page__break wizard-page__break--column"
+                          data-drop-placeholder
+                          [attr.aria-label]="'organizer.wizard.calendar.breakEditAria' | transloco"
+                          (click)="editBreak()"
+                        >
+                          <svg
+                            class="ap-pause-icon"
+                            viewBox="0 0 24 24"
+                            width="16"
+                            height="16"
+                            aria-hidden="true"
+                          >
+                            <rect x="6" y="5" width="4" height="14" rx="1" />
+                            <rect x="14" y="5" width="4" height="14" rx="1" />
+                          </svg>
+                          {{
+                            'organizer.wizard.calendar.breakTitle'
+                              | transloco: { minutes: pause.minutes }
+                          }}
+                        </button>
+                      }
                       @if (dropTarget()?.fieldId === field.id && dropTarget()?.index === i) {
                         <div class="wizard-page__drop-placeholder" data-drop-placeholder>
                           {{ dropPreviewTime() }}
@@ -1025,69 +1136,45 @@
 
           <ng-template #scheduleSettings>
             <div class="wizard-page__schedule-settings">
-              @if (fullScheduleAvailable()) {
-                <!-- Whole tournament in the chosen order, or this category alone. -->
-                <div class="ap-scope-choice" role="radiogroup">
-                  <label>
-                    <input
-                      type="radio"
-                      name="wizard-schedule-scope"
-                      [checked]="generationScope() === 'tournament'"
-                      (change)="generationScope.set('tournament')"
-                    />
-                    {{ 'organizer.wizard.calendar.scopeTournament' | transloco }}
-                  </label>
-                  <label>
-                    <input
-                      type="radio"
-                      name="wizard-schedule-scope"
-                      [checked]="generationScope() === 'category'"
-                      (change)="generationScope.set('category')"
-                    />
-                    {{
-                      'organizer.wizard.calendar.scopeCategory'
-                        | transloco: { name: selectedCompetitionLabel() }
-                    }}
-                  </label>
-                </div>
-                @if (generationScope() === 'tournament') {
-                  <p class="wizard-page__hint">
-                    {{ 'organizer.wizard.calendar.orderHint' | transloco }}
-                  </p>
-                  <ol class="ap-order-list">
-                    @for (
-                      item of orderedCompetitions();
-                      track item.value;
-                      let i = $index;
-                      let last = $last
-                    ) {
-                      <li>
-                        <span class="ap-order-list__rank">{{ i + 1 }}</span>
-                        <span class="ap-order-list__name">{{ item.label }}</span>
-                        <button
-                          type="button"
-                          [disabled]="i === 0"
-                          [attr.aria-label]="
-                            'organizer.wizard.calendar.moveUp' | transloco: { name: item.label }
-                          "
-                          (click)="moveCompetition(i, -1)"
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          [disabled]="last"
-                          [attr.aria-label]="
-                            'organizer.wizard.calendar.moveDown' | transloco: { name: item.label }
-                          "
-                          (click)="moveCompetition(i, 1)"
-                        >
-                          ↓
-                        </button>
-                      </li>
-                    }
-                  </ol>
-                }
+              <!-- « Tous » (the select above): the whole tournament in this
+                   order; a category: that one alone, around the others' slots. -->
+              @if (showingAll()) {
+                <p class="wizard-page__hint">
+                  {{ 'organizer.wizard.calendar.orderHint' | transloco }}
+                </p>
+                <ol class="ap-order-list">
+                  @for (
+                    item of orderedCompetitions();
+                    track item.value;
+                    let i = $index;
+                    let last = $last
+                  ) {
+                    <li>
+                      <span class="ap-order-list__rank">{{ i + 1 }}</span>
+                      <span class="ap-order-list__name">{{ item.label }}</span>
+                      <button
+                        type="button"
+                        [disabled]="i === 0"
+                        [attr.aria-label]="
+                          'organizer.wizard.calendar.moveUp' | transloco: { name: item.label }
+                        "
+                        (click)="moveCompetition(i, -1)"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        [disabled]="last"
+                        [attr.aria-label]="
+                          'organizer.wizard.calendar.moveDown' | transloco: { name: item.label }
+                        "
+                        (click)="moveCompetition(i, 1)"
+                      >
+                        ↓
+                      </button>
+                    </li>
+                  }
+                </ol>
               }
               <div class="wizard-page__row">
                 <ap-text-field

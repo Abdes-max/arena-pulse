@@ -334,7 +334,14 @@
           "bestOfPositionNotInSmallestPool": "A posição {{bestPosition}} não existe em todos os grupos: o grupo mais pequeno tem apenas {{smallestPoolSize}} equipa(s).",
           "tierBracketNotPowerOfTwo": "Nível «{{tierName}}»: {{poolCount}} grupo(s) × {{qualifiers}} qualificada(s) = {{bracketSize}} equipa(s) qualificada(s). Este número deve ser uma potência de 2 (2, 4, 8, 16…) para formar um quadro de eliminação direta.",
           "tierBracketNotPowerOfTwoWithBest": "Nível «{{tierName}}»: {{poolCount}} grupo(s) × {{qualifiers}} qualificada(s) + {{bestCount}} melhor(es) classificada(s) = {{bracketSize}} equipa(s) qualificada(s). Este número deve ser uma potência de 2 (2, 4, 8, 16…) para formar um quadro de eliminação direta."
-        }
+        },
+        "applyToOthers": "Mesma estrutura para as outras categorias",
+        "applyToOthersDivisions": "Mesma estrutura para as outras categorias e divisões",
+        "applyToOthersHint": "Só as que ainda não têm estrutura, cada uma com as suas equipas.",
+        "othersApplied": "Mesma estrutura aplicada a: {{names}}.",
+        "othersFailed": "Não aplicada a {{name}}: {{reason}}",
+        "othersNotEnoughTeams": "Não aplicada a {{name}}: são precisas pelo menos 2 equipas sem grupo.",
+        "othersGenericError": "erro inesperado"
       },
       "calendar": {
         "title": "Calendário dos jogos",
@@ -372,7 +379,16 @@
         "resetConfirm": "Esvaziar o calendário",
         "resetError": "Não foi possível esvaziar o calendário.",
         "balanceFields": "Fazer as equipas rodar por todos os campos",
-        "balanceFieldsHint": "Cada equipa muda de campo ao longo dos jogos em vez de jogar sempre no mesmo."
+        "balanceFieldsHint": "Cada equipa muda de campo ao longo dos jogos em vez de jogar sempre no mesmo.",
+        "allCompetitions": "Todos (todo o evento)",
+        "breakTitle": "Pausa antes das fases finais: {{minutes}} min",
+        "breakEdit": "Alterar",
+        "breakEditAria": "Alterar a pausa entre os grupos e as fases finais",
+        "breakMinutesLabel": "Duração da pausa (minutos)",
+        "breakSave": "Validar",
+        "breakCancel": "Cancelar",
+        "breakInvalid": "Indique uma duração de pausa válida (em minutos).",
+        "breakConflict": "Impossível: jogos das fases finais sobrepor-se-iam a jogos de grupo. Encurte menos a pausa."
       },
       "publish": {
         "visibilityTitle": "Visibilidade",

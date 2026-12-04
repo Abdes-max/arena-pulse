@@ -334,7 +334,14 @@
           "bestOfPositionNotInSmallestPool": "La position {{bestPosition}} n'existe pas dans toutes les poules : la plus petite poule ne compte que {{smallestPoolSize}} équipe(s).",
           "tierBracketNotPowerOfTwo": "Palier \"{{tierName}}\" : {{poolCount}} poule(s) × {{qualifiers}} qualifié(s) = {{bracketSize}} équipe(s) qualifiée(s). Ce nombre doit être une puissance de 2 (2, 4, 8, 16…) pour former un tableau à élimination directe.",
           "tierBracketNotPowerOfTwoWithBest": "Palier \"{{tierName}}\" : {{poolCount}} poule(s) × {{qualifiers}} qualifié(s) + {{bestCount}} meilleur(s) classé(s) = {{bracketSize}} équipe(s) qualifiée(s). Ce nombre doit être une puissance de 2 (2, 4, 8, 16…) pour former un tableau à élimination directe."
-        }
+        },
+        "applyToOthers": "Même structure pour les autres catégories",
+        "applyToOthersDivisions": "Même structure pour les autres catégories et divisions",
+        "applyToOthersHint": "Seulement celles qui n’ont pas encore de structure, chacune avec ses propres équipes.",
+        "othersApplied": "Même structure appliquée à : {{names}}.",
+        "othersFailed": "Non appliquée à {{name}} : {{reason}}",
+        "othersNotEnoughTeams": "Non appliquée à {{name}} : il faut au moins 2 équipes sans poule.",
+        "othersGenericError": "erreur inattendue"
       },
       "calendar": {
         "title": "Calendrier des matchs",
@@ -372,7 +379,16 @@
         "resetConfirm": "Vider le calendrier",
         "resetError": "Impossible de vider le calendrier.",
         "balanceFields": "Faire tourner les équipes sur tous les terrains",
-        "balanceFieldsHint": "Chaque équipe change de terrain au fil de ses matchs au lieu de rester toujours sur le même."
+        "balanceFieldsHint": "Chaque équipe change de terrain au fil de ses matchs au lieu de rester toujours sur le même.",
+        "allCompetitions": "Tous (tout l’événement)",
+        "breakTitle": "Pause avant les phases finales : {{minutes}} min",
+        "breakEdit": "Modifier",
+        "breakEditAria": "Modifier la pause entre les poules et les phases finales",
+        "breakMinutesLabel": "Durée de la pause (minutes)",
+        "breakSave": "Valider",
+        "breakCancel": "Annuler",
+        "breakInvalid": "Indiquez une durée de pause valide (en minutes).",
+        "breakConflict": "Impossible : des phases finales chevaucheraient des matchs de poule. Raccourcissez moins la pause."
       },
       "publish": {
         "visibilityTitle": "Visibilité",

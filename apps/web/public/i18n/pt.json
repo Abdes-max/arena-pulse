@@ -1316,7 +1316,13 @@
           "tierBracketNotPowerOfTwo": "Nível «{{tierName}}»: {{poolCount}} grupo(s) × {{qualifiers}} qualificada(s) = {{bracketSize}} equipa(s) qualificada(s). Este número deve ser uma potência de 2 (2, 4, 8, 16…) para formar um quadro de eliminação direta.",
           "tierBracketNotPowerOfTwoWithBest": "Nível «{{tierName}}»: {{poolCount}} grupo(s) × {{qualifiers}} qualificada(s) + {{bestCount}} melhor(es) classificada(s) = {{bracketSize}} equipa(s) qualificada(s). Este número deve ser uma potência de 2 (2, 4, 8, 16…) para formar um quadro de eliminação direta.",
           "generic": "Não foi possível gerar a estrutura."
-        }
+        },
+        "applyToOthers": "Mesma estrutura para as outras categorias",
+        "applyToOthersDivisions": "Mesma estrutura para as outras categorias e divisões",
+        "applyToOthersHint": "Só as que ainda não têm estrutura, cada uma com as suas equipas.",
+        "othersApplied": "Mesma estrutura aplicada a: {{names}}.",
+        "othersFailed": "Não aplicada a {{name}}: {{reason}}",
+        "othersNotEnoughTeams": "Não aplicada a {{name}}: são precisas pelo menos 2 equipas sem grupo."
       },
       "addPhase": {
         "title": "Adicionar uma fase",
@@ -1499,7 +1505,9 @@
         "removeOfficial": "Não foi possível remover este oficial, tente novamente.",
         "slotOverlap": "Este horário sobrepõe-se a um horário já existente neste campo.",
         "createSlotGeneric": "Não foi possível criar este horário, tente novamente.",
-        "deleteSlot": "Não foi possível eliminar este horário, tente novamente."
+        "deleteSlot": "Não foi possível eliminar este horário, tente novamente.",
+        "breakInvalid": "Indique uma duração de pausa válida (em minutos).",
+        "breakConflict": "Impossível: jogos das fases finais sobrepor-se-iam a jogos de grupo. Encurte menos a pausa."
       },
       "full": {
         "toggle": "Gerar todo o torneio (todas as categorias à vez)",
@@ -1527,6 +1535,15 @@
         "resetConfirm": "Esvaziar o calendário",
         "balanceFields": "Fazer as equipas rodar por todos os campos",
         "balanceFieldsHint": "Cada equipa muda de campo ao longo dos jogos em vez de jogar sempre no mesmo."
+      },
+      "allCompetitions": "Todos (todo o evento)",
+      "break": {
+        "title": "Pausa antes das fases finais: {{minutes}} min",
+        "edit": "Alterar",
+        "editAria": "Alterar a pausa entre os grupos e as fases finais",
+        "minutesLabel": "Duração da pausa (minutos)",
+        "save": "Validar",
+        "cancel": "Cancelar"
       }
     },
     "scores": {

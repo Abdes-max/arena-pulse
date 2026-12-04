@@ -334,7 +334,14 @@
           "bestOfPositionNotInSmallestPool": "La posizione {{bestPosition}} non esiste in tutti i gironi: il girone più piccolo conta solo {{smallestPoolSize}} squadra/e.",
           "tierBracketNotPowerOfTwo": "Livello \"{{tierName}}\": {{poolCount}} girone/i × {{qualifiers}} qualificata/e = {{bracketSize}} squadra/e qualificata/e. Questo numero deve essere una potenza di 2 (2, 4, 8, 16…) per formare un tabellone a eliminazione diretta.",
           "tierBracketNotPowerOfTwoWithBest": "Livello \"{{tierName}}\": {{poolCount}} girone/i × {{qualifiers}} qualificata/e + {{bestCount}} migliore/i classificata/e = {{bracketSize}} squadra/e qualificata/e. Questo numero deve essere una potenza di 2 (2, 4, 8, 16…) per formare un tabellone a eliminazione diretta."
-        }
+        },
+        "applyToOthers": "Stessa struttura per le altre categorie",
+        "applyToOthersDivisions": "Stessa struttura per le altre categorie e divisioni",
+        "applyToOthersHint": "Solo quelle ancora senza struttura, ognuna con le proprie squadre.",
+        "othersApplied": "Stessa struttura applicata a: {{names}}.",
+        "othersFailed": "Non applicata a {{name}}: {{reason}}",
+        "othersNotEnoughTeams": "Non applicata a {{name}}: servono almeno 2 squadre senza girone.",
+        "othersGenericError": "errore imprevisto"
       },
       "calendar": {
         "title": "Calendario delle partite",
@@ -372,7 +379,16 @@
         "resetConfirm": "Svuota il calendario",
         "resetError": "Impossibile svuotare il calendario.",
         "balanceFields": "Far ruotare le squadre su tutti i campi",
-        "balanceFieldsHint": "Ogni squadra cambia campo nel corso delle sue partite invece di giocare sempre sullo stesso."
+        "balanceFieldsHint": "Ogni squadra cambia campo nel corso delle sue partite invece di giocare sempre sullo stesso.",
+        "allCompetitions": "Tutti (intero evento)",
+        "breakTitle": "Pausa prima delle fasi finali: {{minutes}} min",
+        "breakEdit": "Modifica",
+        "breakEditAria": "Modifica la pausa tra i gironi e le fasi finali",
+        "breakMinutesLabel": "Durata della pausa (minuti)",
+        "breakSave": "Conferma",
+        "breakCancel": "Annulla",
+        "breakInvalid": "Indica una durata della pausa valida (in minuti).",
+        "breakConflict": "Impossibile: partite delle fasi finali si sovrapporrebbero a partite dei gironi. Accorcia meno la pausa."
       },
       "publish": {
         "visibilityTitle": "Visibilità",

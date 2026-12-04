@@ -784,10 +784,32 @@ export class TeamsService {
       group = candidate;
     }
 
-    const updated = await this.prisma.team.update({
-      where: { id: teamId },
-      data: { groupId: group?.id ?? null },
-    });
+    const updated =
+      group && team.groupId === group.id
+        ? team
+        : await this.prisma.$transaction(async (tx) => {
+            if (!group) {
+              return tx.team.update({
+                where: { id: teamId },
+                data: { groupId: null, groupPosition: null },
+              });
+            }
+            // A team added to a pool goes last: the organizer's adding order
+            // is the pool's display order. Nobody else moves (unnumbered
+            // teams -- placed before this existed or by a preset -- stay
+            // first, alphabetically), so what the apps already show stays right.
+            const last = await tx.team.aggregate({
+              where: { groupId: group.id, NOT: { id: teamId } },
+              _max: { groupPosition: true },
+            });
+            return tx.team.update({
+              where: { id: teamId },
+              data: {
+                groupId: group.id,
+                groupPosition: (last._max.groupPosition ?? 0) + 1,
+              },
+            });
+          });
     return this.toSummary({
       ...updated,
       category: team.category,
@@ -865,6 +887,7 @@ export class TeamsService {
       logoUrl: team.logoUrl,
       externalClubId: team.externalClubId,
       position: team.position,
+      groupPosition: team.groupPosition,
     };
   }
 }

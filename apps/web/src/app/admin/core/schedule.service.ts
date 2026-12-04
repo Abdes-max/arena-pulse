@@ -91,15 +91,17 @@ export class ScheduleService {
   }
 
   /** « On a 5 minutes de retard » for the whole tournament (negative = earlier). */
+  /** `knockoutsOnly`: only the knockouts move (the break after the pools). */
   shiftTournament(
     organizationId: string,
     tournamentId: string,
     minutes: number,
+    options: { knockoutsOnly?: boolean } = {},
   ): Promise<{ moved: number }> {
     return firstValueFrom(
       this.http.post<{ moved: number }>(
         `${this.base(organizationId, tournamentId)}/schedule/shift`,
-        { minutes },
+        options.knockoutsOnly ? { minutes, knockoutsOnly: true } : { minutes },
       ),
     );
   }

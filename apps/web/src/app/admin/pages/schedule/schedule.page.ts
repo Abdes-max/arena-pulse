@@ -45,6 +45,9 @@ import {
 } from 'shared-models';
 import { showErrorsInSnackbar } from '../../../core/error-snackbar';
 
+/** The category select's « Tous » option: the whole event. */
+const ALL_SCOPES = '__all__';
+
 // Adding a slot: just a length; it goes right after the field's last slot.
 interface TimeSlotDraft {
   minutes: string;
@@ -153,8 +156,21 @@ export class SchedulePage {
   // taking turns on every field, knockouts after the pools and this break.
   // Offered as soon as there is more than one competition.
   protected readonly fullScheduleAvailable = computed(() => this.categoryOptions().length > 1);
-  /** Whole tournament (default), or the selected category alone. */
-  protected readonly generationScope = signal<'tournament' | 'category'>('tournament');
+  /**
+   * « Tous » (first option of the category select, the default): the whole
+   * event -- every category's matches in the grid, generation of the whole
+   * tournament in the order below. Only with more than one competition.
+   */
+  private readonly allScopes = signal(true);
+  protected readonly showingAll = computed(() => this.allScopes() && this.fullScheduleAvailable());
+  /** Whole tournament (« Tous »), or the selected category alone. */
+  protected readonly generationScope = computed<'tournament' | 'category'>(() =>
+    this.showingAll() ? 'tournament' : 'category',
+  );
+  /** What the page shows: ALL_SCOPES, or the selected category's option value. */
+  protected readonly viewKey = computed(() =>
+    this.showingAll() ? ALL_SCOPES : this.selectedCategoryOption(),
+  );
   /** The organizer's turn order of categories (option values), remembered per tournament. */
   private readonly competitionOrder = signal<string[]>([]);
   protected readonly orderedCompetitions = computed(() => {
@@ -199,6 +215,19 @@ export class SchedulePage {
   protected readonly selectedCategoryOption = computed(
     () => `${this.selectedCategoryId()}|${this.selectedDivisionId() ?? 'none'}`,
   );
+  /** The category select: « Tous » first when there is more than one competition. */
+  protected readonly scopeSelectOptions = computed<SelectOption[]>(() => {
+    const options = this.categoryOptions();
+    if (options.length < 2) return options;
+    const lang = this.languageService.language();
+    return [
+      {
+        value: ALL_SCOPES,
+        label: this.transloco.translate('admin.schedule.allCompetitions', {}, lang),
+      },
+      ...options,
+    ];
+  });
   protected readonly phaseTypeOptions = computed<SelectOption[]>(() => {
     const lang = this.languageService.language();
     const options: SelectOption[] = [];
@@ -310,6 +339,7 @@ export class SchedulePage {
       if (categories.length > 0) {
         const selectedScope = scopes.find((scope) => scope.key === previousScopeKey) ?? scopes[0];
         if (selectedScope) {
+          // « Tous » stays (the default) unless a category was picked.
           this.setScope(selectedScope);
         }
         await this.loadTeams();
@@ -340,15 +370,26 @@ export class SchedulePage {
   }
 
   protected async onCategoryChange(value: string): Promise<void> {
-    const scope = this.scopes().find((item) => item.key === value);
-    if (!scope) return;
-    this.setScope(scope);
+    if (value === ALL_SCOPES) {
+      const current = this.scopes().find((item) => item.key === this.selectedCategoryOption());
+      if (!current) return;
+      this.setScope(current, true);
+    } else {
+      const scope = this.scopes().find((item) => item.key === value);
+      if (!scope) return;
+      this.setScope(scope, false);
+    }
     await this.loadTeams();
     await this.loadPhases();
   }
 
-  private setScope(scope: CompetitionScope): void {
-    if (this.selectedCategoryOption() !== scope.key) {
+  /** `all`: « Tous » -- the scope stays the one a later category pick starts from. */
+  private setScope(scope: CompetitionScope, all = this.allScopes()): void {
+    const previousViewKey = this.viewKey();
+    this.selectedCategoryId.set(scope.categoryId);
+    this.selectedDivisionId.set(scope.divisionId);
+    this.allScopes.set(all);
+    if (previousViewKey !== this.viewKey()) {
       this.scopeGeneration++;
       this.teamsRequestGeneration++;
       this.phasesRequestGeneration++;
@@ -360,12 +401,10 @@ export class SchedulePage {
       this.matches.set([]);
       this.generating.set(false);
     }
-    this.selectedCategoryId.set(scope.categoryId);
-    this.selectedDivisionId.set(scope.divisionId);
   }
 
   private isCurrentScope(generation: number, scopeKey: string): boolean {
-    return this.scopeGeneration === generation && this.selectedCategoryOption() === scopeKey;
+    return this.scopeGeneration === generation && this.viewKey() === scopeKey;
   }
 
   private scopeLabel(scope: CompetitionScope): string {
@@ -383,16 +422,18 @@ export class SchedulePage {
     if (!organizationId || !categoryId) {
       return;
     }
-    const scopeKey = this.selectedCategoryOption();
+    const scopeKey = this.viewKey();
     const scopeGeneration = this.scopeGeneration;
     const requestGeneration = ++this.teamsRequestGeneration;
     try {
-      const teams = await this.teamsService.listTeams(
-        organizationId,
-        this.tournamentId,
-        categoryId,
-        this.divisionsSeparated() ? this.selectedDivisionId() : undefined,
-      );
+      const teams = this.showingAll()
+        ? await this.teamsService.listTeams(organizationId, this.tournamentId)
+        : await this.teamsService.listTeams(
+            organizationId,
+            this.tournamentId,
+            categoryId,
+            this.divisionsSeparated() ? this.selectedDivisionId() : undefined,
+          );
       if (
         requestGeneration === this.teamsRequestGeneration &&
         this.isCurrentScope(scopeGeneration, scopeKey)
@@ -415,17 +456,28 @@ export class SchedulePage {
     if (!organizationId || !categoryId) {
       return;
     }
-    const scopeKey = this.selectedCategoryOption();
+    const scopeKey = this.viewKey();
     const scopeGeneration = this.scopeGeneration;
     const requestGeneration = ++this.phasesRequestGeneration;
     this.matches.set([]);
     try {
-      const phases = await this.competitionFormatsService.listPhases(
-        organizationId,
-        this.tournamentId,
-        categoryId,
-        this.divisionsSeparated() ? this.selectedDivisionId() : undefined,
-      );
+      const scopes = this.showingAll()
+        ? this.scopes()
+        : [{ categoryId, divisionId: this.selectedDivisionId() }];
+      const phases = (
+        await Promise.all(
+          scopes.map(async (scope) =>
+            (
+              await this.competitionFormatsService.listPhases(
+                organizationId,
+                this.tournamentId,
+                scope.categoryId,
+                this.divisionsSeparated() ? scope.divisionId : undefined,
+              )
+            ).map((phase) => ({ ...phase, categoryId: scope.categoryId })),
+          ),
+        )
+      ).flat();
       if (
         requestGeneration !== this.phasesRequestGeneration ||
         !this.isCurrentScope(scopeGeneration, scopeKey)
@@ -478,13 +530,11 @@ export class SchedulePage {
     if (!organizationId) {
       return;
     }
-    const scopeKey = this.selectedCategoryOption();
+    const scopeKey = this.viewKey();
     const scopeGeneration = this.scopeGeneration;
     const requestGeneration = ++this.matchesRequestGeneration;
-    const phases = [
-      ...(this.groupStagePhase() ? [this.groupStagePhase()!] : []),
-      ...this.knockoutPhases(),
-    ];
+    // Every real phase shown (« Tous »: of every category).
+    const phases = this.phases().filter((phase) => !phase.isSeedPhase);
     try {
       // Every phase, whatever the filter: a slot holding a match of another
       // phase must never look free in the grid.
@@ -739,6 +789,101 @@ export class SchedulePage {
     }
   }
 
+  /**
+   * The break between the pools and the knockouts of what is shown: from
+   * the end of the last pool match to the start of the first knockout.
+   * Null without both, or when they overlap (categories generated apart).
+   */
+  protected readonly phaseBreak = computed(() => {
+    let poolsEnd = 0;
+    let knockoutsStart = Infinity;
+    for (const match of this.matches()) {
+      if (!match.timeSlot) continue;
+      if (match.groupId) {
+        poolsEnd = Math.max(poolsEnd, new Date(match.timeSlot.endTime).getTime());
+      } else if (match.knockoutBracketId) {
+        knockoutsStart = Math.min(knockoutsStart, new Date(match.timeSlot.startTime).getTime());
+      }
+    }
+    if (!poolsEnd || knockoutsStart === Infinity || knockoutsStart < poolsEnd) return null;
+    return {
+      start: new Date(poolsEnd).toISOString(),
+      end: new Date(knockoutsStart).toISOString(),
+      minutes: Math.round((knockoutsStart - poolsEnd) / 60_000),
+    };
+  });
+
+  /** Per field, the slot the break marker goes before (the first one after the pools). */
+  protected readonly breakIndexByField = computed(() => {
+    const pause = this.phaseBreak();
+    const indexes = new Map<string, number>();
+    if (!pause) return indexes;
+    const start = new Date(pause.start).getTime();
+    for (const [fieldId, slots] of this.timeSlotsByField()) {
+      const index = slots.findIndex((slot) => new Date(slot.startTime).getTime() >= start);
+      if (index >= 0) indexes.set(fieldId, index);
+    }
+    return indexes;
+  });
+
+  /** Minutes being typed for the break, while editing it. */
+  protected readonly breakDraft = signal<string | null>(null);
+  protected readonly savingBreak = signal(false);
+
+  protected editBreak(): void {
+    const pause = this.phaseBreak();
+    if (!pause) return;
+    this.breakDraft.set(String(pause.minutes));
+    // Tapped from a field's marker, far down: bring the editor into view.
+    setTimeout(() => {
+      const input = document.querySelector<HTMLInputElement>('.schedule-page__break-edit input');
+      input?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      input?.focus({ preventScroll: true });
+    });
+  }
+
+  /**
+   * New break length: every not-yet-played knockout (of every category --
+   * they take turns on the same fields) moves by the difference.
+   */
+  protected async saveBreak(): Promise<void> {
+    const organizationId = this.organization()?.id;
+    const pause = this.phaseBreak();
+    const minutes = Number(this.breakDraft());
+    if (!organizationId || !pause || this.savingBreak()) return;
+    if (!Number.isInteger(minutes) || minutes < 0) {
+      this.errorMessage.set('admin.schedule.errors.breakInvalid');
+      return;
+    }
+    const delta = minutes - pause.minutes;
+    if (delta === 0) {
+      this.breakDraft.set(null);
+      return;
+    }
+    if (Math.abs(delta) > 720) {
+      this.errorMessage.set('admin.schedule.errors.breakInvalid');
+      return;
+    }
+    this.errorMessage.set(null);
+    this.savingBreak.set(true);
+    try {
+      await this.scheduleService.shiftTournament(organizationId, this.tournamentId, delta, {
+        knockoutsOnly: true,
+      });
+      this.breakDraft.set(null);
+    } catch (error) {
+      this.errorMessage.set(
+        error instanceof HttpErrorResponse && error.status === 409
+          ? 'admin.schedule.errors.breakConflict'
+          : 'admin.schedule.errors.shiftGeneric',
+      );
+    } finally {
+      await this.loadMatches();
+      await this.loadTimeSlots();
+      this.savingBreak.set(false);
+    }
+  }
+
   protected formatClock(time: string | null): string {
     return time
       ? new Date(time).toLocaleTimeString(this.languageService.language(), {
@@ -784,7 +929,15 @@ export class SchedulePage {
     if (!phase) {
       return this.transloco.translate('admin.schedule.round', { round: match.round }, lang);
     }
-    return `${phase.name} · ${matchRoundLabel(phase, match, 'compact', lang)}`;
+    const label = `${phase.name} · ${matchRoundLabel(phase, match, 'compact', lang)}`;
+    if (!this.showingAll()) return label;
+    // « Tous »: which category (division) the match belongs to.
+    const scope = this.scopes().find(
+      (item) =>
+        item.categoryId === phase.categoryId &&
+        (!this.divisionsSeparated() || item.divisionId === (phase.divisionId ?? null)),
+    );
+    return scope ? `${this.scopeLabel(scope)} · ${label}` : label;
   }
 
   // Resolved from the match itself (not the current filter) -- needed as-is
@@ -795,7 +948,11 @@ export class SchedulePage {
         (phase) => phase.knockoutBracket?.id === match.knockoutBracketId,
       );
     }
-    return this.groupStagePhase() ?? undefined;
+    return (
+      this.phases().find((phase) => phase.groups.some((group) => group.id === match.groupId)) ??
+      this.groupStagePhase() ??
+      undefined
+    );
   }
 
   protected officialLabel(official: MatchOfficial): string {
@@ -836,7 +993,14 @@ export class SchedulePage {
         .filter((id) => id !== undefined),
     );
     const excludedIds = new Set([match.homeTeam?.id, match.awayTeam?.id]);
-    return this.teams().filter((team) => !assignedIds.has(team.id) && !excludedIds.has(team.id));
+    // « Tous »: the teams of the match's own category.
+    const categoryId = this.showingAll() ? this.phaseForMatch(match)?.categoryId : undefined;
+    return this.teams().filter(
+      (team) =>
+        !assignedIds.has(team.id) &&
+        !excludedIds.has(team.id) &&
+        (!categoryId || team.categoryId === categoryId),
+    );
   }
 
   protected refereeingTeamOptions(match: Match): SelectOption[] {

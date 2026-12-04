@@ -317,11 +317,12 @@ export class TournamentCreationService {
     organizationId: string,
     tournamentId: string,
     minutes: number,
+    options: { knockoutsOnly?: boolean } = {},
   ): Promise<{ moved: number }> {
     return firstValueFrom(
       this.http.post<{ moved: number }>(
         `${this.tournamentBase(organizationId, tournamentId)}/schedule/shift`,
-        { minutes },
+        options.knockoutsOnly ? { minutes, knockoutsOnly: true } : { minutes },
       ),
     );
   }
