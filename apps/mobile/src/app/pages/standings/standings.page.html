@@ -60,6 +60,21 @@
       </ion-segment>
     }
 
+    @if (knockoutNameOptions().length > 0) {
+      <ion-segment
+        class="standings-page__filters"
+        [value]="knockoutNameFilter()"
+        (ionChange)="knockoutNameFilter.set(asString($event.detail.value))"
+        scrollable
+      >
+        @for (option of knockoutNameOptions(); track option.value) {
+          <ion-segment-button [value]="option.value">
+            <ion-label>{{ option.label }}</ion-label>
+          </ion-segment-button>
+        }
+      </ion-segment>
+    }
+
     @if (hasNoTabsYet()) {
       <p class="standings-page__empty">{{ 'publicApp.noStandings' | transloco }}</p>
     }

@@ -17,8 +17,17 @@
         [label]="
           (phaseTab() === 'pools' ? 'schedule.poolsTab' : 'schedule.knockoutTab') | transloco
         "
-        [value]="selectedPhaseId()"
+        [value]="selectedScopeTab()"
         [options]="subPhaseOptions()"
+        (valueChange)="onPhaseChange($event)"
+      />
+    }
+    @if (scopePhaseOptions().length > 0) {
+      <ap-tabs
+        class="schedule-page__filters"
+        [label]="'schedule.phaseLabel' | transloco"
+        [value]="selectedPhaseId()"
+        [options]="scopePhaseOptions()"
         (valueChange)="onPhaseChange($event)"
       />
     }

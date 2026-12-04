@@ -31,6 +31,8 @@ import {
 const ALL_PHASES_TAB = 'all';
 const POOLS_TAB = 'pools';
 const KNOCKOUT_TAB = 'knockout';
+// `knockout:<scope key>`: one competition under Phases finales (or poules).
+const SCOPE_TAB_SEPARATOR = ':';
 // Leave headroom below the API's 100 requests per minute default.
 const REQUEST_INTERVAL_MS = 1_250;
 const UNKNOWN_MATCH_SWEEP_INTERVAL_MS = 60_000;
@@ -160,11 +162,7 @@ export class SchedulePage {
       .filter(
         (match) =>
           phaseId === ALL_PHASES_TAB ||
-          match.phase.id === phaseId ||
-          (phaseId === POOLS_TAB &&
-            this.poolPhases().some((phase) => phase.id === match.phase.id)) ||
-          (phaseId === KNOCKOUT_TAB &&
-            this.knockoutPhases().some((phase) => phase.id === match.phase.id)),
+          this.phasesForSelection(phaseId).some((phase) => phase.id === match.phase.id),
       )
       .sort((a, b) => {
         const aTime = a.timeSlot?.startTime ?? '';
@@ -432,14 +430,20 @@ export class SchedulePage {
     if (this.showAllScopes() || this.selectedPhaseId() === ALL_PHASES_TAB) {
       return phases;
     }
-    if (this.selectedPhaseId() === POOLS_TAB) {
-      return phases.filter((phase) => phase.type !== 'KNOCKOUT');
-    }
-    if (this.selectedPhaseId() === KNOCKOUT_TAB) {
-      return phases.filter((phase) => phase.type === 'KNOCKOUT');
-    }
-    return phases.filter((phase) => phase.id === this.selectedPhaseId());
+    return this.phasesForSelection(this.selectedPhaseId());
   });
+
+  /**
+   * The phases a tab value stands for: Phases de poules / finales, one
+   * competition inside them (`pools:<scope>`, `knockout:<scope>`) or a phase.
+   */
+  private phasesForSelection(value: string): ScopedPhase[] {
+    const [tab, scopeKey] = value.split(SCOPE_TAB_SEPARATOR);
+    const ofTab =
+      tab === POOLS_TAB ? this.poolPhases() : tab === KNOCKOUT_TAB ? this.knockoutPhases() : null;
+    if (!ofTab) return this.phases().filter((phase) => phase.id === value);
+    return scopeKey === undefined ? ofTab : ofTab.filter((phase) => phase.scope.key === scopeKey);
+  }
 
   // Three tabs: Toutes (every match), Phases de poules and Phases finales,
   // each of the last two with its own sub-tabs (Toutes, then one per level
@@ -464,20 +468,81 @@ export class SchedulePage {
   ]);
   protected readonly phaseTab = computed(() => {
     const selected = this.selectedPhaseId();
-    if (selected === POOLS_TAB || this.poolPhases().some((phase) => phase.id === selected)) {
+    const [tab] = selected.split(SCOPE_TAB_SEPARATOR);
+    if (tab === POOLS_TAB || this.poolPhases().some((phase) => phase.id === selected)) {
       return POOLS_TAB;
     }
-    if (selected === KNOCKOUT_TAB || this.knockoutPhases().some((phase) => phase.id === selected)) {
+    if (tab === KNOCKOUT_TAB || this.knockoutPhases().some((phase) => phase.id === selected)) {
       return KNOCKOUT_TAB;
     }
     return ALL_PHASES_TAB;
   });
+  private readonly tabPhases = computed(() => {
+    const tab = this.phaseTab();
+    return tab === POOLS_TAB
+      ? this.poolPhases()
+      : tab === KNOCKOUT_TAB
+        ? this.knockoutPhases()
+        : [];
+  });
+  /**
+   * Several competitions, one of them with several phases of the open kind
+   * (e.g. « LDC » and « EP » per level): one sub-tab per competition, its
+   * phases one level below -- rather than « U8 · Niveau 1 · LDC »,
+   * « U8 · Niveau 1 · EP », « U8 · Niveau 2 · LDC »...
+   */
+  private readonly groupedByScope = computed(() => {
+    const phases = this.tabPhases();
+    const keys = new Set(phases.map((phase) => phase.scope.key));
+    return (
+      keys.size > 1 &&
+      [...keys].some((key) => phases.filter((phase) => phase.scope.key === key).length > 1)
+    );
+  });
+  /** The competition sub-tab the selection sits in (grouped tabs only). */
+  protected readonly selectedScopeTab = computed(() => {
+    const selected = this.selectedPhaseId();
+    if (!this.groupedByScope() || selected.includes(SCOPE_TAB_SEPARATOR)) return selected;
+    const phase = this.tabPhases().find((item) => item.id === selected);
+    return phase ? this.scopeTabValue(phase) : selected;
+  });
+  private scopeTabValue(phase: ScopedPhase): string {
+    return `${this.phaseTab()}${SCOPE_TAB_SEPARATOR}${phase.scope.key}`;
+  }
+  /** Phases of the selected competition, below its sub-tab (2+ phases only). */
+  protected readonly scopePhaseOptions = computed(() => {
+    if (!this.groupedByScope()) return [];
+    const scopeTab = this.selectedScopeTab();
+    const [, scopeKey] = scopeTab.split(SCOPE_TAB_SEPARATOR);
+    if (scopeKey === undefined) return [];
+    const phases = this.tabPhases().filter((phase) => phase.scope.key === scopeKey);
+    if (phases.length < 2) return [];
+    return [
+      { value: scopeTab, label: this.translate('shell.scope.all') },
+      ...phases.map((phase) => ({ value: phase.id, label: phase.name })),
+    ];
+  });
   /** Sub-tabs of the open tab (none for Toutes, or for a single phase). */
   protected readonly subPhaseOptions = computed(() => {
     const tab = this.phaseTab();
-    const phases =
-      tab === POOLS_TAB ? this.poolPhases() : tab === KNOCKOUT_TAB ? this.knockoutPhases() : [];
+    const phases = this.tabPhases();
     if (phases.length < 2) return [];
+    if (this.groupedByScope()) {
+      const seen = new Set<string>();
+      return [
+        { value: tab, label: this.translate('shell.scope.all') },
+        ...phases
+          .filter((phase) => !seen.has(phase.scope.key) && seen.add(phase.scope.key))
+          .map((phase) => {
+            const sameScope = phases.filter((other) => other.scope.key === phase.scope.key);
+            // A competition with a single phase opens it directly.
+            return {
+              value: sameScope.length > 1 ? this.scopeTabValue(phase) : phase.id,
+              label: this.scopeLabel(phase.scope) || phase.name,
+            };
+          }),
+      ];
+    }
     return [
       { value: tab, label: this.translate('shell.scope.all') },
       // Already under Phases de poules / Phases finales: the level is enough
