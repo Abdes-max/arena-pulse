@@ -45,6 +45,22 @@ Toutes les règles ci-dessous sont issues du tournoi de référence "U10 Millois
 - Une fois validées, les poules sont verrouillées. « Modifier les scores » les rouvre : la phase finale revient aux libellés, et les scores déjà saisis en phase finale sont effacés après confirmation. La revalidation refait le tirage.
 - Les affiches du premier tour suivent par défaut le schéma standard (1er de la liste contre le dernier). L'organisateur peut les choisir lui-même (« 1er Poule A » contre « 2e Poule B »…) tant qu'aucun match du tableau n'a de score ; changer la taille du tableau revient à l'appariement automatique.
 
+## Structure : ordre des équipes et même structure pour plusieurs compétitions
+
+- Dans une poule, une équipe ajoutée à la main se place **toujours en dernier** : l'organisateur choisit ainsi l'ordre d'affichage. Les équipes placées par la génération de structure (sans position) s'affichent d'abord, par ordre alphabétique.
+- Retirer une équipe d'une poule efface sa position ; la remettre la replace en dernier.
+- Lors de la première structure d'un événement à plusieurs catégories (ou divisions gérées comme des compétitions), la case « Même structure pour les autres catégories / divisions » applique la structure générée à chaque autre compétition **qui n'en a pas encore**, avec ses propres équipes sans poule. Une compétition qui a déjà une structure n'est pas touchée ; une compétition de moins de 2 équipes sans poule est ignorée. Le résultat (appliquée à…, non appliquée à… et pourquoi) est affiché à l'organisateur.
+
+## Calendrier : vue « Tous » et pause avant les phases finales
+
+- Le sélecteur Catégorie/division du Calendrier propose en premier « Tous (tout l'événement) », choisi par défaut dès qu'il y a plusieurs compétitions : tous les matchs (préfixés par leur compétition), et la génération porte sur tout le tournoi, dans l'ordre de passage des catégories. Choisir une compétition restreint l'affichage et la génération à celle-ci.
+- La pause entre la fin du dernier match de poule et le premier match de phase finale est signalée (bandeau en haut et repère dans chaque terrain concerné) et modifiable d'un clic : la nouvelle durée décale **uniquement les phases finales non jouées** de tout le tournoi (elles alternent sur les mêmes terrains). Une durée négative, ou un décalage qui ferait chevaucher un autre match, est refusé.
+
+## Site et app publics : onglets Matchs et Classement
+
+- Matchs : onglets Toutes / Phases de poules / Phases finales. Quand plusieurs compétitions (niveaux) sont affichées et que l'une a plusieurs phases du même type (ex. « LDC » et « EP »), un onglet par compétition (« U8 · Niveau 1 »), puis ses phases un rang en dessous ; une compétition à une seule phase s'ouvre directement.
+- Classement, Phases finales avec plusieurs niveaux : une seule rangée « LDC | EP » en haut, valable pour tous les niveaux affichés (un niveau sans la phase choisie l'indique), plutôt qu'une rangée par niveau plus bas dans la page.
+
 ## Calendrier : déplacer un match ou un créneau
 
 - Un match (avec son créneau) ou un créneau libre peut être placé à n'importe quelle position de n'importe quel terrain, quelle que soit sa phase.

@@ -30,7 +30,7 @@ Statut : première proposition (mission §29), basée sur l'audit du site public
 
 ### Équipes et personnes
 
-- **Team** — appartient à un `Tournament`, rattachée à un `Group`.
+- **Team** — appartient à un `Tournament`, rattachée à un `Group`. `groupPosition` (nullable) fixe l'ordre d'affichage dans la poule : une équipe ajoutée à la main prend la dernière position, les équipes sans position (placées par la génération de structure) s'affichent d'abord, par ordre alphabétique.
 - **Player** — optionnel (mission §10.1 : "gestion facultative des joueurs").
 - **TeamMember** — lien `Team` ↔ `Player` (ou `User` responsable d'équipe).
 - **Referee** — personne pouvant être assignée à des `Match` via `MatchOfficial`.
