@@ -1,0 +1,70 @@
+# Daily store follow-up, entirely inside GitHub Actions (the store secrets
+# only exist here): reads App Store / Google Play, promotes the latest
+# internal Android build to closed testing (and tries production), submits
+# a new TestFlight version to Apple, then comments a short French report on
+# the issue « Suivi quotidien des stores TournArena » (created if missing).
+# Rules: infra/scripts/lib/store-plan.mjs. Never withdraws an App Store
+# version, never changes Play testers or tracks.
+#
+# Same secrets as deploy-ios.yml and deploy-android.yml.
+name: Store daily follow-up
+
+on:
+  schedule:
+    - cron: '17 7 * * *' # 08:17 Paris (winter time)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Plan and report only, change nothing in the stores.
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: store-daily
+  cancel-in-progress: false
+
+jobs:
+  follow-up:
+    name: Check stores, promote, submit, report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Test the rules
+        run: node --test infra/scripts/lib/
+
+      - name: Follow up the stores
+        env:
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          BUNDLE_ID: com.arenapulse.mobile
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          PACKAGE_NAME: com.arenapulse.mobile
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: node infra/scripts/store-daily.mjs
+
+      - name: Comment the report on the tracking issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Suivi quotidien des stores TournArena
+        run: |
+          [ -f store-daily-report.md ] || echo "### Suivi des stores : pas de rapport (voir le log)" > store-daily-report.md
+          issue=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+            --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
+          if [ -z "$issue" ]; then
+            gh issue create --title "$TITLE" \
+              --body "Rapport quotidien du workflow « Store daily follow-up » (.github/workflows/store-daily.yml)."
+            issue=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
+          fi
+          gh issue comment "$issue" --body-file store-daily-report.md
