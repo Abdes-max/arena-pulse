@@ -30,7 +30,7 @@ jobs:
       prod: ${{ steps.filter.outputs.prod }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         id: filter
         with:
           filters: |
@@ -274,29 +274,18 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # Root workspace carries two open upstream findings with no
-      # non-breaking fix yet (verified via both `npm audit fix` and
-      # `npm audit fix --force --dry-run` -- neither resolves them), both
-      # nested exclusively under the `@capacitor/assets` devDependency (the
-      # native icon/splash generator, `docs/design/logo.md`): sharp <0.35.0
-      # (high, GHSA-f88m-g3jw-g9cj, inherited libvips CVEs) and tar
-      # <=7.5.20 (critical, e.g. GHSA-34x7-hfp2-rc4v) via @capacitor/cli's
-      # bundled tar. This tool only runs in CI/local dev, is never bundled
-      # into the shipped web/mobile app, and only ever processes our own
-      # committed brand PNGs (`apps/mobile/resources/`) -- never untrusted
-      # or network-sourced input. continue-on-error here (not at the job
-      # level) keeps these two known findings from failing the build while
-      # still catching any *new* one. Revisit (drop continue-on-error) once
-      # @capacitor/assets ships an updated sharp/tar.
+      # Production dependencies (what ships in the web/mobile bundles and the
+      # API image) must stay clean: these two steps fail the job on any
+      # high/critical advisory. Deliberately not a `needs:` of the deploy
+      # job -- an advisory published overnight turns CI red without
+      # blocking an urgent fix from shipping.
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm --prefix apps/api audit --omit=dev --audit-level=high
+      # Dev-only tooling (e.g. @capacitor/assets' bundled sharp/tar, the
+      # Remotion CLI) never ships and only processes our own files: reported
+      # here for visibility, without failing the build.
       - run: npm audit --audit-level=high
         continue-on-error: true
-      # apps/api currently carries one open upstream high-severity advisory
-      # with no non-breaking fix yet (js-yaml inside @nestjs/swagger's doc
-      # generation, GHSA-pm4m-ph32-ghv5) -- it only serializes our own
-      # generated OpenAPI schema, never user input. continue-on-error here
-      # (not at the job level) keeps this one step's known finding from
-      # showing as a build failure while still catching any *new* one.
-      # Revisit (drop continue-on-error) once @nestjs/swagger ships a fix.
       - run: npm --prefix apps/api audit --audit-level=high
         continue-on-error: true
 
