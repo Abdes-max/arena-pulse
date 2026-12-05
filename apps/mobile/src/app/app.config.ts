@@ -6,7 +6,8 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withPreloading } from '@angular/router';
+import { PublicTabsPreloading } from './core/public-tabs-preloading';
 import { provideApiClient } from 'api-client';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 import { provideTransloco } from '@jsverse/transloco';
@@ -32,7 +33,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
-    provideRouter(routes),
+    provideRouter(routes, withPreloading(PublicTabsPreloading)),
     provideHttpClient(withInterceptors([languageInterceptor, organizerAuthInterceptor])),
     // Forced to 'md' (rather than Ionic's default per-platform auto-detect,
     // which picks 'ios' on a real iPhone) -- every page in this app was

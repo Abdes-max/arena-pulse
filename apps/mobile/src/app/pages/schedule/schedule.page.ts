@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -20,6 +21,7 @@ import {
   roundLabel,
 } from 'shared-models';
 import { TournamentContextService } from '../../core/tournament-context.service';
+import { PublicPageCache } from '../../core/public-page-cache';
 import {
   MATCH_STATUS_FILTERS,
   MatchStatusFilter,
@@ -34,6 +36,15 @@ const POOLS_TAB = 'pools';
 const KNOCKOUT_TAB = 'knockout';
 // `knockout:<scope key>`: one competition under Phases finales (or poules).
 const SCOPE_TAB_SEPARATOR = ':';
+
+/** What the tab showed when left, painted at once when coming back. */
+interface ScheduleSnapshot {
+  phases: ScopedPhase[];
+  selectedPhaseId: string;
+  statusFilter: MatchStatusFilter | null;
+  matches: Match[];
+  phaseByMatch: Map<string, ScopedPhase>;
+}
 
 @Component({
   selector: 'app-schedule-page',
@@ -301,32 +312,108 @@ export class SchedulePage {
     return { days: [...days.values()], unscheduled };
   });
 
+  private readonly pageCache = inject(PublicPageCache);
+  /** Requests still running (or failed): the snapshot left behind is then not fresh. */
+  private pendingLoads = 0;
+  private loadFailed = false;
+  /** Next phase load refreshes what the cache already shows: no loading screen. */
+  private quietReload = false;
+
   constructor() {
+    // Back on this tab: the last visit's matches at once, then the same
+    // requests as a first visit refresh them -- unless left a few seconds ago
+    // with no live event since (nothing can have changed).
+    const restored = this.restoreFromCache();
+    let skipFirstLoad = restored === 'fresh';
+    this.quietReload = restored === 'stale';
+    inject(DestroyRef).onDestroy(() => this.saveToCache());
+
     // Reloads whenever the header pills change (or the categories arrive).
     effect(() => {
       const scopes = this.context.selectedScopes();
       const categories = this.categories();
+      if (skipFirstLoad) {
+        skipFirstLoad = false;
+        return;
+      }
       untracked(() => void this.loadPhases(scopes, categories.length));
     });
+    // Only events after this page opened: the first load has the earlier ones.
+    let lastEvent = this.context.lastMatchEvent();
     effect(() => {
-      if (this.context.lastMatchEvent()) {
-        void this.loadMatches();
-      }
+      const event = this.context.lastMatchEvent();
+      if (event === lastEvent) return;
+      lastEvent = event;
+      void this.loadMatches();
     });
+  }
+
+  private cacheKey(scopes: CompetitionScope[]): string {
+    const keys = scopes.map(({ key }) => key).sort();
+    return `schedule|${this.context.slug()}|${keys.join(',')}`;
+  }
+
+  private restoreFromCache(): 'fresh' | 'stale' | null {
+    if (this.categories().length === 0) return null;
+    const entry = this.pageCache.get<ScheduleSnapshot>(
+      this.cacheKey(this.context.selectedScopes()),
+    );
+    if (!entry) return null;
+    const cached = entry.value;
+    this.phases.set(cached.phases);
+    this.selectedPhaseId.set(cached.selectedPhaseId);
+    this.statusFilter.set(cached.statusFilter);
+    this.matches.set(cached.matches);
+    this.phaseByMatch.set(cached.phaseByMatch);
+    this.loading.set(false);
+    return entry.fresh ? 'fresh' : 'stale';
+  }
+
+  private saveToCache(): void {
+    if (this.loading() || this.categories().length === 0) return;
+    this.pageCache.set<ScheduleSnapshot>(
+      this.cacheKey(this.context.selectedScopes()),
+      {
+        phases: this.phases(),
+        selectedPhaseId: this.selectedPhaseId(),
+        statusFilter: this.statusFilter(),
+        matches: this.matches(),
+        phaseByMatch: this.phaseByMatch(),
+      },
+      this.pendingLoads === 0 && !this.loadFailed,
+    );
+  }
+
+  private async track(load: Promise<void>): Promise<void> {
+    this.pendingLoads++;
+    try {
+      await load;
+    } catch (error) {
+      this.loadFailed = true;
+      throw error;
+    } finally {
+      this.pendingLoads--;
+    }
   }
 
   private phasesToken = 0;
 
-  private async loadPhases(scopes: CompetitionScope[], categoryCount: number): Promise<void> {
+  private loadPhases(scopes: CompetitionScope[], categoryCount: number): Promise<void> {
+    return this.track(this.fetchPhases(scopes, categoryCount));
+  }
+
+  private async fetchPhases(scopes: CompetitionScope[], categoryCount: number): Promise<void> {
     const slug = this.context.slug();
     const token = ++this.phasesToken;
+    const quiet = this.quietReload;
+    this.quietReload = false;
     if (categoryCount === 0) {
       this.loading.set(!this.context.tournament());
       this.phases.set([]);
       this.matches.set([]);
       return;
     }
-    this.loading.set(true);
+    if (!quiet) this.loading.set(true);
     try {
       const keys = new Set(scopes.map((scope) => scope.key));
       const categoryIds = [...new Set(scopes.map((scope) => scope.categoryId))];
@@ -394,7 +481,11 @@ export class SchedulePage {
 
   private loadToken = 0;
 
-  private async loadMatches(): Promise<void> {
+  private loadMatches(): Promise<void> {
+    return this.track(this.fetchMatches());
+  }
+
+  private async fetchMatches(): Promise<void> {
     const slug = this.context.slug();
     const phases = this.shownPhases();
     const token = ++this.loadToken;
