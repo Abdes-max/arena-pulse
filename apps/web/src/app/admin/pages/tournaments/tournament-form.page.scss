@@ -377,9 +377,9 @@
 .tournament-form-page__plan-current-badge {
   align-self: flex-start;
   padding: 2px var(--ap-space-2);
-  border-radius: var(--ap-radius-pill, 999px);
+  border-radius: var(--ap-radius-pill);
   background: var(--ap-color-primary);
-  color: var(--ap-color-primary-contrast, #fff);
+  color: var(--ap-color-on-primary);
   font-size: 0.7rem;
   font-weight: 600;
   text-transform: uppercase;

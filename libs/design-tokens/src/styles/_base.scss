@@ -21,6 +21,10 @@
   // Sizing
   --ap-touch-target-min: 44px;
 
+  // Fully rounded ends (pills, badges, chips). Used by several components
+  // before it existed, which left those corners square.
+  --ap-radius-pill: 999px;
+
   // Borders
   --ap-border-width: 1px;
   --ap-border-width-strong: 2px;

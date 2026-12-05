@@ -126,7 +126,23 @@
     aria-controls="setup-guide-panel"
     (click)="toggle()"
   >
-    <span aria-hidden="true">🚀</span>
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m3 17 2 2 4-4" />
+      <path d="m3 7 2 2 4-4" />
+      <path d="M13 6h8" />
+      <path d="M13 12h8" />
+      <path d="M13 18h8" />
+    </svg>
     {{ 'organizer.setupGuide.title' | transloco }} {{ doneCount() }}/{{ steps().length }}
   </button>
 }

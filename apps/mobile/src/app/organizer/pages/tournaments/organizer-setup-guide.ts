@@ -41,7 +41,7 @@ interface SetupStep {
   local?: LocalStep;
 }
 
-// "Guide de configuration" -- a pill pinned bottom-right ("🚀 Guide 3/9")
+// "Guide de configuration" -- a pill pinned bottom-right ("Guide 3/9")
 // that unfolds into a checklist of the first steps of a new organizer, each
 // line leading to the screen where that step is done. Most steps are read
 // from the organization's dashboard stats and tournament list (no extra

@@ -207,10 +207,12 @@
 .live-page__match-tools {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--ap-space-4);
 }
 
 .live-page__link {
+  min-height: var(--ap-touch-target-min);
   padding: var(--ap-space-1) 0;
   font: inherit;
   font-size: 0.85rem;
@@ -224,6 +226,23 @@
     opacity: 0.5;
     cursor: wait;
   }
+}
+
+// Validating is the main action: a real button, not another underlined link.
+.live-page__link--validate {
+  padding: 0 var(--ap-space-4);
+  color: var(--ap-color-on-primary);
+  font-weight: 700;
+  text-decoration: none;
+  background: var(--ap-color-primary);
+  border-radius: var(--ap-radius-pill);
+}
+
+// Clearing a score: set apart at the end and in the error color, so it isn't
+// clicked by mistake next to « Valider ».
+.live-page__link--danger {
+  margin-left: auto;
+  color: var(--ap-color-error);
 }
 
 .live-page__forfeit {

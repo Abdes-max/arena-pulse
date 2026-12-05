@@ -1,5 +1,8 @@
 :host {
   display: block;
+  // The slanted, slightly enlarged sport ticker pokes past the viewport edges:
+  // clip it here rather than let the whole page scroll sideways.
+  overflow-x: clip;
 }
 
 // ================= Hero -- always the dark Ink & Signal palette (see the
@@ -1110,7 +1113,9 @@ ap-tournament-marquee {
 .landing-page__registrations-cta {
   padding: var(--ap-space-3) var(--ap-space-4);
   font-weight: 700;
-  color: var(--ap-color-primary);
+  // Dark text on the white button: the primary color (light in dark mode)
+  // was nearly invisible on it (contrast 1.5:1).
+  color: #0b1220;
   text-decoration: none;
   background: #fff;
   border-radius: var(--ap-radius-md);

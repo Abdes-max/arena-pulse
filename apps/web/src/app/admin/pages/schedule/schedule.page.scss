@@ -240,7 +240,7 @@
   padding: var(--ap-space-1) var(--ap-space-2);
   background: color-mix(in srgb, var(--ap-color-primary) 16%, var(--ap-color-surface));
   color: var(--ap-color-fg);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -399,7 +399,7 @@
   padding: var(--ap-space-1) var(--ap-space-2);
   background: var(--ap-color-muted);
   color: var(--ap-color-surface);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -471,8 +471,10 @@
 }
 
 .schedule-page__order-move {
-  width: 32px;
-  height: 32px;
+  width: var(--ap-touch-target-min);
+  height: var(--ap-touch-target-min);
+  font-size: 1.1rem;
+  font-weight: 700;
   border: var(--ap-border-width) solid var(--ap-color-border);
   border-radius: var(--ap-radius-md);
   background: transparent;
@@ -480,7 +482,7 @@
   cursor: pointer;
 
   &:disabled {
-    opacity: 0.35;
+    opacity: var(--ap-opacity-disabled);
     cursor: default;
   }
 }

@@ -200,8 +200,8 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: var(--ap-touch-target-min);
+  height: var(--ap-touch-target-min);
   border: var(--ap-border-width) solid var(--ap-color-border);
   border-radius: 50%;
   color: var(--ap-color-muted);
@@ -282,8 +282,10 @@
 
   a {
     position: relative;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     flex: none;
+    min-height: var(--ap-touch-target-min);
     padding: var(--ap-space-2) var(--ap-space-4);
     border-radius: 12px;
     background: color-mix(in srgb, var(--ap-color-surface) 55%, transparent);
@@ -353,6 +355,7 @@
 }
 
 .tournament-shell__scope-option {
+  position: relative;
   background: transparent;
   color: var(--ap-color-fg);
   cursor: pointer;
@@ -372,6 +375,13 @@
   &:focus-visible {
     outline: 2px solid var(--ap-color-signal);
     outline-offset: 2px;
+  }
+
+  // The pill stays compact; its tap area reaches the 44px minimum.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
   }
 }
 
