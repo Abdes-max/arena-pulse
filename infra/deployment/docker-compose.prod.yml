@@ -48,6 +48,9 @@ services:
   # so neither the Prisma CLI nor `nest build` (which the seed runner needs)
   # would be available there.
   migrate:
+    # Image published by ci.yml (docker-publish); name written to .env by deploy-prod.yml.
+    # Without it (or with --build), the image is built locally as before.
+    image: ${ARENA_MIGRATE_IMAGE:-arena-pulse-migrate:local}
     build:
       context: ../../apps/api
       dockerfile: ../../infra/docker/api.Dockerfile
@@ -60,6 +63,7 @@ services:
         condition: service_healthy
 
   api:
+    image: ${ARENA_API_IMAGE:-arena-pulse-api:local}
     build:
       context: ../../apps/api
       dockerfile: ../../infra/docker/api.Dockerfile
@@ -139,6 +143,7 @@ services:
       start_period: 15s
 
   web:
+    image: ${ARENA_WEB_IMAGE:-arena-pulse-web:local}
     build:
       context: ../..
       dockerfile: infra/docker/web.Dockerfile

@@ -36,8 +36,17 @@
 name: Deploy to production
 
 on:
-  workflow_call: {}
+  workflow_call:
+    inputs:
+      image_tag:
+        description: Commit whose GHCR images (published by ci.yml docker-publish) are deployed
+        type: string
+        required: false
   workflow_dispatch: {}
+
+permissions:
+  contents: read
+  packages: read
 
 # Never two deploys at once on the VPS; a waiting one runs after.
 concurrency:
@@ -52,6 +61,10 @@ jobs:
     steps:
       - name: Pull latest master and restart the stack
         uses: appleboy/ssh-action@v1
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          GHCR_USER: ${{ github.actor }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
@@ -62,11 +75,34 @@ jobs:
           # reachable seconds later -- generous headroom rather than chasing
           # the exact network cause.
           timeout: 90s
+          envs: GHCR_TOKEN,GHCR_USER,IMAGE_TAG
           script: |
             set -euo pipefail
             cd "${{ secrets.DEPLOY_PATH }}"
             git fetch origin master
             git reset --hard origin/master
-            docker compose -f infra/deployment/docker-compose.prod.yml --env-file infra/deployment/.env up -d --build
-            docker compose -f infra/deployment/docker-compose.prod.yml --env-file infra/deployment/.env restart caddy
+            compose="docker compose -f infra/deployment/docker-compose.prod.yml --env-file infra/deployment/.env"
+            # Images built by ci.yml (docker-publish) for this commit. Their names go into the
+            # server's .env so a manual `up -d` later keeps the same images. Manual dispatch
+            # (no IMAGE_TAG) or a failed pull falls back to building on the VPS as before.
+            built=0
+            if [ -n "${IMAGE_TAG:-}" ]; then
+              ns=ghcr.io/abdes-max/arena-pulse
+              for pair in "ARENA_API_IMAGE=$ns-api:$IMAGE_TAG" "ARENA_MIGRATE_IMAGE=$ns-migrate:$IMAGE_TAG" "ARENA_WEB_IMAGE=$ns-web:$IMAGE_TAG"; do
+                name="${pair%%=*}"
+                if grep -q "^$name=" infra/deployment/.env; then sed -i "s|^$name=.*|$pair|" infra/deployment/.env; else echo "$pair" >> infra/deployment/.env; fi
+              done
+              # Short-lived workflow token (read-only, expires with the job), logged out right after.
+              printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+              if $compose pull migrate api web; then built=1; fi
+              docker logout ghcr.io
+            fi
+            unset GHCR_TOKEN
+            if [ "$built" = 1 ]; then
+              $compose up -d --no-build
+            else
+              echo "Pas d'images GHCR pour ce commit : build sur le VPS (repli)."
+              $compose up -d --build
+            fi
+            $compose restart caddy
             docker image prune -f
