@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 # Documentation-only changes run nothing here (and so deploy nothing).
 on:
