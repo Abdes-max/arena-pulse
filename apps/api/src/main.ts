@@ -77,14 +77,18 @@ async function bootstrap() {
     }),
   );
 
-  const config = new DocumentBuilder()
-    .setTitle('TournArena API')
-    .setDescription('API REST du backend TournArena')
-    .setVersion('0.1.0')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+  // Swagger UI is a development aid only: in production it handed anyone the
+  // full map of the API (every route, parameter and DTO), so it isn't served.
+  if (!isProduction) {
+    const config = new DocumentBuilder()
+      .setTitle('TournArena API')
+      .setDescription('API REST du backend TournArena')
+      .setVersion('0.1.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = process.env.API_PORT ?? 3000;
   await app.listen(port);
