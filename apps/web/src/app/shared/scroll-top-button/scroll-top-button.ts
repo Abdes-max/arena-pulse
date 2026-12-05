@@ -29,16 +29,22 @@ const SHOW_AFTER = 600;
     }
   `,
   styles: `
+    // Above the "Installez l'app" banner while it's shown, not over its close
+    // button (app-install-banner.ts sets the class).
+    :host-context(.ap-has-install-banner) .scroll-top-button {
+      bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+    }
+
     .scroll-top-button {
       position: fixed;
       right: max(16px, env(safe-area-inset-right, 0px));
       bottom: max(16px, env(safe-area-inset-bottom, 0px));
       z-index: 900;
+      width: 44px;
+      height: 44px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 40px;
-      height: 40px;
       padding: 0;
       border: 1px solid rgb(255 255 255 / 25%);
       border-radius: 999px;

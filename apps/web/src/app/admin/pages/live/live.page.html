@@ -178,7 +178,7 @@
                       @if (!match.score?.isValidated) {
                         <button
                           type="button"
-                          class="live-page__link"
+                          class="live-page__link live-page__link--validate"
                           [disabled]="saving()"
                           (click)="validateMatch(match)"
                         >
@@ -196,7 +196,7 @@
                       @if (match.score) {
                         <button
                           type="button"
-                          class="live-page__link"
+                          class="live-page__link live-page__link--danger"
                           [disabled]="saving()"
                           (click)="clearScore(match)"
                         >

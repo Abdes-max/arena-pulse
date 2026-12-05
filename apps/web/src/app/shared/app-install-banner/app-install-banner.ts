@@ -1,5 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -70,6 +77,14 @@ export class AppInstallBanner {
     const path = this.path();
     return !HIDDEN_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
   });
+
+  constructor() {
+    // Room under the page for the fixed banner, so it never hides the last
+    // match card or table row (see .ap-has-install-banner in styles.scss).
+    effect(() => {
+      this.document.documentElement.classList.toggle('ap-has-install-banner', this.visible());
+    });
+  }
 
   protected onInstallClick(): void {
     this.analytics.trackEvent('ios_app_banner_click');

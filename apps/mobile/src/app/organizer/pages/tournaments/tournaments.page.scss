@@ -553,7 +553,7 @@ app-organizer-dashboard {
     background: none;
     color: var(--ap-color-muted);
     font: inherit;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 700;
     cursor: pointer;
   }
@@ -565,7 +565,7 @@ app-organizer-dashboard {
     height: 56px;
     border-radius: 18px;
     font-style: normal;
-    font-size: 1.4rem;
+    color: var(--ap-color-signal);
     background: rgb(255 255 255 / 5%);
     border: var(--ap-border-width) solid rgb(255 255 255 / 9%);
   }

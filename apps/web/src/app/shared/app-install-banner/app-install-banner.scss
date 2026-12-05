@@ -39,6 +39,20 @@
     font-size: 0.92rem;
   }
 
+  // Short banner on a phone: the subtitle stays on one line, and goes on
+  // the narrowest screens so the title is never cut.
+  span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 420px) {
+    span {
+      display: none;
+    }
+  }
+
   span {
     font-size: 0.78rem;
     color: var(--ap-color-muted);
@@ -47,7 +61,10 @@
 
 .app-install-banner__cta {
   flex: none;
-  padding: var(--ap-space-2) var(--ap-space-4);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ap-touch-target-min);
+  padding: 0 var(--ap-space-4);
   background: var(--ap-color-primary);
   color: var(--ap-color-on-primary);
   border-radius: var(--ap-radius-pill);

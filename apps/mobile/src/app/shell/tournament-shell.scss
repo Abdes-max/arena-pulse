@@ -88,8 +88,8 @@ ion-toolbar {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: var(--ap-touch-target-min);
+  height: var(--ap-touch-target-min);
   border: var(--ap-border-width) solid var(--ap-color-border);
   border-radius: 50%;
   color: var(--ap-color-muted);
@@ -260,6 +260,7 @@ ion-tab-button.tab-selected {
 }
 
 .tournament-shell__scope-option {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 2rem;
@@ -278,4 +279,11 @@ ion-tab-button.tab-selected {
   border-color: var(--ap-color-signal);
   background: var(--ap-color-signal);
   color: var(--ap-color-on-signal, var(--ap-color-bg));
+}
+
+// The pills stay compact; their tap area reaches the 44px minimum.
+.tournament-shell__scope-option::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
 }

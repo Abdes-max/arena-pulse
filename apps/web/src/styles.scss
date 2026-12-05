@@ -207,3 +207,9 @@ textarea {
   flex-shrink: 0;
   fill: currentColor;
 }
+
+// While the "Installez l'app" banner is shown (fixed at the bottom), the
+// page ends above it instead of underneath (app-install-banner.ts).
+.ap-has-install-banner body {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}

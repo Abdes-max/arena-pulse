@@ -222,7 +222,7 @@
     border: var(--ap-border-width) solid rgb(255 255 255 / 10%);
     border-radius: 18px;
     background: rgb(255 255 255 / 5%);
-    font-size: 1.45rem;
+    color: var(--ap-color-signal);
     font-style: normal;
   }
 
@@ -245,7 +245,7 @@
     gap: var(--ap-space-1);
 
     button {
-      font-size: 0.68rem;
+      font-size: 0.75rem;
     }
   }
 }

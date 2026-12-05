@@ -74,7 +74,7 @@ ion-title {
 }
 
 .wizard-page__rail-label {
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   color: var(--ap-color-muted);
   text-align: center;
   line-height: 1.2;
@@ -254,9 +254,9 @@ ion-title {
   height: 40px;
   font-size: 1.45rem;
   line-height: 1;
-  background: #fff;
+  // Theme surface rather than pure white, which glared in the dark theme.
+  background: var(--ap-color-signal-soft);
   border-radius: var(--ap-radius-md);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
 }
 
 .wizard-page__sportcard-name {
