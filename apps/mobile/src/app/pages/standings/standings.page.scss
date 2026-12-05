@@ -157,8 +157,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--ap-touch-target-min);
+  height: var(--ap-touch-target-min);
   flex: none;
   border-radius: var(--ap-radius-md);
   border: var(--ap-border-width) solid var(--ap-color-border);

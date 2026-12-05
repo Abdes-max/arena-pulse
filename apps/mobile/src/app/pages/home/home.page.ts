@@ -40,6 +40,8 @@ export class HomePage {
 
   protected readonly tournament = this.context.tournament;
   protected readonly upcomingMatches = signal<Match[]>([]);
+  /** The upcoming matches are known (so an empty list really means none left). */
+  protected readonly upcomingLoaded = signal(false);
   // "Inscriptions ouvertes" block (same as apps/web's home page): pre-register
   // a team, and the manager's space once signed in.
   protected readonly registration = signal<PublicRegistrationInfo | null>(null);
@@ -88,6 +90,7 @@ export class HomePage {
     const cached = this.pageCache.get<HomeSnapshot>(cacheKey);
     if (cached) {
       this.upcomingMatches.set(cached.value.upcomingMatches);
+      this.upcomingLoaded.set(true);
       this.registration.set(cached.value.registration);
       this.myTeams.set(cached.value.myTeams);
     }
@@ -157,6 +160,7 @@ export class HomePage {
       );
     }
     this.upcomingMatches.set(await this.api.listUpcomingMatches(slug, 3));
+    this.upcomingLoaded.set(true);
     await Promise.all(side);
   }
 

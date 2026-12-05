@@ -34,7 +34,7 @@ ion-title {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -123,7 +123,7 @@ ion-title {
 
 .organizer-tournaments-page__mode-option {
   font: inherit;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--ap-color-muted);
   background: transparent;
@@ -184,7 +184,7 @@ ion-title {
 
 .tcard__chip {
   padding: 1px var(--ap-space-2);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--ap-color-fg);
   border: var(--ap-border-width) solid var(--ap-color-border);
@@ -223,7 +223,7 @@ ion-title {
 
 .tcard__action {
   font: inherit;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--ap-color-signal-text);
   background: var(--ap-color-signal-soft);
@@ -262,7 +262,7 @@ ion-title {
 
 .organizer-tournaments-page__create-btn {
   font: inherit;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--ap-color-on-primary);
   background: var(--ap-color-primary);
@@ -400,7 +400,7 @@ app-organizer-dashboard {
   border-radius: 999px;
   background: rgb(56 189 248 / 14%);
   color: var(--ap-color-signal);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -471,7 +471,7 @@ app-organizer-dashboard {
 
   small {
     color: var(--ap-color-muted);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 600;
   }
 }
@@ -501,8 +501,8 @@ app-organizer-dashboard {
   button {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: var(--ap-touch-target-min);
+    height: var(--ap-touch-target-min);
     border: var(--ap-border-width) solid var(--ap-color-border);
     border-radius: 50%;
     background: var(--ap-color-surface);

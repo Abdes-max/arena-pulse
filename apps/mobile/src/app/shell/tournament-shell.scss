@@ -233,7 +233,9 @@ ion-tab-button.tab-selected {
 // Header venue: opens the navigation app (see openVenueInMaps) -- reads as
 // the same meta text, underlined to show it's tappable.
 .tournament-shell__venue-link {
-  padding: 0;
+  // Taller tap area around the one-line link, the text stays in place.
+  padding: var(--ap-space-3) 0;
+  margin: calc(var(--ap-space-3) * -1) 0;
   border: none;
   background: none;
   color: inherit;

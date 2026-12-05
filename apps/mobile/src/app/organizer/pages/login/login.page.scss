@@ -30,8 +30,8 @@ ion-title {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--ap-touch-target-min);
+  height: var(--ap-touch-target-min);
   padding: 0;
   border: none;
   background: transparent;
@@ -76,7 +76,10 @@ ion-title {
 
 .organizer-login-page__forgot {
   align-self: flex-end;
-  margin-top: calc(var(--ap-space-2) * -1);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ap-touch-target-min);
+  margin-top: calc(var(--ap-space-4) * -1);
   color: var(--ap-color-primary);
   font-size: 0.83rem;
   text-decoration: none;
@@ -114,17 +117,26 @@ ion-title {
   color: var(--ap-color-muted);
 }
 
+// Taller tap area for the inline link, without moving the text.
+.organizer-login-page__linkrow a {
+  display: inline-block;
+  padding: var(--ap-space-3) var(--ap-space-1);
+  margin: calc(var(--ap-space-3) * -1) 0;
+}
+
 // "Se souvenir de moi", right under the password field.
 .organizer-login-page__remember {
   display: flex;
   align-items: center;
+  // The whole row toggles the box: a full-height tap area.
+  min-height: var(--ap-touch-target-min);
   gap: var(--ap-space-2);
   font-size: 0.9rem;
   cursor: pointer;
 
   input {
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
     margin: 0;
     accent-color: var(--ap-color-primary);
   }

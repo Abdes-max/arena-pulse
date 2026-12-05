@@ -26,10 +26,10 @@
     } @else {
       <div class="live-page__shift" role="group">
         <span>{{ 'organizer.live.shiftLabel' | transloco }}</span>
-        <ap-button type="button" variant="ghost" size="sm" [disabled]="saving()" (click)="shift(-5)"
+        <ap-button type="button" variant="secondary" [disabled]="saving()" (click)="shift(-5)"
           >−5 min</ap-button
         >
-        <ap-button type="button" variant="ghost" size="sm" [disabled]="saving()" (click)="shift(5)"
+        <ap-button type="button" variant="secondary" [disabled]="saving()" (click)="shift(5)"
           >+5 min</ap-button
         >
       </div>

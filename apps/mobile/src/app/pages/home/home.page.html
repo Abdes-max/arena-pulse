@@ -107,6 +107,17 @@
           }
         </div>
       </section>
+    } @else if (upcomingLoaded()) {
+      <!-- No match left to come (tournament under way or over): point to
+           the scores and the standings instead of an empty page. -->
+      <section class="home-page__section home-page__empty">
+        <h3 class="home-page__section-title">{{ 'home.sections.upcomingMatches' | transloco }}</h3>
+        <p>{{ 'home.empty.noUpcoming' | transloco }}</p>
+        <div class="home-page__empty-links">
+          <a [routerLink]="['/', t.slug, 'schedule']">{{ 'home.empty.matches' | transloco }}</a>
+          <a [routerLink]="['/', t.slug, 'standings']">{{ 'home.empty.standings' | transloco }}</a>
+        </div>
+      </section>
     }
 
     @if (t.rules) {

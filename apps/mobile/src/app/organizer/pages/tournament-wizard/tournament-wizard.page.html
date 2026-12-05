@@ -1558,12 +1558,20 @@
 
 @if (step() !== 'done' && !initializing()) {
   <ion-footer class="wizard-page__footer">
-    <ap-button type="button" variant="secondary" [disabled]="submitting()" (click)="prevStep()">
+    <ap-button
+      type="button"
+      variant="secondary"
+      class="wizard-page__footer-prev"
+      [fullWidth]="true"
+      [disabled]="submitting()"
+      (click)="prevStep()"
+    >
       {{ (step() === 1 ? 'organizer.wizard.cancel' : 'organizer.wizard.back') | transloco }}
     </ap-button>
     <ap-button
       type="button"
       class="wizard-page__footer-next"
+      [fullWidth]="true"
       [disabled]="!canAdvance() || submitting()"
       (click)="nextStep()"
     >

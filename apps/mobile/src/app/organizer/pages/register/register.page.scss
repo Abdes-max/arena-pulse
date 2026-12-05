@@ -31,8 +31,8 @@ ion-title {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--ap-touch-target-min);
+  height: var(--ap-touch-target-min);
   padding: 0;
   border: none;
   background: transparent;
@@ -92,4 +92,11 @@ ion-title {
   text-align: center;
   font-size: 0.83rem;
   color: var(--ap-color-muted);
+}
+
+// Taller tap area for the inline link, without moving the text.
+.organizer-register-page__linkrow a {
+  display: inline-block;
+  padding: var(--ap-space-3) var(--ap-space-1);
+  margin: calc(var(--ap-space-3) * -1) 0;
 }

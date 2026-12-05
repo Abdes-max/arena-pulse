@@ -1089,6 +1089,11 @@
       "barLabel": "{{name}} registrations",
       "left": "{{remaining}} place(s) left",
       "closes": "closes {{date}}"
+    },
+    "empty": {
+      "noUpcoming": "No more upcoming matches.",
+      "matches": "See the matches",
+      "standings": "See the standings"
     }
   },
   "schedule": {
