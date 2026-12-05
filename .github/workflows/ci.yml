@@ -204,8 +204,9 @@ jobs:
     runs-on: ubuntu-latest
     # Only on master push, after everything else is green -- never for PRs
     # (would otherwise publish an image per branch/commit for no reason) --
-    # and only when the images can differ. Production does not pull them
-    # (deploy-prod.yml builds on the VPS, see ADR 0004).
+    # and only when the images can differ. Since 05/12/2026 production pulls
+    # these images (deploy-prod.yml): nothing is compiled on the shared VPS
+    # anymore (builds there pushed load to 9 and wrote ~8 GB per deploy).
     needs: [changes, web, api, e2e]
     if: >-
       !cancelled() && !failure() &&
@@ -237,6 +238,22 @@ jobs:
           tags: |
             ghcr.io/${{ steps.vars.outputs.namespace }}-api:latest
             ghcr.io/${{ steps.vars.outputs.namespace }}-api:${{ github.sha }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+      # `migrate` runs `prisma migrate deploy` + seed, which needs the Prisma
+      # CLI from the `build` stage (absent from the pruned runtime image).
+      - name: Build and push migrate image
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/api
+          file: infra/docker/api.Dockerfile
+          target: build
+          push: true
+          tags: |
+            ghcr.io/${{ steps.vars.outputs.namespace }}-migrate:latest
+            ghcr.io/${{ steps.vars.outputs.namespace }}-migrate:${{ github.sha }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=migrate,mode=max
       - name: Build and push web image
         uses: docker/build-push-action@v7
         with:
@@ -246,6 +263,8 @@ jobs:
           tags: |
             ghcr.io/${{ steps.vars.outputs.namespace }}-web:latest
             ghcr.io/${{ steps.vars.outputs.namespace }}-web:${{ github.sha }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
 
   dependency-audit:
     name: Dependency audit (npm audit)
@@ -285,10 +304,15 @@ jobs:
   # stack can change (not for the mobile app, the Kelto site or the docs).
   deploy:
     name: Deploy to production
-    needs: [changes, web, api, e2e, secrets-scan]
+    needs: [changes, web, api, e2e, secrets-scan, docker-publish]
+    permissions:
+      contents: read
+      packages: read
     if: >-
       !cancelled() && !failure() &&
       github.event_name == 'push' && github.ref == 'refs/heads/master' &&
       needs.changes.outputs.prod == 'true'
     uses: ./.github/workflows/deploy-prod.yml
+    with:
+      image_tag: ${{ github.sha }}
     secrets: inherit
