@@ -88,7 +88,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ap-space-2);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -129,12 +129,12 @@
 }
 
 .ap-tournament-marquee__loc {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--ap-color-muted);
 }
 
 .ap-tournament-marquee__details {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--ap-color-signal-text);
 }

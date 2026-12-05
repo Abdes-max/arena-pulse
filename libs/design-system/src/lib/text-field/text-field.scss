@@ -115,12 +115,14 @@
 
   button {
     flex: 1 1 0;
-    width: 1.4rem;
+    // Wider, bigger arrows: the two halves share the field's height, so the
+    // width is what makes them easy to hit with a thumb.
+    width: 2.25rem;
     padding: 0;
     border: none;
     background: var(--ap-color-surface);
     color: var(--ap-color-fg);
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     line-height: 1;
     cursor: pointer;
 
@@ -150,20 +152,20 @@
   position: relative;
 
   .ap-text-field__input {
-    padding-right: calc(var(--ap-space-4) + 32px);
+    padding-right: calc(var(--ap-space-2) + var(--ap-touch-target-min));
   }
 }
 
 .ap-text-field__password-toggle {
   position: absolute;
   top: 50%;
-  right: var(--ap-space-2);
+  right: var(--ap-space-1);
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--ap-touch-target-min);
+  height: var(--ap-touch-target-min);
   padding: 0;
   border: none;
   border-radius: var(--ap-radius-sm);

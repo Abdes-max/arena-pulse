@@ -91,7 +91,7 @@ ion-segment-button {
   --border-radius: 12px;
   --padding-start: var(--ap-space-3);
   --padding-end: var(--ap-space-3);
-  min-height: 32px;
+  min-height: var(--ap-touch-target-min);
   min-width: auto;
   border-radius: 12px;
   text-transform: none;
@@ -251,8 +251,8 @@ ion-segment-button ion-label {
   }
 
   button {
-    width: 36px;
-    height: 36px;
+    width: var(--ap-touch-target-min);
+    height: var(--ap-touch-target-min);
     border: var(--ap-border-width) solid var(--ap-color-border);
     border-radius: var(--ap-radius-md);
     background: transparent;
@@ -376,4 +376,14 @@ ion-segment-button ion-label {
   display: block;
   margin-top: 4px;
   font-weight: 400;
+}
+
+// Native checkboxes: 13px by default, hard to hit and almost invisible on
+// the dark theme. Pages that size theirs keep their own rule.
+input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ap-color-signal);
 }

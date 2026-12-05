@@ -1089,6 +1089,11 @@
       "barLabel": "Anmeldungen {{name}}",
       "left": "{{remaining}} Platz/Plätze frei",
       "closes": "Schluss am {{date}}"
+    },
+    "empty": {
+      "noUpcoming": "Keine anstehenden Spiele mehr.",
+      "matches": "Spiele ansehen",
+      "standings": "Tabelle ansehen"
     }
   },
   "schedule": {

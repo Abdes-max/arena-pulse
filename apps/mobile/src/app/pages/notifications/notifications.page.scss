@@ -15,8 +15,8 @@ ion-title {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--ap-touch-target-min);
+  height: var(--ap-touch-target-min);
   padding: 0;
   border: none;
   background: transparent;
@@ -125,6 +125,7 @@ ion-title {
 // A quiet secondary pill, like ap-button's secondary variant -- not
 // Ionic's default uppercase outline.
 .notifications-page__test {
+  height: var(--ap-touch-target-min);
   --background: var(--ap-color-border);
   --color: var(--ap-color-fg);
   --box-shadow: none;

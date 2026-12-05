@@ -21,8 +21,8 @@ ion-title {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--ap-touch-target-min);
+  height: var(--ap-touch-target-min);
   padding: 0;
   border: none;
   background: transparent;
@@ -57,7 +57,7 @@ ion-title {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   z-index: 1;
 }
@@ -141,6 +141,7 @@ ion-title {
 }
 
 .wizard-page__linkbutton {
+  min-height: var(--ap-touch-target-min);
   padding: 0;
   border: 0;
   background: none;
@@ -185,7 +186,7 @@ ion-title {
 
 .wizard-page__switchrow-hint {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--ap-color-muted);
   margin-top: 2px;
 }
@@ -196,8 +197,8 @@ ion-title {
 }
 
 .wizard-page__theme-swatch {
-  width: 32px;
-  height: 32px;
+  width: var(--ap-touch-target-min);
+  height: var(--ap-touch-target-min);
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
@@ -260,7 +261,7 @@ ion-title {
 }
 
 .wizard-page__sportcard-name {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-align: center;
   line-height: 1.2;
 }
@@ -309,7 +310,7 @@ ion-title {
   th {
     padding: var(--ap-space-2) var(--ap-space-3);
     text-align: left;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -375,8 +376,8 @@ ion-title {
 }
 
 .wizard-page__teamaction {
-  width: 32px;
-  height: 32px;
+  width: var(--ap-touch-target-min);
+  height: var(--ap-touch-target-min);
   border-radius: 50%;
   border: none;
   background: transparent;
@@ -435,7 +436,9 @@ ion-title {
 }
 
 .wizard-page__sportcard.is-selected {
-  color: var(--ap-color-signal);
+  // The -text variant: readable on the soft tint (the raw signal was 2.6:1
+  // in light mode).
+  color: var(--ap-color-signal-text);
 }
 
 .wizard-page__formatcard-radio {
@@ -530,7 +533,7 @@ ion-title {
   padding: var(--ap-space-1) var(--ap-space-2);
   background: var(--ap-color-primary);
   color: var(--ap-color-on-primary);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -580,6 +583,11 @@ ion-title {
   background: var(--ap-color-bg);
 }
 
+.wizard-page__footer-prev {
+  flex: 1;
+}
+
+// Both buttons fill the footer (the next step weighs twice as much).
 .wizard-page__footer-next {
   flex: 2;
 }
@@ -754,7 +762,7 @@ ion-title {
   border-radius: 999px;
   background: var(--ap-color-surface);
   color: var(--ap-color-fg);
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -1110,7 +1118,7 @@ ion-title {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #fff;
   background: var(--ap-color-error);
@@ -1162,7 +1170,7 @@ ion-title {
 }
 
 .wizard-page__pending-waitlist {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--ap-color-warning);
 }

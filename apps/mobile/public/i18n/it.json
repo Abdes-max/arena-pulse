@@ -1089,6 +1089,11 @@
       "barLabel": "Iscrizioni {{name}}",
       "left": "{{remaining}} posto/i rimasto/i",
       "closes": "chiusura il {{date}}"
+    },
+    "empty": {
+      "noUpcoming": "Nessuna partita in programma.",
+      "matches": "Vedi le partite",
+      "standings": "Vedi la classifica"
     }
   },
   "schedule": {

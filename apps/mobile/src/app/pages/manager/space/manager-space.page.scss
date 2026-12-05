@@ -17,8 +17,8 @@ ion-title {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--ap-touch-target-min);
+  height: var(--ap-touch-target-min);
   padding: 0;
   border: none;
   background: transparent;
@@ -80,7 +80,7 @@ ion-title {
   }
 
   th {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     color: var(--ap-color-muted);
     text-transform: uppercase;
   }

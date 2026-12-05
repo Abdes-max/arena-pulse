@@ -53,6 +53,17 @@
   &:has(.team-search-page__team-link:focus-visible) {
     border-color: var(--ap-color-primary);
   }
+
+  // Favorite star: a full-size tap area and a star big enough to read.
+  ion-button {
+    --padding-start: 0;
+    --padding-end: 0;
+    flex: none;
+    width: var(--ap-touch-target-min);
+    height: var(--ap-touch-target-min);
+    margin: 0;
+    font-size: 1.35rem;
+  }
 }
 
 // Same signal-colored border as ap-match-card's "live" variant -- the
@@ -77,6 +88,7 @@
   row-gap: 2px;
   flex: 1;
   min-width: 0;
+  min-height: var(--ap-touch-target-min);
   background: none;
   border: none;
   padding: 0;
