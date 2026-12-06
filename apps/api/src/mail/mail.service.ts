@@ -31,7 +31,13 @@ interface MailCopy {
   subscriptionReceiptSubject: string;
   subscriptionReceiptBody1: (organizationName: string) => string;
   subscriptionReceiptBody2: (formattedExpiry: string) => string;
-  footerTagline: string;
+  // Closing line above the footer, on every email sent to an organizer,
+  // player or visitor (not on internal team/super-admin notifications).
+  signOff: string;
+  // Under every call-to-action button: some clients block or mangle buttons.
+  linkFallback: string;
+  // Footer: why this email arrived.
+  footerNote: string;
 }
 
 // Same 6 languages, same tone/register choices already made for the
@@ -80,7 +86,10 @@ const MAIL_COPY: Record<MailLanguage, MailCopy> = {
       `Nous vous confirmons la souscription de <strong>${org}</strong> à l'abonnement annuel TournArena.`,
     subscriptionReceiptBody2: (expiry) =>
       `Votre abonnement est actif jusqu'au <strong>${expiry}</strong> et couvre la publication de tous vos tournois sur cette période.`,
-    footerTagline: 'TournArena - le pouls de la compétition',
+    signOff: "Sportivement,<br />L'équipe TournArena",
+    linkFallback:
+      'Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :',
+    footerNote: 'Cet email vous a été envoyé automatiquement par TournArena.',
   },
   en: {
     greeting: (firstName) => `Hi ${firstName},`,
@@ -119,7 +128,9 @@ const MAIL_COPY: Record<MailLanguage, MailCopy> = {
       `We confirm <strong>${org}</strong>'s subscription to the TournArena annual plan.`,
     subscriptionReceiptBody2: (expiry) =>
       `Your subscription is active until <strong>${expiry}</strong> and covers publishing all your tournaments during this period.`,
-    footerTagline: 'TournArena - the pulse of competition',
+    signOff: 'Sporting regards,<br />The TournArena team',
+    linkFallback: 'Button not working? Copy this link into your browser:',
+    footerNote: 'This email was sent automatically by TournArena.',
   },
   es: {
     greeting: (firstName) => `Hola ${firstName},`,
@@ -159,7 +170,9 @@ const MAIL_COPY: Record<MailLanguage, MailCopy> = {
       `Confirmamos la suscripción de <strong>${org}</strong> al plan anual de TournArena.`,
     subscriptionReceiptBody2: (expiry) =>
       `Tu suscripción está activa hasta el <strong>${expiry}</strong> y cubre la publicación de todos tus torneos durante ese período.`,
-    footerTagline: 'TournArena - el pulso de la competición',
+    signOff: 'Deportivamente,<br />El equipo de TournArena',
+    linkFallback: '¿El botón no funciona? Copia este enlace en tu navegador:',
+    footerNote: 'Este correo te lo ha enviado automáticamente TournArena.',
   },
   de: {
     greeting: (firstName) => `Hallo ${firstName},`,
@@ -199,7 +212,10 @@ const MAIL_COPY: Record<MailLanguage, MailCopy> = {
       `Wir bestätigen den Abschluss des TournArena-Jahresabonnements für <strong>${org}</strong>.`,
     subscriptionReceiptBody2: (expiry) =>
       `Ihr Abonnement ist bis zum <strong>${expiry}</strong> aktiv und deckt die Veröffentlichung aller Ihrer Turniere in diesem Zeitraum ab.`,
-    footerTagline: 'TournArena - der Puls des Wettbewerbs',
+    signOff: 'Sportliche Grüße,<br />Ihr TournArena-Team',
+    linkFallback:
+      'Der Button funktioniert nicht? Kopieren Sie diesen Link in Ihren Browser:',
+    footerNote: 'Diese E-Mail wurde automatisch von TournArena versendet.',
   },
   it: {
     greeting: (firstName) => `Ciao ${firstName},`,
@@ -239,7 +255,11 @@ const MAIL_COPY: Record<MailLanguage, MailCopy> = {
       `Confermiamo la sottoscrizione di <strong>${org}</strong> all'abbonamento annuale TournArena.`,
     subscriptionReceiptBody2: (expiry) =>
       `Il tuo abbonamento è attivo fino al <strong>${expiry}</strong> e copre la pubblicazione di tutti i tuoi tornei in questo periodo.`,
-    footerTagline: 'TournArena - il battito della competizione',
+    signOff: 'Sportivamente,<br />Il team TournArena',
+    linkFallback:
+      'Il pulsante non funziona? Copia questo link nel tuo browser:',
+    footerNote:
+      'Questa email ti è stata inviata automaticamente da TournArena.',
   },
   pt: {
     greeting: (firstName) => `Olá ${firstName},`,
@@ -279,7 +299,9 @@ const MAIL_COPY: Record<MailLanguage, MailCopy> = {
       `Confirmamos a assinatura de <strong>${org}</strong> ao plano anual TournArena.`,
     subscriptionReceiptBody2: (expiry) =>
       `A sua assinatura está ativa até <strong>${expiry}</strong> e cobre a publicação de todos os seus torneios durante este período.`,
-    footerTagline: 'TournArena - o pulso da competição',
+    signOff: 'Desportivamente,<br />A equipa TournArena',
+    linkFallback: 'O botão não funciona? Copie este link para o seu navegador:',
+    footerNote: 'Este email foi-lhe enviado automaticamente pelo TournArena.',
   },
 };
 
@@ -290,6 +312,7 @@ export class MailService {
   private readonly contactRecipient: string;
   private readonly keltoContactRecipient: string;
   private readonly logoUrl: string;
+  private readonly webUrl: string;
   private readonly keltoLogoUrl: string;
 
   constructor(configService: ConfigService) {
@@ -343,6 +366,7 @@ export class MailService {
       'ADMIN_WEB_URL',
       'http://localhost:4300',
     );
+    this.webUrl = webUrl;
     this.logoUrl = `${webUrl}/mail-logo.png`;
     // Kelto Studio's own site (sites/kelto-studio/), not ADMIN_WEB_URL --
     // this is a hosted <img> for wrapKeltoEmail below, same reasoning as
@@ -367,7 +391,7 @@ export class MailService {
       html: this.wrapEmail(
         `
         <p>${copy.invitationIntro(organizationName)}</p>
-        <p><a href="${inviteUrl}" class="ap-mail-cta">${copy.invitationCta}</a></p>
+        ${this.cta(inviteUrl, copy.invitationCta, lang)}
         <p>${copy.invitationExpiry}</p>
       `,
         lang,
@@ -390,7 +414,7 @@ export class MailService {
         `
         <p>${copy.greeting(firstName)}</p>
         <p>${copy.verifyIntro}</p>
-        <p><a href="${verifyUrl}" class="ap-mail-cta">${copy.verifyCta}</a></p>
+        ${this.cta(verifyUrl, copy.verifyCta, lang)}
         <p>${copy.verifyExpiry}</p>
       `,
         lang,
@@ -413,7 +437,7 @@ export class MailService {
         `
         <p>${copy.greeting(firstName)}</p>
         <p>${copy.resetIntro}</p>
-        <p><a href="${resetUrl}" class="ap-mail-cta">${copy.resetCta}</a></p>
+        ${this.cta(resetUrl, copy.resetCta, lang)}
         <p>${copy.resetExpiry}</p>
         <p>${copy.resetIgnore}</p>
       `,
@@ -466,7 +490,7 @@ export class MailService {
         <p>${copy.publicationReceiptBody2}</p>
         ${
           stripeReceiptUrl
-            ? `<p><a href="${stripeReceiptUrl}" target="_blank" rel="noopener">${copy.viewStripeReceiptCta}</a></p>`
+            ? this.cta(stripeReceiptUrl, copy.viewStripeReceiptCta, lang)
             : ''
         }
       `,
@@ -516,7 +540,8 @@ export class MailService {
       link?: { url: string; label: string };
     },
   ): Promise<void> {
-    await this.sendSuperAdminNotification(to, message);
+    // Goes to organizers and players: signed by the team.
+    await this.sendNotice(to, message, true);
   }
 
   async sendSuperAdminNotification(
@@ -528,22 +553,43 @@ export class MailService {
       link?: { url: string; label: string };
     },
   ): Promise<void> {
-    const rows = notification.rows
-      .map(
-        (row) =>
-          `<p><strong>${this.escapeHtml(row.label)} :</strong> ${this.escapeHtml(row.value)}</p>`,
-      )
-      .join('');
+    // Internal: no « Sportivement, L'équipe TournArena » sign-off.
+    await this.sendNotice(to, notification, false);
+  }
+
+  private async sendNotice(
+    to: string,
+    notification: {
+      subject: string;
+      title: string;
+      rows: { label: string; value: string }[];
+      link?: { url: string; label: string };
+    },
+    signOff: boolean,
+  ): Promise<void> {
+    const rows = notification.rows.length
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border-collapse:collapse;">${notification.rows
+          .map(
+            (row) =>
+              `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #e2e8f0;width:40%;color:#475569;font-size:14px;vertical-align:top;">${this.escapeHtml(row.label)}</td><td style="padding:8px 0;border-bottom:1px solid #e2e8f0;font-weight:600;vertical-align:top;">${this.escapeHtml(row.value)}</td></tr>`,
+          )
+          .join('')}</table>`
+      : '';
     const link = notification.link
-      ? `<p><a href="${this.escapeHtml(notification.link.url)}" class="ap-mail-cta">${this.escapeHtml(notification.link.label)}</a></p>`
+      ? this.cta(
+          this.escapeHtml(notification.link.url),
+          this.escapeHtml(notification.link.label),
+          'fr',
+        )
       : '';
     await this.transporter.sendMail({
       from: this.from,
       to,
       subject: notification.subject,
       html: this.wrapEmail(
-        `<p><strong>${this.escapeHtml(notification.title)}</strong></p>${rows}${link}`,
+        `<p style="margin:0 0 16px;font-size:18px;font-weight:700;">${this.escapeHtml(notification.title)}</p>${rows}${link}`,
         'fr',
+        { signOff },
       ),
     });
   }
@@ -566,11 +612,15 @@ export class MailService {
       // TournArena sender identity, only the reply target changes.
       replyTo: `${data.name} <${data.email}>`,
       subject: `[Contact TournArena] ${data.subject}`,
-      html: this.wrapEmail(`
+      html: this.wrapEmail(
+        `
         <p><strong>De :</strong> ${this.escapeHtml(data.name)} (${this.escapeHtml(data.email)})</p>
         <p><strong>Sujet :</strong> ${this.escapeHtml(data.subject)}</p>
         <p style="white-space: pre-wrap;">${this.escapeHtml(data.message)}</p>
-      `),
+      `,
+        'fr',
+        { signOff: false },
+      ),
     });
   }
 
@@ -637,37 +687,68 @@ export class MailService {
   // only caller that doesn't pass one) rather than DEFAULT_MAIL_LANGUAGE's
   // import, since this stays a plain string param independent of the mail
   // language type -- the <html lang> attribute accepts any BCP-47 tag.
+  // Call-to-action button (inline styles: some webmail sanitizers --
+  // confirmed Hostinger/Titan -- strip <style> blocks), padded to a 44px+
+  // tap target, followed by the raw link for clients that block or mangle
+  // buttons. `url` and `label` must already be safe HTML.
+  private cta(url: string, label: string, lang: MailLanguage | 'fr'): string {
+    const copy = MAIL_COPY[lang] ?? MAIL_COPY.fr;
+    return `
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 12px;">
+        <tr>
+          <td style="border-radius:10px;background:#0a738d;">
+            <a href="${url}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;border-radius:10px;background:#0a738d;color:#ffffff;font-size:16px;font-weight:700;line-height:1.2;text-decoration:none;">${label}</a>
+          </td>
+        </tr>
+      </table>
+      <p style="margin:0 0 20px;color:#64748b;font-size:13px;line-height:1.5;">${copy.linkFallback}<br /><a href="${url}" target="_blank" rel="noopener" style="color:#0a738d;word-break:break-all;">${url}</a></p>`;
+  }
+
+  // Wraps every email's body in the fixed "Ink & Signal" product identity
+  // (docs/design/brand-foundations.md). Table-based layout for email client
+  // compatibility; the mark is a hosted <img> (see this.logoUrl), not an
+  // inline <svg>, which several webmail sanitizers strip outright. System
+  // font fallbacks since webfonts don't reliably load in mail clients. Full
+  // doctype/head/meta-charset so clients that sniff the HTML for encoding
+  // still get it right. `signOff` adds « Sportivement, L'équipe TournArena »
+  // (translated) -- off for internal team/super-admin notifications.
   private wrapEmail(
     bodyHtml: string,
     lang: MailLanguage | 'fr' = 'fr',
+    options: { signOff?: boolean } = {},
   ): string {
-    // Inlined directly on the <a> rather than via a <style> block + class --
-    // some webmail sanitizers (confirmed: Hostinger/Titan) strip <style>
-    // tags entirely, which would leave CTA buttons completely unstyled.
-    const ctaStyle =
-      'display:inline-block;background:#1e293b;color:#ffffff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:600;';
-    const footerTagline =
-      MAIL_COPY[lang]?.footerTagline ?? MAIL_COPY.fr.footerTagline;
+    const copy = MAIL_COPY[lang] ?? MAIL_COPY.fr;
+    const signOff =
+      options.signOff === false
+        ? ''
+        : `<p style="margin:28px 0 0;">${copy.signOff}</p>`;
+    const font =
+      "'Inter',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
     return `
       <!doctype html>
       <html lang="${lang}">
         <head>
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="color-scheme" content="light" />
+          <meta name="supported-color-schemes" content="light" />
         </head>
-        <body style="margin:0;padding:0;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;padding:32px 16px;">
+        <body style="margin:0;padding:0;background:#f1f5f9;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:32px 12px;">
             <tr>
               <td align="center">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
                   <tr>
-                    <td style="padding:24px 32px;border-bottom:1px solid #e2e8f0;">
+                    <td style="height:4px;line-height:4px;font-size:0;background:#0a738d;">&nbsp;</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:24px 32px 20px;border-bottom:1px solid #e2e8f0;">
                       <table role="presentation" cellpadding="0" cellspacing="0">
                         <tr>
                           <td style="padding-right:10px;">
-                            <img src="${this.logoUrl}" width="28" height="28" alt="TournArena" style="display:block;border:0;" />
+                            <img src="${this.logoUrl}" width="32" height="32" alt="TournArena" style="display:block;border:0;" />
                           </td>
-                          <td style="font-family:'Space Grotesk',-apple-system,'Segoe UI',sans-serif;font-size:20px;font-weight:700;letter-spacing:-0.02em;">
+                          <td style="font-family:'Space Grotesk',-apple-system,'Segoe UI',sans-serif;font-size:22px;font-weight:700;letter-spacing:-0.02em;">
                             <span style="color:#1e293b;">Tourn</span><span style="color:#0a738d;">Arena</span>
                           </td>
                         </tr>
@@ -675,13 +756,15 @@ export class MailService {
                     </td>
                   </tr>
                   <tr>
-                    <td style="padding:24px 32px;font-family:'Inter',-apple-system,'Segoe UI',sans-serif;color:#1e293b;font-size:15px;line-height:1.6;">
-                      ${bodyHtml.replace(/class="ap-mail-cta"/g, `style="${ctaStyle}"`)}
+                    <td style="padding:28px 32px 32px;font-family:${font};color:#1e293b;font-size:16px;line-height:1.6;">
+                      ${bodyHtml}
+                      ${signOff}
                     </td>
                   </tr>
                   <tr>
-                    <td style="padding:16px 32px 24px;font-family:'Inter',-apple-system,'Segoe UI',sans-serif;color:#64748b;font-size:12px;">
-                      ${footerTagline}
+                    <td style="padding:16px 32px 20px;background:#f8fafc;border-top:1px solid #e2e8f0;font-family:${font};color:#64748b;font-size:12px;line-height:1.5;">
+                      ${copy.footerNote}<br />
+                      <a href="${this.webUrl}" target="_blank" rel="noopener" style="color:#0a738d;text-decoration:none;">${this.webUrl.replace(/^https?:\/\//, '')}</a>
                     </td>
                   </tr>
                 </table>
