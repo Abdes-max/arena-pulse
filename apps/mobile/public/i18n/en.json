@@ -267,6 +267,7 @@
         "remove": "Remove {{name}}",
         "minHint": "At least 3 teams are needed to move on to the next step.",
         "errorAdd": "Couldn't add this team, please try again.",
+        "tierExceeded": "This published tournament would move to the next pricing tier. Pay the upgrade in the Publication step, or subscribe, before adding a team.",
         "errorRemove": "Couldn't remove this team, please try again.",
         "placeholderWarning": "{{count}} team name(s) still to confirm.",
         "pasteSummary": "Paste a list of names",

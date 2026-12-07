@@ -267,6 +267,7 @@
         "remove": "Quitar {{name}}",
         "minHint": "Se necesitan al menos 3 equipos para pasar al siguiente paso.",
         "errorAdd": "No se ha podido añadir este equipo, inténtalo de nuevo.",
+        "tierExceeded": "Este torneo publicado pasaría al nivel superior. Paga la mejora en el paso Publicación, o suscríbete, antes de añadir un equipo.",
         "errorRemove": "No se ha podido quitar este equipo, inténtalo de nuevo.",
         "placeholderWarning": "{{count}} team name(s) still to confirm.",
         "pasteSummary": "Paste a list of names",

@@ -177,9 +177,14 @@ class PublishStageError extends Error {
   }
 }
 
-/** Short technical hint (HTTP status + server message, or the raw error message) shown under a publication error. */
+/** Short technical hint (HTTP status or store error code + message) shown under a publication or purchase error. */
 function describeError(error: unknown): string {
-  const value = error as { status?: number; error?: { message?: unknown }; message?: unknown };
+  const value = error as {
+    status?: number;
+    code?: unknown;
+    error?: { message?: unknown };
+    message?: unknown;
+  };
   const serverMessage = value.error?.message;
   const message =
     typeof serverMessage === 'string'
@@ -189,7 +194,9 @@ function describeError(error: unknown): string {
         : typeof value.message === 'string'
           ? value.message
           : '';
-  return [value.status ? 'HTTP ' + value.status : '', message]
+  // RevenueCat/StoreKit rejections carry a numeric-string `code` (PURCHASES_ERROR_CODE).
+  const code = typeof value.code === 'string' || typeof value.code === 'number' ? value.code : '';
+  return [value.status ? 'HTTP ' + value.status : code ? 'code ' + code : '', message]
     .filter(Boolean)
     .join(' · ')
     .slice(0, 200);
@@ -1553,6 +1560,7 @@ export class OrganizerTournamentWizardPage {
     }
     this.submitting.set(true);
     this.errorMessage.set(null);
+    this.errorDetail.set(null);
     try {
       await this.iap.purchase('annual_subscription');
     } catch (error) {
@@ -1563,13 +1571,21 @@ export class OrganizerTournamentWizardPage {
         // IapCancelledError handling.
         return;
       }
-      this.errorMessage.set('organizer.wizard.publish.subscribeError');
+      // Same split as submitPublish(): the store refused before charging
+      // anything, as opposed to a charge our server couldn't confirm.
+      this.errorDetail.set(describeError(error) || null);
+      this.errorMessage.set(
+        error instanceof Error && error.message.startsWith('IAP product not found')
+          ? 'organizer.wizard.publish.errorProduct'
+          : 'organizer.wizard.publish.errorPurchase',
+      );
       return;
     }
     try {
       const status = await this.organizationsApi.confirmSubscriptionPaymentViaIap(organizationId);
       this.subscriptionStatus.set(status);
-    } catch {
+    } catch (error) {
+      this.errorDetail.set(describeError(error) || null);
       this.errorMessage.set('organizer.wizard.publish.subscribeError');
     } finally {
       this.submitting.set(false);
@@ -1842,8 +1858,15 @@ export class OrganizerTournamentWizardPage {
         },
       ]);
       this.resetTeamInput();
-    } catch {
-      this.errorMessage.set('organizer.wizard.teams.errorAdd');
+    } catch (error) {
+      // 403 PUBLICATION_TIER_EXCEEDED: the published tournament would move to
+      // a paid tier -- say so instead of a generic "try again".
+      const code = (error as { error?: { code?: unknown } } | null)?.error?.code;
+      this.errorMessage.set(
+        code === 'PUBLICATION_TIER_EXCEEDED'
+          ? 'organizer.wizard.teams.tierExceeded'
+          : 'organizer.wizard.teams.errorAdd',
+      );
     } finally {
       this.submitting.set(false);
     }
