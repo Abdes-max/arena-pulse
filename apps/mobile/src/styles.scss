@@ -387,3 +387,44 @@ input[type='checkbox'] {
   margin: 0;
   accent-color: var(--ap-color-signal);
 }
+
+// Next-plan popup (team addition past the paid tier).
+.ap-tier-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  border: 0;
+  padding: 0;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.ap-tier-dialog {
+  position: fixed;
+  z-index: 1101;
+  left: var(--ap-space-4);
+  right: var(--ap-space-4);
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 420px;
+  margin: 0 auto;
+  padding: var(--ap-space-5);
+  border-radius: var(--ap-radius-lg);
+  background: var(--ap-color-surface);
+  box-shadow: var(--ap-shadow-lg);
+
+  h2 {
+    margin: 0 0 var(--ap-space-2);
+    font-size: 1.2rem;
+  }
+
+  p {
+    margin: 0 0 var(--ap-space-4);
+    color: var(--ap-color-muted);
+  }
+}
+
+.ap-tier-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-2);
+}

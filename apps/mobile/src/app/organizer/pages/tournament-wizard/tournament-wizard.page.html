@@ -1584,16 +1584,11 @@
   <!-- Next plan offered when an added team crosses the paid tier (9th, 49th team). -->
   <button
     type="button"
-    class="wizard-page__tier-backdrop"
+    class="ap-tier-backdrop"
     (click)="closeTierModal()"
     [attr.aria-label]="'organizer.wizard.teams.tierModal.cancel' | transloco"
   ></button>
-  <div
-    class="wizard-page__tier-dialog"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="wizard-tier-title"
-  >
+  <div class="ap-tier-dialog" role="dialog" aria-modal="true" aria-labelledby="wizard-tier-title">
     <h2 id="wizard-tier-title">
       {{
         'organizer.wizard.teams.tierModal.title'
@@ -1606,7 +1601,7 @@
           | transloco: { currentPlan: tierPlanLabel(tier.currentTier) }
       }}
     </p>
-    <div class="wizard-page__tier-actions">
+    <div class="ap-tier-actions">
       <ap-button
         type="button"
         [fullWidth]="true"
