@@ -177,6 +177,24 @@ class PublishStageError extends Error {
   }
 }
 
+type PublicationTierCode = 'FREE' | 'STANDARD' | 'LARGE';
+
+/** Body of the API's 403 PUBLICATION_TIER_EXCEEDED (TournamentsService.assertTeamAdditionAllowed). */
+interface PublicationTierExceeded {
+  code: 'PUBLICATION_TIER_EXCEEDED';
+  currentTier: PublicationTierCode;
+  requiredTier: PublicationTierCode;
+  upgradeAmountCents: number;
+  currency: string;
+}
+
+function publicationTierExceeded(error: unknown): PublicationTierExceeded | null {
+  const body = (error as { status?: number; error?: { code?: unknown } } | null) ?? null;
+  return body?.status === 403 && body.error?.code === 'PUBLICATION_TIER_EXCEEDED'
+    ? (body.error as PublicationTierExceeded)
+    : null;
+}
+
 /** Short technical hint (HTTP status or store error code + message) shown under a publication or purchase error. */
 function describeError(error: unknown): string {
   const value = error as {
@@ -634,6 +652,9 @@ export class OrganizerTournamentWizardPage {
   // apps/web's tournament-form.page.ts own addition right next to its
   // "Paiement de publication" section.
   protected readonly subscriptionStatus = signal<OrganizationSubscriptionStatus | null>(null);
+  /** Popup offering the next plan when an added team crosses the paid tier (9th, 49th team). */
+  protected readonly tierModal = signal<PublicationTierExceeded | null>(null);
+  protected readonly tierUpgrading = signal(false);
 
   // ---- Step 4: Calendrier board (slots per field, "+ Créneau", drag & drop
   // with reflow -- same as the web Calendrier). Loaded whenever a calendar
@@ -1592,6 +1613,98 @@ export class OrganizerTournamentWizardPage {
     }
   }
 
+  protected tierPlanLabel(tier: PublicationTierCode): string {
+    return this.transloco.translate(`organizer.wizard.teams.tierModal.plans.${tier}`);
+  }
+
+  protected tierUpgradeAmount(tier: PublicationTierExceeded): string {
+    return new Intl.NumberFormat(this.transloco.getActiveLang(), {
+      style: 'currency',
+      currency: tier.currency.toUpperCase(),
+    }).format(tier.upgradeAmountCents / 100);
+  }
+
+  protected closeTierModal(): void {
+    if (!this.tierUpgrading()) {
+      this.tierModal.set(null);
+    }
+  }
+
+  /**
+   * Pays the gap to the plan the blocked team needs, then adds that team.
+   * iOS buys the matching StoreKit product (guideline 3.1.1); elsewhere
+   * Stripe Checkout opens in the browser and the organizer taps "Ajouter"
+   * again once back.
+   */
+  protected async upgradeTierForTeam(): Promise<void> {
+    const organizationId = this.organizationId;
+    const tournamentId = this.tournamentId;
+    if (!organizationId || !tournamentId || this.tierUpgrading()) {
+      return;
+    }
+    this.tierUpgrading.set(true);
+    this.errorDetail.set(null);
+    try {
+      const result = await this.tournamentsApi.payForTeamAdditionTier(
+        organizationId,
+        tournamentId,
+        1,
+      );
+      if (result.status === 'PENDING_PAYMENT') {
+        if (!this.isIosNative) {
+          window.open(result.checkoutUrl, '_blank', 'noopener');
+          this.tierModal.set(null);
+          return;
+        }
+        if (!result.iapProductId) {
+          this.errorMessage.set('organizer.wizard.publish.errorProduct');
+          return;
+        }
+        try {
+          await this.iap.purchase(result.iapProductId);
+        } catch (error) {
+          if (!(error instanceof IapCancelledError)) {
+            this.errorDetail.set(describeError(error) || null);
+            this.errorMessage.set('organizer.wizard.publish.errorPurchase');
+          }
+          return;
+        }
+        await this.tournamentsApi.confirmPublicationPaymentViaIap(
+          organizationId,
+          tournamentId,
+          result.iapProductId,
+        );
+      }
+      this.tierModal.set(null);
+    } catch (error) {
+      this.errorDetail.set(describeError(error) || null);
+      this.errorMessage.set('organizer.wizard.teams.tierModal.upgradeError');
+      return;
+    } finally {
+      this.tierUpgrading.set(false);
+    }
+    await this.addTeam();
+  }
+
+  /** Second choice of the popup: the annual subscription, which covers every tournament. */
+  protected async subscribeForTeam(): Promise<void> {
+    if (!this.isIosNative) {
+      this.tierModal.set(null);
+      this.openSubscriptionManagement();
+      return;
+    }
+    this.tierUpgrading.set(true);
+    try {
+      await this.subscribeIos();
+    } finally {
+      this.tierUpgrading.set(false);
+    }
+    if (this.subscriptionStatus()?.status === 'ACTIVE') {
+      this.tierModal.set(null);
+      await this.addTeam();
+    }
+  }
+
   protected onHeaderBackgroundFileSelected(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0] ?? null;
     if (file) {
@@ -1859,14 +1972,15 @@ export class OrganizerTournamentWizardPage {
       ]);
       this.resetTeamInput();
     } catch (error) {
-      // 403 PUBLICATION_TIER_EXCEEDED: the published tournament would move to
-      // a paid tier -- say so instead of a generic "try again".
-      const code = (error as { error?: { code?: unknown } } | null)?.error?.code;
-      this.errorMessage.set(
-        code === 'PUBLICATION_TIER_EXCEEDED'
-          ? 'organizer.wizard.teams.tierExceeded'
-          : 'organizer.wizard.teams.errorAdd',
-      );
+      // The published tournament would move to a paid tier: offer the next
+      // plan instead of a generic "try again". The typed name stays in the
+      // field, so the team is added right after the payment.
+      const tier = publicationTierExceeded(error);
+      if (tier) {
+        this.tierModal.set(tier);
+      } else {
+        this.errorMessage.set('organizer.wizard.teams.errorAdd');
+      }
     } finally {
       this.submitting.set(false);
     }

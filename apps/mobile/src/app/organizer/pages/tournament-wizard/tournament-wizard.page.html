@@ -1579,3 +1579,66 @@
     </ap-button>
   </ion-footer>
 }
+
+@if (tierModal(); as tier) {
+  <!-- Next plan offered when an added team crosses the paid tier (9th, 49th team). -->
+  <button
+    type="button"
+    class="wizard-page__tier-backdrop"
+    (click)="closeTierModal()"
+    [attr.aria-label]="'organizer.wizard.teams.tierModal.cancel' | transloco"
+  ></button>
+  <div
+    class="wizard-page__tier-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="wizard-tier-title"
+  >
+    <h2 id="wizard-tier-title">
+      {{
+        'organizer.wizard.teams.tierModal.title'
+          | transloco: { currentPlan: tierPlanLabel(tier.currentTier) }
+      }}
+    </h2>
+    <p>
+      {{
+        'organizer.wizard.teams.tierModal.body'
+          | transloco: { currentPlan: tierPlanLabel(tier.currentTier) }
+      }}
+    </p>
+    <div class="wizard-page__tier-actions">
+      <ap-button
+        type="button"
+        [fullWidth]="true"
+        [disabled]="tierUpgrading()"
+        (click)="upgradeTierForTeam()"
+      >
+        @if (tierUpgrading()) {
+          <span class="ap-inline-spinner" aria-hidden="true"></span>
+        }
+        {{
+          'organizer.wizard.teams.tierModal.upgrade'
+            | transloco: { plan: tierPlanLabel(tier.requiredTier), amount: tierUpgradeAmount(tier) }
+        }}
+      </ap-button>
+      <ap-button
+        type="button"
+        variant="secondary"
+        [fullWidth]="true"
+        [disabled]="tierUpgrading()"
+        (click)="subscribeForTeam()"
+      >
+        {{ 'organizer.wizard.teams.tierModal.subscribe' | transloco }}
+      </ap-button>
+      <ap-button
+        type="button"
+        variant="ghost"
+        [fullWidth]="true"
+        [disabled]="tierUpgrading()"
+        (click)="closeTierModal()"
+      >
+        {{ 'organizer.wizard.teams.tierModal.cancel' | transloco }}
+      </ap-button>
+    </div>
+  </div>
+}

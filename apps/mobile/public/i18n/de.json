@@ -267,7 +267,19 @@
         "remove": "{{name}} entfernen",
         "minHint": "Mindestens 3 Teams sind nötig, um zum nächsten Schritt zu gelangen.",
         "errorAdd": "Dieses Team konnte nicht hinzugefügt werden, bitte versuchen Sie es erneut.",
-        "tierExceeded": "Dieses veröffentlichte Turnier würde in die nächste Preisstufe wechseln. Bezahle das Upgrade im Schritt Veröffentlichung oder schließe ein Abo ab, bevor du ein Team hinzufügst.",
+        "tierModal": {
+          "title": "Sie sind im Tarif {{currentPlan}}",
+          "body": "Dieses Team würde dieses veröffentlichte Turnier über Ihren Tarif {{currentPlan}} hinausbringen. Wechseln Sie in den nächsthöheren Tarif oder zum Jahresabo, um es hinzuzufügen.",
+          "upgrade": "Zum Tarif {{plan}} wechseln ({{amount}})",
+          "subscribe": "Zum Jahresabo wechseln",
+          "cancel": "Abbrechen",
+          "upgradeError": "Der höhere Tarif konnte nicht bezahlt werden, bitte erneut versuchen.",
+          "plans": {
+            "FREE": "Einstieg",
+            "STANDARD": "Standard",
+            "LARGE": "Großformat"
+          }
+        },
         "errorRemove": "Dieses Team konnte nicht entfernt werden, bitte versuchen Sie es erneut.",
         "placeholderWarning": "{{count}} team name(s) still to confirm.",
         "pasteSummary": "Paste a list of names",

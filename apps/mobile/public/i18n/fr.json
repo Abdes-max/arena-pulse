@@ -267,7 +267,19 @@
         "remove": "Retirer {{name}}",
         "minHint": "Minimum 3 équipes pour passer à l'étape suivante.",
         "errorAdd": "Impossible d'ajouter cette équipe, réessayez.",
-        "tierExceeded": "Ce tournoi publié passerait au palier supérieur. Réglez la mise à niveau à l'étape Publication, ou abonnez-vous, avant d'ajouter une équipe.",
+        "tierModal": {
+          "title": "Vous êtes sur le plan {{currentPlan}}",
+          "body": "Cette équipe ferait passer ce tournoi déjà publié au-delà de votre plan {{currentPlan}}. Passez au plan supérieur ou à l'abonnement annuel pour l'ajouter.",
+          "upgrade": "Passer au plan {{plan}} ({{amount}})",
+          "subscribe": "Passer à l'abonnement annuel",
+          "cancel": "Annuler",
+          "upgradeError": "Impossible de payer le plan supérieur, réessayez.",
+          "plans": {
+            "FREE": "Découverte",
+            "STANDARD": "Standard",
+            "LARGE": "Grand format"
+          }
+        },
         "errorRemove": "Impossible de retirer cette équipe, réessayez.",
         "placeholderWarning": "{{count}} nom(s) d’équipe restent à confirmer.",
         "pasteSummary": "Coller une liste de noms",

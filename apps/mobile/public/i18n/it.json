@@ -267,7 +267,19 @@
         "remove": "Rimuovi {{name}}",
         "minHint": "Servono almeno 3 squadre per passare al passaggio successivo.",
         "errorAdd": "Impossibile aggiungere questa squadra, riprova.",
-        "tierExceeded": "Questo torneo pubblicato passerebbe al livello superiore. Paga l'upgrade nel passaggio Pubblicazione, o abbonati, prima di aggiungere una squadra.",
+        "tierModal": {
+          "title": "Sei sul piano {{currentPlan}}",
+          "body": "Questa squadra porterebbe questo torneo pubblicato oltre il tuo piano {{currentPlan}}. Passa al piano superiore o all'abbonamento annuale per aggiungerla.",
+          "upgrade": "Passa al piano {{plan}} ({{amount}})",
+          "subscribe": "Passa all'abbonamento annuale",
+          "cancel": "Annulla",
+          "upgradeError": "Impossibile pagare il piano superiore, riprova.",
+          "plans": {
+            "FREE": "Scoperta",
+            "STANDARD": "Standard",
+            "LARGE": "Grande formato"
+          }
+        },
         "errorRemove": "Impossibile rimuovere questa squadra, riprova.",
         "placeholderWarning": "{{count}} team name(s) still to confirm.",
         "pasteSummary": "Paste a list of names",
