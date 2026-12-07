@@ -270,7 +270,7 @@
         "tierModal": {
           "title": "Vous êtes sur le plan {{currentPlan}}",
           "body": "Cette équipe ferait passer ce tournoi déjà publié au-delà de votre plan {{currentPlan}}. Passez au plan supérieur ou à l'abonnement annuel pour l'ajouter.",
-          "upgrade": "Passer au plan {{plan}} ({{amount}})",
+          "upgrade": "Passer au plan {{plan}}",
           "subscribe": "Passer à l'abonnement annuel",
           "cancel": "Annuler",
           "upgradeError": "Impossible de payer le plan supérieur, réessayez.",
@@ -278,6 +278,12 @@
             "FREE": "Découverte",
             "STANDARD": "Standard",
             "LARGE": "Grand format"
+          },
+          "subscribeHint": "Tous vos tournois, sans limite d'équipes, pendant un an.",
+          "limits": {
+            "FREE": "Jusqu'à 8 équipes",
+            "STANDARD": "Jusqu'à 48 équipes",
+            "LARGE": "Équipes illimitées"
           }
         },
         "errorRemove": "Impossible de retirer cette équipe, réessayez.",

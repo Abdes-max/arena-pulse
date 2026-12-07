@@ -270,7 +270,7 @@
         "tierModal": {
           "title": "Sie sind im Tarif {{currentPlan}}",
           "body": "Dieses Team würde dieses veröffentlichte Turnier über Ihren Tarif {{currentPlan}} hinausbringen. Wechseln Sie in den nächsthöheren Tarif oder zum Jahresabo, um es hinzuzufügen.",
-          "upgrade": "Zum Tarif {{plan}} wechseln ({{amount}})",
+          "upgrade": "Zum Tarif {{plan}} wechseln",
           "subscribe": "Zum Jahresabo wechseln",
           "cancel": "Abbrechen",
           "upgradeError": "Der höhere Tarif konnte nicht bezahlt werden, bitte erneut versuchen.",
@@ -278,6 +278,12 @@
             "FREE": "Einstieg",
             "STANDARD": "Standard",
             "LARGE": "Großformat"
+          },
+          "subscribeHint": "Alle Ihre Turniere, ohne Teamlimit, ein Jahr lang.",
+          "limits": {
+            "FREE": "Bis zu 8 Teams",
+            "STANDARD": "Bis zu 48 Teams",
+            "LARGE": "Unbegrenzte Teams"
           }
         },
         "errorRemove": "Dieses Team konnte nicht entfernt werden, bitte versuchen Sie es erneut.",

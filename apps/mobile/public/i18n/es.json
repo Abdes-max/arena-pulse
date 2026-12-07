@@ -270,7 +270,7 @@
         "tierModal": {
           "title": "Estás en el plan {{currentPlan}}",
           "body": "Este equipo haría que este torneo publicado superara tu plan {{currentPlan}}. Pasa al plan superior o a la suscripción anual para añadirlo.",
-          "upgrade": "Pasar al plan {{plan}} ({{amount}})",
+          "upgrade": "Pasar al plan {{plan}}",
           "subscribe": "Pasar a la suscripción anual",
           "cancel": "Cancelar",
           "upgradeError": "No se pudo pagar el plan superior, inténtalo de nuevo.",
@@ -278,6 +278,12 @@
             "FREE": "Descubrimiento",
             "STANDARD": "Estándar",
             "LARGE": "Gran formato"
+          },
+          "subscribeHint": "Todos tus torneos, sin límite de equipos, durante un año.",
+          "limits": {
+            "FREE": "Hasta 8 equipos",
+            "STANDARD": "Hasta 48 equipos",
+            "LARGE": "Equipos ilimitados"
           }
         },
         "errorRemove": "No se ha podido quitar este equipo, inténtalo de nuevo.",

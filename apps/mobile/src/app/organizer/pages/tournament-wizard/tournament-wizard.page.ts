@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -655,6 +656,9 @@ export class OrganizerTournamentWizardPage {
   /** Popup offering the next plan when an added team crosses the paid tier (9th, 49th team). */
   protected readonly tierModal = signal<PublicationTierExceeded | null>(null);
   protected readonly tierUpgrading = signal(false);
+  private readonly tierSheet = viewChild<ElementRef<HTMLElement>>('tierSheet');
+  // Focus moves into the sheet when it opens (screen readers, Escape key).
+  private readonly focusTierSheet = effect(() => this.tierSheet()?.nativeElement.focus());
 
   // ---- Step 4: Calendrier board (slots per field, "+ Créneau", drag & drop
   // with reflow -- same as the web Calendrier). Loaded whenever a calendar

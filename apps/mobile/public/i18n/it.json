@@ -270,7 +270,7 @@
         "tierModal": {
           "title": "Sei sul piano {{currentPlan}}",
           "body": "Questa squadra porterebbe questo torneo pubblicato oltre il tuo piano {{currentPlan}}. Passa al piano superiore o all'abbonamento annuale per aggiungerla.",
-          "upgrade": "Passa al piano {{plan}} ({{amount}})",
+          "upgrade": "Passa al piano {{plan}}",
           "subscribe": "Passa all'abbonamento annuale",
           "cancel": "Annulla",
           "upgradeError": "Impossibile pagare il piano superiore, riprova.",
@@ -278,6 +278,12 @@
             "FREE": "Scoperta",
             "STANDARD": "Standard",
             "LARGE": "Grande formato"
+          },
+          "subscribeHint": "Tutti i tuoi tornei, senza limite di squadre, per un anno.",
+          "limits": {
+            "FREE": "Fino a 8 squadre",
+            "STANDARD": "Fino a 48 squadre",
+            "LARGE": "Squadre illimitate"
           }
         },
         "errorRemove": "Impossibile rimuovere questa squadra, riprova.",
