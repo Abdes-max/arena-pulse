@@ -4,8 +4,10 @@
 // do next: is a newer build waiting to be submitted or promoted, is a
 // version in review, rejected, live?
 //
-// App Store: the latest App Store versions (state, attached build) and the
-// latest processed TestFlight builds. Google Play: every track's releases.
+// App Store: the latest App Store versions (state, attached build), the
+// latest processed TestFlight builds and the in-app purchases' review state
+// (a product StoreKit can't sell is usually one that isn't approved yet).
+// Google Play: every track's releases.
 //
 // Prints a readable report, then one machine-readable line:
 //   STORE_STATUS_JSON {...}
@@ -113,7 +115,27 @@ async function appStoreStatus() {
     uploadedDate: build.attributes.uploadedDate,
   }));
 
-  return { appStoreVersions, testFlightBuilds };
+  const inAppPurchases = await inAppPurchaseStates(jwt, app.id).catch((error) => [
+    { productId: '?', state: `lecture impossible : ${error.message}` },
+  ]);
+
+  return { appStoreVersions, testFlightBuilds, inAppPurchases };
+}
+
+/** One-time products and auto-renewable subscriptions, with their review state. */
+async function inAppPurchaseStates(jwt, appId) {
+  const [oneTime, groups] = await Promise.all([
+    asc(jwt, `/apps/${appId}/inAppPurchasesV2?limit=50`),
+    asc(jwt, `/apps/${appId}/subscriptionGroups?include=subscriptions&limit=10`),
+  ]);
+  return [
+    ...(oneTime.data ?? []),
+    ...(groups.included ?? []).filter((item) => item.type === 'subscriptions'),
+  ].map((item) => ({
+    productId: item.attributes.productId,
+    type: item.type === 'subscriptions' ? 'SUBSCRIPTION' : item.attributes.inAppPurchaseType,
+    state: item.attributes.state,
+  }));
 }
 
 async function playStatus() {
@@ -152,6 +174,9 @@ function report(status) {
     }
     for (const b of status.appStore.testFlightBuilds) {
       lines.push(`- TestFlight ${b.version ?? '?'} (${b.build}) : ${b.processingState}`);
+    }
+    for (const iap of status.appStore.inAppPurchases) {
+      lines.push(`- Achat intégré ${iap.productId} (${iap.type ?? '?'}) : ${iap.state}`);
     }
   }
   lines.push('', '### Google Play');
