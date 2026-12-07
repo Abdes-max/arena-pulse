@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -177,9 +178,32 @@ class PublishStageError extends Error {
   }
 }
 
-/** Short technical hint (HTTP status + server message, or the raw error message) shown under a publication error. */
+type PublicationTierCode = 'FREE' | 'STANDARD' | 'LARGE';
+
+/** Body of the API's 403 PUBLICATION_TIER_EXCEEDED (TournamentsService.assertTeamAdditionAllowed). */
+interface PublicationTierExceeded {
+  code: 'PUBLICATION_TIER_EXCEEDED';
+  currentTier: PublicationTierCode;
+  requiredTier: PublicationTierCode;
+  upgradeAmountCents: number;
+  currency: string;
+}
+
+function publicationTierExceeded(error: unknown): PublicationTierExceeded | null {
+  const body = (error as { status?: number; error?: { code?: unknown } } | null) ?? null;
+  return body?.status === 403 && body.error?.code === 'PUBLICATION_TIER_EXCEEDED'
+    ? (body.error as PublicationTierExceeded)
+    : null;
+}
+
+/** Short technical hint (HTTP status or store error code + message) shown under a publication or purchase error. */
 function describeError(error: unknown): string {
-  const value = error as { status?: number; error?: { message?: unknown }; message?: unknown };
+  const value = error as {
+    status?: number;
+    code?: unknown;
+    error?: { message?: unknown };
+    message?: unknown;
+  };
   const serverMessage = value.error?.message;
   const message =
     typeof serverMessage === 'string'
@@ -189,7 +213,9 @@ function describeError(error: unknown): string {
         : typeof value.message === 'string'
           ? value.message
           : '';
-  return [value.status ? 'HTTP ' + value.status : '', message]
+  // RevenueCat/StoreKit rejections carry a numeric-string `code` (PURCHASES_ERROR_CODE).
+  const code = typeof value.code === 'string' || typeof value.code === 'number' ? value.code : '';
+  return [value.status ? 'HTTP ' + value.status : code ? 'code ' + code : '', message]
     .filter(Boolean)
     .join(' · ')
     .slice(0, 200);
@@ -627,6 +653,12 @@ export class OrganizerTournamentWizardPage {
   // apps/web's tournament-form.page.ts own addition right next to its
   // "Paiement de publication" section.
   protected readonly subscriptionStatus = signal<OrganizationSubscriptionStatus | null>(null);
+  /** Popup offering the next plan when an added team crosses the paid tier (9th, 49th team). */
+  protected readonly tierModal = signal<PublicationTierExceeded | null>(null);
+  protected readonly tierUpgrading = signal(false);
+  private readonly tierSheet = viewChild<ElementRef<HTMLElement>>('tierSheet');
+  // Focus moves into the sheet when it opens (screen readers, Escape key).
+  private readonly focusTierSheet = effect(() => this.tierSheet()?.nativeElement.focus());
 
   // ---- Step 4: Calendrier board (slots per field, "+ Créneau", drag & drop
   // with reflow -- same as the web Calendrier). Loaded whenever a calendar
@@ -1553,6 +1585,7 @@ export class OrganizerTournamentWizardPage {
     }
     this.submitting.set(true);
     this.errorMessage.set(null);
+    this.errorDetail.set(null);
     try {
       await this.iap.purchase('annual_subscription');
     } catch (error) {
@@ -1563,16 +1596,116 @@ export class OrganizerTournamentWizardPage {
         // IapCancelledError handling.
         return;
       }
-      this.errorMessage.set('organizer.wizard.publish.subscribeError');
+      // Same split as submitPublish(): the store refused before charging
+      // anything, as opposed to a charge our server couldn't confirm.
+      this.errorDetail.set(describeError(error) || null);
+      this.errorMessage.set(
+        error instanceof Error && error.message.startsWith('IAP product not found')
+          ? 'organizer.wizard.publish.errorProduct'
+          : 'organizer.wizard.publish.errorPurchase',
+      );
       return;
     }
     try {
       const status = await this.organizationsApi.confirmSubscriptionPaymentViaIap(organizationId);
       this.subscriptionStatus.set(status);
-    } catch {
+    } catch (error) {
+      this.errorDetail.set(describeError(error) || null);
       this.errorMessage.set('organizer.wizard.publish.subscribeError');
     } finally {
       this.submitting.set(false);
+    }
+  }
+
+  protected tierPlanLabel(tier: PublicationTierCode): string {
+    return this.transloco.translate(`organizer.wizard.teams.tierModal.plans.${tier}`);
+  }
+
+  protected tierUpgradeAmount(tier: PublicationTierExceeded): string {
+    return new Intl.NumberFormat(this.transloco.getActiveLang(), {
+      style: 'currency',
+      currency: tier.currency.toUpperCase(),
+    }).format(tier.upgradeAmountCents / 100);
+  }
+
+  protected closeTierModal(): void {
+    if (!this.tierUpgrading()) {
+      this.tierModal.set(null);
+    }
+  }
+
+  /**
+   * Pays the gap to the plan the blocked team needs, then adds that team.
+   * iOS buys the matching StoreKit product (guideline 3.1.1); elsewhere
+   * Stripe Checkout opens in the browser and the organizer taps "Ajouter"
+   * again once back.
+   */
+  protected async upgradeTierForTeam(): Promise<void> {
+    const organizationId = this.organizationId;
+    const tournamentId = this.tournamentId;
+    if (!organizationId || !tournamentId || this.tierUpgrading()) {
+      return;
+    }
+    this.tierUpgrading.set(true);
+    this.errorDetail.set(null);
+    try {
+      const result = await this.tournamentsApi.payForTeamAdditionTier(
+        organizationId,
+        tournamentId,
+        1,
+      );
+      if (result.status === 'PENDING_PAYMENT') {
+        if (!this.isIosNative) {
+          window.open(result.checkoutUrl, '_blank', 'noopener');
+          this.tierModal.set(null);
+          return;
+        }
+        if (!result.iapProductId) {
+          this.errorMessage.set('organizer.wizard.publish.errorProduct');
+          return;
+        }
+        try {
+          await this.iap.purchase(result.iapProductId);
+        } catch (error) {
+          if (!(error instanceof IapCancelledError)) {
+            this.errorDetail.set(describeError(error) || null);
+            this.errorMessage.set('organizer.wizard.publish.errorPurchase');
+          }
+          return;
+        }
+        await this.tournamentsApi.confirmPublicationPaymentViaIap(
+          organizationId,
+          tournamentId,
+          result.iapProductId,
+        );
+      }
+      this.tierModal.set(null);
+    } catch (error) {
+      this.errorDetail.set(describeError(error) || null);
+      this.errorMessage.set('organizer.wizard.teams.tierModal.upgradeError');
+      return;
+    } finally {
+      this.tierUpgrading.set(false);
+    }
+    await this.addTeam();
+  }
+
+  /** Second choice of the popup: the annual subscription, which covers every tournament. */
+  protected async subscribeForTeam(): Promise<void> {
+    if (!this.isIosNative) {
+      this.tierModal.set(null);
+      this.openSubscriptionManagement();
+      return;
+    }
+    this.tierUpgrading.set(true);
+    try {
+      await this.subscribeIos();
+    } finally {
+      this.tierUpgrading.set(false);
+    }
+    if (this.subscriptionStatus()?.status === 'ACTIVE') {
+      this.tierModal.set(null);
+      await this.addTeam();
     }
   }
 
@@ -1842,8 +1975,16 @@ export class OrganizerTournamentWizardPage {
         },
       ]);
       this.resetTeamInput();
-    } catch {
-      this.errorMessage.set('organizer.wizard.teams.errorAdd');
+    } catch (error) {
+      // The published tournament would move to a paid tier: offer the next
+      // plan instead of a generic "try again". The typed name stays in the
+      // field, so the team is added right after the payment.
+      const tier = publicationTierExceeded(error);
+      if (tier) {
+        this.tierModal.set(tier);
+      } else {
+        this.errorMessage.set('organizer.wizard.teams.errorAdd');
+      }
     } finally {
       this.submitting.set(false);
     }

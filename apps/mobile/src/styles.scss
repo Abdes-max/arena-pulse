@@ -387,3 +387,122 @@ input[type='checkbox'] {
   margin: 0;
   accent-color: var(--ap-color-signal);
 }
+
+// Next-plan sheet (wizard, team addition past the paid tier): slides up from
+// the bottom, actions within thumb reach.
+.ap-tier-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  border: 0;
+  padding: 0;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.ap-tier-sheet {
+  position: fixed;
+  z-index: 1101;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: var(--ap-space-3) var(--ap-space-5) calc(var(--ap-space-5) + env(safe-area-inset-bottom));
+  border-radius: var(--ap-radius-lg) var(--ap-radius-lg) 0 0;
+  background: var(--ap-color-surface);
+  box-shadow: var(--ap-shadow-lg);
+  outline: none;
+  animation: ap-tier-sheet-in 220ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes ap-tier-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.ap-tier-sheet__grabber {
+  display: block;
+  width: 40px;
+  height: 5px;
+  margin: 0 auto var(--ap-space-4);
+  border-radius: var(--ap-radius-pill);
+  background: var(--ap-color-border);
+}
+
+.ap-tier-sheet__title {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-2);
+  margin: 0 0 var(--ap-space-2);
+  font-family: var(--ap-font-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 5px;
+    height: 1.1em;
+    border-radius: var(--ap-radius-pill);
+    background: var(--ap-color-signal);
+  }
+}
+
+.ap-tier-sheet__body {
+  margin: 0 0 var(--ap-space-4);
+  color: var(--ap-color-muted);
+  line-height: 1.5;
+}
+
+.ap-tier-sheet__offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ap-space-3);
+  margin-bottom: var(--ap-space-4);
+  padding: var(--ap-space-3) var(--ap-space-4);
+  border: var(--ap-border-width) solid var(--ap-color-signal);
+  border-radius: var(--ap-radius-md);
+  background: var(--ap-color-signal-soft);
+
+  div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  span {
+    color: var(--ap-color-muted);
+    font-size: 0.86rem;
+  }
+}
+
+.ap-tier-sheet__price {
+  color: var(--ap-color-signal-text);
+  font-family: var(--ap-font-heading);
+  font-size: 1.4rem;
+  font-weight: 800;
+  white-space: nowrap;
+
+  .ap-tier-sheet__offer & {
+    color: var(--ap-color-signal-text);
+    font-size: 1.4rem;
+  }
+}
+
+.ap-tier-sheet__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-2);
+}
+
+.ap-tier-sheet__hint {
+  margin: 0 0 var(--ap-space-1);
+  color: var(--ap-color-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}

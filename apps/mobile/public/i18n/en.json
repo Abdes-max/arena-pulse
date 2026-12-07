@@ -267,6 +267,25 @@
         "remove": "Remove {{name}}",
         "minHint": "At least 3 teams are needed to move on to the next step.",
         "errorAdd": "Couldn't add this team, please try again.",
+        "tierModal": {
+          "title": "You're on the {{currentPlan}} plan",
+          "body": "This team would take this published tournament beyond your {{currentPlan}} plan. Move to the next plan or to the annual subscription to add it.",
+          "upgrade": "Move to the {{plan}} plan",
+          "subscribe": "Switch to the annual subscription",
+          "cancel": "Cancel",
+          "upgradeError": "Couldn't pay for the next plan, please try again.",
+          "plans": {
+            "FREE": "Starter",
+            "STANDARD": "Standard",
+            "LARGE": "Large format"
+          },
+          "subscribeHint": "All your tournaments, no team limit, for a year.",
+          "limits": {
+            "FREE": "Up to 8 teams",
+            "STANDARD": "Up to 48 teams",
+            "LARGE": "Unlimited teams"
+          }
+        },
         "errorRemove": "Couldn't remove this team, please try again.",
         "placeholderWarning": "{{count}} team name(s) still to confirm.",
         "pasteSummary": "Paste a list of names",

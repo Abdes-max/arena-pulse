@@ -10,6 +10,7 @@ import {
   PremiumFeaturesStatus,
   PublicationQuote,
   PublicTheme,
+  PublishPendingPayment,
   PublishTournamentResult,
 } from './models';
 
@@ -156,6 +157,25 @@ export class OrganizerTournamentsService {
       this.http.post<PublishTournamentResult>(
         `${this.base(organizationId)}/${tournamentId}/publish`,
         {},
+      ),
+    );
+  }
+
+  /**
+   * Pays for the tier a blocked team addition needs (403
+   * PUBLICATION_TIER_EXCEEDED), priced against the current count plus
+   * `additionalTeams` -- plain publish() would price against the count that
+   * hasn't grown yet. Same endpoint as apps/web's team list.
+   */
+  payForTeamAdditionTier(
+    organizationId: string,
+    tournamentId: string,
+    additionalTeams: number,
+  ): Promise<{ status: 'PUBLISHED' } | PublishPendingPayment> {
+    return firstValueFrom(
+      this.http.post<{ status: 'PUBLISHED' } | PublishPendingPayment>(
+        `${this.base(organizationId)}/${tournamentId}/publish/upgrade`,
+        { additionalTeams },
       ),
     );
   }

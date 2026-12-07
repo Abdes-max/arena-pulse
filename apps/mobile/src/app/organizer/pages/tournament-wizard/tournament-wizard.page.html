@@ -1579,3 +1579,84 @@
     </ap-button>
   </ion-footer>
 }
+
+@if (tierModal(); as tier) {
+  <!-- Next plan offered when an added team crosses the paid tier (9th, 49th team). -->
+  <button
+    type="button"
+    class="ap-tier-backdrop"
+    tabindex="-1"
+    (click)="closeTierModal()"
+    [attr.aria-label]="'organizer.wizard.teams.tierModal.cancel' | transloco"
+  ></button>
+  <div
+    #tierSheet
+    class="ap-tier-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="wizard-tier-title"
+    aria-describedby="wizard-tier-body"
+    tabindex="-1"
+    (keydown.escape)="closeTierModal()"
+  >
+    <span class="ap-tier-sheet__grabber" aria-hidden="true"></span>
+    <h2 id="wizard-tier-title" class="ap-tier-sheet__title">
+      {{
+        'organizer.wizard.teams.tierModal.title'
+          | transloco: { currentPlan: tierPlanLabel(tier.currentTier) }
+      }}
+    </h2>
+    <p id="wizard-tier-body" class="ap-tier-sheet__body">
+      {{
+        'organizer.wizard.teams.tierModal.body'
+          | transloco: { currentPlan: tierPlanLabel(tier.currentTier) }
+      }}
+    </p>
+    <div class="ap-tier-sheet__offer">
+      <div>
+        <strong>{{ tierPlanLabel(tier.requiredTier) }}</strong>
+        <span>{{
+          'organizer.wizard.teams.tierModal.limits.' + tier.requiredTier | transloco
+        }}</span>
+      </div>
+      <span class="ap-tier-sheet__price">{{ tierUpgradeAmount(tier) }}</span>
+    </div>
+    <div class="ap-tier-sheet__actions">
+      <ap-button
+        type="button"
+        [fullWidth]="true"
+        [disabled]="tierUpgrading()"
+        (click)="upgradeTierForTeam()"
+      >
+        @if (tierUpgrading()) {
+          <span class="ap-inline-spinner" aria-hidden="true"></span>
+        }
+        {{
+          'organizer.wizard.teams.tierModal.upgrade'
+            | transloco: { plan: tierPlanLabel(tier.requiredTier) }
+        }}
+      </ap-button>
+      <ap-button
+        type="button"
+        variant="secondary"
+        [fullWidth]="true"
+        [disabled]="tierUpgrading()"
+        (click)="subscribeForTeam()"
+      >
+        {{ 'organizer.wizard.teams.tierModal.subscribe' | transloco }}
+      </ap-button>
+      <p class="ap-tier-sheet__hint">
+        {{ 'organizer.wizard.teams.tierModal.subscribeHint' | transloco }}
+      </p>
+      <ap-button
+        type="button"
+        variant="ghost"
+        [fullWidth]="true"
+        [disabled]="tierUpgrading()"
+        (click)="closeTierModal()"
+      >
+        {{ 'organizer.wizard.teams.tierModal.cancel' | transloco }}
+      </ap-button>
+    </div>
+  </div>
+}

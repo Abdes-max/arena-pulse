@@ -267,6 +267,25 @@
         "remove": "Quitar {{name}}",
         "minHint": "Se necesitan al menos 3 equipos para pasar al siguiente paso.",
         "errorAdd": "No se ha podido añadir este equipo, inténtalo de nuevo.",
+        "tierModal": {
+          "title": "Estás en el plan {{currentPlan}}",
+          "body": "Este equipo haría que este torneo publicado superara tu plan {{currentPlan}}. Pasa al plan superior o a la suscripción anual para añadirlo.",
+          "upgrade": "Pasar al plan {{plan}}",
+          "subscribe": "Pasar a la suscripción anual",
+          "cancel": "Cancelar",
+          "upgradeError": "No se pudo pagar el plan superior, inténtalo de nuevo.",
+          "plans": {
+            "FREE": "Descubrimiento",
+            "STANDARD": "Estándar",
+            "LARGE": "Gran formato"
+          },
+          "subscribeHint": "Todos tus torneos, sin límite de equipos, durante un año.",
+          "limits": {
+            "FREE": "Hasta 8 equipos",
+            "STANDARD": "Hasta 48 equipos",
+            "LARGE": "Equipos ilimitados"
+          }
+        },
         "errorRemove": "No se ha podido quitar este equipo, inténtalo de nuevo.",
         "placeholderWarning": "{{count}} team name(s) still to confirm.",
         "pasteSummary": "Paste a list of names",
