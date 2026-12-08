@@ -23,6 +23,14 @@ export class IapCancelledError extends Error {
  */
 @Injectable({ providedIn: 'root' })
 export class IapService {
+  /**
+   * Apple offer code of the launch offer (-50% on the first year of
+   * annual_subscription, limited to 50 redemptions) -- created in App Store
+   * Connect, which enforces the cap itself. Same code as the web/Android
+   * launch promo so organizers only have one code to remember.
+   */
+  static readonly LAUNCH_OFFER_CODE = 'TOURNARENA2026';
+
   private configuredForUserId: string | null = null;
 
   /**
@@ -81,5 +89,19 @@ export class IapService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Opens Apple's own offer-code redemption sheet (no way to pre-fill the
+   * code there). Resolves as soon as the sheet is shown, not when a code is
+   * redeemed: the resulting transaction reaches RevenueCat through the
+   * SDK's transaction observer, then the backend through the RevenueCat
+   * webhook (INITIAL_PURCHASE) or confirmSubscriptionPaymentViaIap.
+   */
+  async presentOfferCodeSheet(): Promise<void> {
+    if (!isIosNative()) {
+      return;
+    }
+    await Purchases.presentCodeRedemptionSheet();
   }
 }

@@ -439,7 +439,21 @@
         "republishHint": "Vos modifications sont déjà visibles. Republiez pour les valider : si elles dépassent l'offre déjà payée, le paiement vous sera demandé.",
         "republishPaymentNeeded": "Ces modifications nécessitent un paiement de {{amount}} ({{teams}} équipes) pour être republiées.",
         "republishFree": "Aucun paiement nécessaire : ces modifications sont couvertes par votre offre.",
-        "payAndRepublish": "Payer et republier"
+        "payAndRepublish": "Payer et republier",
+        "launchPromo": {
+          "title": "Offre de lancement",
+          "intro": "Vous avez un code promo ? 3 tournois publiés gratuitement, et -50 % sur l'abonnement annuel pour les 50 premiers.",
+          "label": "Code promo",
+          "apply": "Appliquer",
+          "invalid": "Code promo invalide ou expiré.",
+          "freeTournaments": "Offre active : {{remaining}} tournoi(s) gratuit(s) restant(s) sur {{total}}.",
+          "subscriptionDiscount": "-{{percent}} % appliqué automatiquement à l'abonnement annuel (50 premiers abonnés).",
+          "iosWebHint": "Code promo à saisir sur tournarena.com (Abonnement) : 3 tournois publiés gratuitement.",
+          "iosOffer": "-50 % la première année d'abonnement pour les 50 premiers, avec le code Apple {{code}}.",
+          "iosOfferButton": "Utiliser le code -50 %",
+          "iosOfferDone": "Le code est copié : collez-le dans la fenêtre Apple. Une fois validé, confirmez ici.",
+          "iosOfferConfirm": "J'ai utilisé le code"
+        }
       },
       "done": {
         "title": "Tournoi publié !",

@@ -54,6 +54,7 @@ import {
 } from 'shared-models';
 import { OrganizerAuthService } from '../../core/auth.service';
 import { OrganizerScheduleService, ScheduleSlot } from '../../core/schedule.service';
+import { Clipboard } from '@capacitor/clipboard';
 import { IapCancelledError, IapService } from '../../core/iap.service';
 import {
   OrganizerPhase,
@@ -64,6 +65,7 @@ import {
   WizardStructureFormat,
 } from '../../core/models';
 import {
+  LaunchPromoStatus,
   OrganizationSubscriptionStatus,
   OrganizerOrganizationsService,
 } from '../../core/organizations.service';
@@ -653,6 +655,17 @@ export class OrganizerTournamentWizardPage {
   // apps/web's tournament-form.page.ts own addition right next to its
   // "Paiement de publication" section.
   protected readonly subscriptionStatus = signal<OrganizationSubscriptionStatus | null>(null);
+  // Launch offer (same code as apps/web's subscription page): null while
+  // loading or for a non-admin member (the endpoint is ORG_ADMIN only).
+  // Code entry is Android-only -- on iOS, unlocking free publications with
+  // our own code would break App Review guideline 3.1.1, so iOS only shows
+  // a code redeemed on the web, plus Apple's own offer code for the -50%.
+  protected readonly launchPromo = signal<LaunchPromoStatus | null>(null);
+  protected readonly promoCode = signal('');
+  protected readonly redeemingPromo = signal(false);
+  protected readonly promoError = signal(false);
+  protected readonly offerCodeOpened = signal(false);
+  protected readonly launchOfferCode = IapService.LAUNCH_OFFER_CODE;
   /** Popup offering the next plan when an added team crosses the paid tier (9th, 49th team). */
   protected readonly tierModal = signal<PublicationTierExceeded | null>(null);
   protected readonly tierUpgrading = signal(false);
@@ -1181,6 +1194,10 @@ export class OrganizerTournamentWizardPage {
       void this.organizationsApi
         .getSubscriptionStatus(organizationId)
         .then((status) => this.subscriptionStatus.set(status));
+      void this.organizationsApi
+        .getLaunchPromoStatus(organizationId)
+        .then((promo) => this.launchPromo.set(promo))
+        .catch(() => this.launchPromo.set(null));
     }
     const editId = this.route.snapshot.paramMap.get('id');
     if (editId && organizationId) {
@@ -1609,6 +1626,67 @@ export class OrganizerTournamentWizardPage {
     try {
       const status = await this.organizationsApi.confirmSubscriptionPaymentViaIap(organizationId);
       this.subscriptionStatus.set(status);
+    } catch (error) {
+      this.errorDetail.set(describeError(error) || null);
+      this.errorMessage.set('organizer.wizard.publish.subscribeError');
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  /** Android/web only (see launchPromo): same redemption as apps/web's subscription page. */
+  protected async redeemPromo(): Promise<void> {
+    const organizationId = this.organizationId;
+    const code = this.promoCode().trim();
+    if (!organizationId || !code || this.redeemingPromo() || this.isIosNative) {
+      return;
+    }
+    this.redeemingPromo.set(true);
+    this.promoError.set(false);
+    try {
+      this.launchPromo.set(await this.organizationsApi.redeemLaunchPromo(organizationId, code));
+      this.promoCode.set('');
+    } catch {
+      this.promoError.set(true);
+    } finally {
+      this.redeemingPromo.set(false);
+    }
+  }
+
+  /**
+   * iOS: -50% on the annual subscription through Apple's offer code
+   * (IapService.LAUNCH_OFFER_CODE). Apple's sheet can't be pre-filled, so
+   * the code goes to the clipboard first, ready to paste.
+   */
+  protected async redeemOfferCodeIos(): Promise<void> {
+    try {
+      await Clipboard.write({ string: this.launchOfferCode });
+    } catch {
+      // Clipboard refused: the code stays on screen, typed by hand.
+    }
+    try {
+      await this.iap.presentOfferCodeSheet();
+      this.offerCodeOpened.set(true);
+    } catch (error) {
+      this.errorDetail.set(describeError(error) || null);
+      this.errorMessage.set('organizer.wizard.publish.errorPurchase');
+    }
+  }
+
+  /** After Apple's offer-code sheet: records the discounted subscription server-side. */
+  protected async confirmOfferCodeIos(): Promise<void> {
+    const organizationId = this.organizationId;
+    if (!organizationId || this.submitting()) {
+      return;
+    }
+    this.submitting.set(true);
+    this.errorMessage.set(null);
+    this.errorDetail.set(null);
+    try {
+      this.subscriptionStatus.set(
+        await this.organizationsApi.confirmSubscriptionPaymentViaIap(organizationId),
+      );
+      this.offerCodeOpened.set(false);
     } catch (error) {
       this.errorDetail.set(describeError(error) || null);
       this.errorMessage.set('organizer.wizard.publish.subscribeError');
