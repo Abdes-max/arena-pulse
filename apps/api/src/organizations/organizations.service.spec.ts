@@ -610,6 +610,11 @@ describe('OrganizationsService', () => {
         status: 'PENDING_PAYMENT',
         amountCents: 20000,
       });
+      // An abandoned checkout (> 24 h, Stripe session expired) is not pending.
+      const calls = prisma.organizationSubscription.findFirst.mock
+        .calls as unknown as [{ where: { createdAt?: { gt?: unknown } } }][];
+      const pendingQuery = calls[calls.length - 1][0];
+      expect(pendingQuery.where.createdAt?.gt).toBeInstanceOf(Date);
 
       prisma.organizationSubscription.findFirst
         .mockResolvedValueOnce(null)
