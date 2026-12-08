@@ -360,10 +360,13 @@ export class OrganizationsService {
         expiresAt: active.expiresAt,
       };
     }
+    // A Stripe Checkout session expires after 24 h: an older pending row is
+    // an abandoned checkout, not a payment still awaiting confirmation.
     const pending = await this.prisma.organizationSubscription.findFirst({
       where: {
         organizationId,
         status: OrganizationSubscriptionStatus.PENDING_PAYMENT,
+        createdAt: { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
       },
       orderBy: { createdAt: 'desc' },
     });

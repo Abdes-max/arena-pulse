@@ -1525,7 +1525,9 @@
                   {{ 'organizer.wizard.publish.launchPromo.iosWebHint' | transloco }}
                 </p>
               }
-              @if (isIosNative && subscriptionStatus()?.status === 'NONE') {
+              @if (
+                isIosNative && subscriptionStatus() && subscriptionStatus()?.status !== 'ACTIVE'
+              ) {
                 <p class="ap-launch-promo__note">
                   {{
                     'organizer.wizard.publish.launchPromo.iosOffer'
