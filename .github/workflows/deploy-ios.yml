@@ -71,7 +71,7 @@ env:
 jobs:
   ios:
     name: Archive and upload to TestFlight
-    runs-on: macos-latest
+    runs-on: macos-15-intel # macos-latest (arm64) : files d'attente GitHub, jobs annulés le 2026-12-08
     steps:
       - uses: actions/checkout@v7
 
