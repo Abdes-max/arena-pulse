@@ -5,6 +5,7 @@
   "dependencies": {
     "@capacitor/clipboard": "^8.0.1",
     "@capacitor/local-notifications": "^8.2.1",
-    "@capacitor/share": "^8.0.1"
+    "@capacitor/share": "^8.0.1",
+    "@revenuecat/purchases-capacitor": "^13.5.0"
   }
 }
