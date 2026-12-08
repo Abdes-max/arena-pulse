@@ -22,7 +22,7 @@ const {
   OFFER_CUSTOM_CODE = 'TOURNARENA2026',
   // Empty: no redemption limit (Apple refused 50). OFFER_EXPIRATION_DATE
   // (YYYY-MM-DD, at most 6 months ahead, not editable later) bounds it instead.
-  OFFER_CODE_LIMIT = '',
+  OFFER_CODE_LIMIT = '25000', // API requires a value: Apple's max, i.e. no practical limit
   OFFER_EXPIRATION_DATE = '2027-06-01',
   OFFER_DISCOUNT_RATIO = '0.5',
   DRY_RUN = 'false',
