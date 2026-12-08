@@ -42,6 +42,7 @@ import { LanguageService, ThemeService } from 'design-tokens';
 import { AuthService } from '../../core/auth.service';
 import {
   Category,
+  LaunchPromoStatus,
   OrganizationSubscriptionStatus,
   PublicationOrder,
   PublicTheme,
@@ -317,6 +318,9 @@ export class TournamentFormPage {
   // own dedicated page (admin/organization/subscription); this is just a
   // status summary + a link there, not a re-implementation.
   protected readonly subscriptionStatus = signal<OrganizationSubscriptionStatus | null>(null);
+  // Launch offer, same as the subscription page and the mobile wizard: null
+  // while loading or for a non-admin (the endpoint is ORG_ADMIN only).
+  protected readonly launchPromo = signal<LaunchPromoStatus | null>(null);
 
   // Cards for the Plan section's grid (template, below the payment table) --
   // name/description text stays the landing page's own copy
@@ -637,6 +641,10 @@ export class TournamentFormPage {
       // Always fetched (not just create mode, unlike the branch above) --
       // the "Plan" section shows it either way. In create mode it's also
       // still what premiumUnlocked falls back to, same as before.
+      void this.organizationsService
+        .getLaunchPromoStatus(organizationId)
+        .then((promo) => this.launchPromo.set(promo))
+        .catch(() => this.launchPromo.set(null));
       const subscription = await this.organizationsService.getSubscriptionStatus(organizationId);
       this.subscriptionStatus.set(subscription);
       if (!tournamentId) {
