@@ -32,6 +32,14 @@ export interface OrganizationSubscriptionActive {
 export type OrganizationSubscriptionStatus =
   OrganizationSubscriptionNone | OrganizationSubscriptionPending | OrganizationSubscriptionActive;
 
+/** Launch offer status -- mirrors apps/web's LaunchPromoStatus (OrganizationsService.getLaunchPromoStatus). */
+export interface LaunchPromoStatus {
+  redeemed: boolean;
+  freeTournamentsTotal: number;
+  freeTournamentsRemaining: number;
+  subscriptionDiscountPercent: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class OrganizerOrganizationsService {
   private readonly http = inject(HttpClient);
@@ -60,6 +68,24 @@ export class OrganizerOrganizationsService {
       this.http.post<OrganizationSubscriptionStatus>(
         `${environment.apiUrl}/organizations/${organizationId}/subscription/confirm-iap`,
         {},
+      ),
+    );
+  }
+
+  /** Launch offer (3 free tournaments, -50% annual subscription). ORG_ADMIN only: rejects with 403 otherwise. */
+  getLaunchPromoStatus(organizationId: string): Promise<LaunchPromoStatus> {
+    return firstValueFrom(
+      this.http.get<LaunchPromoStatus>(
+        `${environment.apiUrl}/organizations/${organizationId}/launch-promo`,
+      ),
+    );
+  }
+
+  redeemLaunchPromo(organizationId: string, code: string): Promise<LaunchPromoStatus> {
+    return firstValueFrom(
+      this.http.post<LaunchPromoStatus>(
+        `${environment.apiUrl}/organizations/${organizationId}/launch-promo`,
+        { code },
       ),
     );
   }

@@ -1467,6 +1467,94 @@
               {{ 'organizer.wizard.publish.planLoading' | transloco }}
             </p>
           }
+
+          @if (launchPromo(); as promo) {
+            <section class="ap-launch-promo" aria-labelledby="launch-promo-title">
+              <h4 id="launch-promo-title" class="ap-launch-promo__title">
+                {{ 'organizer.wizard.publish.launchPromo.title' | transloco }}
+              </h4>
+              @if (promo.redeemed) {
+                <p class="ap-launch-promo__status">
+                  {{
+                    'organizer.wizard.publish.launchPromo.freeTournaments'
+                      | transloco
+                        : {
+                            remaining: promo.freeTournamentsRemaining,
+                            total: promo.freeTournamentsTotal,
+                          }
+                  }}
+                </p>
+                @if (!isIosNative && promo.subscriptionDiscountPercent; as percent) {
+                  <p class="ap-launch-promo__note">
+                    {{
+                      'organizer.wizard.publish.launchPromo.subscriptionDiscount'
+                        | transloco: { percent }
+                    }}
+                  </p>
+                }
+              } @else if (!isIosNative) {
+                <p class="ap-launch-promo__note">
+                  {{ 'organizer.wizard.publish.launchPromo.intro' | transloco }}
+                </p>
+                <form
+                  class="ap-launch-promo__form"
+                  (submit)="$event.preventDefault(); redeemPromo()"
+                >
+                  <ap-text-field
+                    [label]="'organizer.wizard.publish.launchPromo.label' | transloco"
+                    placeholder="TOURNARENA2026"
+                    autocomplete="off"
+                    [errorMessage]="
+                      promoError()
+                        ? ('organizer.wizard.publish.launchPromo.invalid' | transloco)
+                        : null
+                    "
+                    [value]="promoCode()"
+                    (valueChange)="promoCode.set($event); promoError.set(false)"
+                  />
+                  <ap-button
+                    type="submit"
+                    variant="secondary"
+                    [disabled]="redeemingPromo() || !promoCode().trim()"
+                  >
+                    {{ 'organizer.wizard.publish.launchPromo.apply' | transloco }}
+                  </ap-button>
+                </form>
+              } @else {
+                <p class="ap-launch-promo__note">
+                  {{ 'organizer.wizard.publish.launchPromo.iosWebHint' | transloco }}
+                </p>
+              }
+              @if (isIosNative && subscriptionStatus()?.status === 'NONE') {
+                <p class="ap-launch-promo__note">
+                  {{
+                    'organizer.wizard.publish.launchPromo.iosOffer'
+                      | transloco: { code: launchOfferCode }
+                  }}
+                </p>
+                <ap-button
+                  type="button"
+                  variant="secondary"
+                  [disabled]="submitting()"
+                  (click)="redeemOfferCodeIos()"
+                >
+                  {{ 'organizer.wizard.publish.launchPromo.iosOfferButton' | transloco }}
+                </ap-button>
+                @if (offerCodeOpened()) {
+                  <p class="ap-launch-promo__note">
+                    {{ 'organizer.wizard.publish.launchPromo.iosOfferDone' | transloco }}
+                  </p>
+                  <ap-button
+                    type="button"
+                    [disabled]="submitting()"
+                    (click)="confirmOfferCodeIos()"
+                  >
+                    {{ 'organizer.wizard.publish.launchPromo.iosOfferConfirm' | transloco }}
+                  </ap-button>
+                }
+              }
+            </section>
+          }
         }
       }
     }
