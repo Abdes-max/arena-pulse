@@ -206,13 +206,21 @@ jobs:
           # App.xcworkspace exists to build from (only App.xcodeproj, plus
           # its own internal project.xcworkspace, which is an Xcode
           # implementation detail, not something you pass to -workspace).
+          # The provisioning profile goes on the App target only (its build
+          # configurations are the ones carrying PRODUCT_BUNDLE_IDENTIFIER):
+          # passed on the command line it applies to every target, and Swift
+          # package targets such as RevenueCat's resource bundle refuse it
+          # ("does not support provisioning profiles").
+          perl -0pi -e 's/^[ \t]*PROVISIONING_PROFILE_SPECIFIER = .*;\n//mg; s/^([ \t]*)PRODUCT_BUNDLE_IDENTIFIER = .*;\n/$&$1PROVISIONING_PROFILE_SPECIFIER = "$ENV{PROFILE_NAME}";\n/mg' \
+            App.xcodeproj/project.pbxproj
+          grep -q "PROVISIONING_PROFILE_SPECIFIER = \"$PROFILE_NAME\";" App.xcodeproj/project.pbxproj
+
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -destination 'generic/platform=iOS' \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="Apple Distribution" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
             archive
 
       - name: Write ExportOptions.plist
