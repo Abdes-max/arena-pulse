@@ -194,7 +194,7 @@ async function main() {
         type: 'subscriptionOfferCodes',
         attributes: {
           name: OFFER_NAME,
-          customerEligibilities: ['NEW', 'LAPSED'],
+          customerEligibilities: ['NEW', 'EXPIRED'],
           offerEligibility: 'REPLACE_INTRO_OFFERS',
           duration: 'ONE_YEAR',
           offerMode: 'PAY_UP_FRONT',
