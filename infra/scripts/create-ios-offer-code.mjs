@@ -2,7 +2,7 @@
 // Creates the launch offer's Apple offer code on annual_subscription:
 // a one-year, pay-up-front offer at half the current price in every
 // territory where the subscription is sold, plus the custom code
-// TOURNARENA2026 capped at 50 redemptions (Apple enforces the cap). The
+// TOURNARENA2026 (no redemption limit -- Apple refused 50 -- but an expiration date). The
 // mobile wizard opens Apple's redemption sheet for it (IapService
 // .presentOfferCodeSheet). Idempotent: an existing offer code with the same
 // name, or an existing custom code, is reused rather than duplicated.
@@ -20,7 +20,10 @@ const {
   APP_STORE_CONNECT_ISSUER_ID,
   BUNDLE_ID,
   OFFER_CUSTOM_CODE = 'TOURNARENA2026',
-  OFFER_CODE_LIMIT = '50',
+  // Empty: no redemption limit (Apple refused 50). OFFER_EXPIRATION_DATE
+  // (YYYY-MM-DD, at most 6 months ahead, not editable later) bounds it instead.
+  OFFER_CODE_LIMIT = '',
+  OFFER_EXPIRATION_DATE = '2027-06-01',
   OFFER_DISCOUNT_RATIO = '0.5',
   DRY_RUN = 'false',
 } = process.env;
@@ -230,14 +233,17 @@ async function main() {
       type: 'subscriptionOfferCodeCustomCodes',
       attributes: {
         customCode: OFFER_CUSTOM_CODE,
-        numberOfCodes: Number(OFFER_CODE_LIMIT),
+        ...(OFFER_CODE_LIMIT ? { numberOfCodes: Number(OFFER_CODE_LIMIT) } : {}),
+        ...(OFFER_EXPIRATION_DATE ? { expirationDate: OFFER_EXPIRATION_DATE } : {}),
       },
       relationships: {
         offerCode: { data: { type: 'subscriptionOfferCodes', id: offerCode.id } },
       },
     },
   });
-  console.log(`✓ Custom code ${OFFER_CUSTOM_CODE} created (${OFFER_CODE_LIMIT} uses).`);
+  console.log(
+    `✓ Custom code ${OFFER_CUSTOM_CODE} created (limit: ${OFFER_CODE_LIMIT || 'none'}, expires: ${OFFER_EXPIRATION_DATE || 'never'}).`,
+  );
 }
 
 main().catch((error) => {
