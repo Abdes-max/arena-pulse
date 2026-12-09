@@ -102,6 +102,10 @@ jobs:
             else
               echo "Pas d'images GHCR pour ce commit : build sur le VPS (repli)."
               $compose up -d --build
+              # The fallback build leaves its build cache on the VPS disk:
+              # keep the last week's (a re-run soon after stays fast), drop
+              # anything older.
+              docker builder prune -f --filter until=168h || true
             fi
             $compose restart caddy
             # migrate has exited by now (api waits for it to complete): drop
