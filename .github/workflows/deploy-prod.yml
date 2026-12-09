@@ -1,10 +1,9 @@
-# SSHes into the VPS and re-runs the exact same commands documented in
-# infra/deployment/README.md's "Mettre à jour" section (git pull + docker
-# compose up -d --build). Deliberately does not push/pull pre-built GHCR
-# images here -- the `migrate` service needs the `build` Dockerfile stage
-# (has the Prisma CLI), which the docker-publish job in ci.yml never pushes
-# to GHCR (only the pruned `runtime` stage is published) -- see
-# docs/architecture/adr/0004-deployment-strategy.md.
+# SSHes into the VPS, writes the GHCR image names for this commit
+# (api, migrate, web -- published by ci.yml's docker-publish job) into the
+# server's .env, pulls them and restarts the stack. Without an image tag
+# (manual dispatch) or if the pull fails, falls back to building on the VPS
+# (docker compose up -d --build), as documented in infra/deployment/
+# README.md's "Mettre à jour" section.
 #
 # Runs automatically from ci.yml's `deploy` job: after a green CI on master,
 # and only when the production stack can change (not for docs, the mobile
@@ -105,4 +104,7 @@ jobs:
               $compose up -d --build
             fi
             $compose restart caddy
+            # migrate has exited by now (api waits for it to complete): drop
+            # the stopped container so it no longer holds its image.
+            $compose rm -f migrate
             docker image prune -f

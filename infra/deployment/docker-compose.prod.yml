@@ -42,11 +42,12 @@ services:
 
   # One-shot: applies pending Prisma migrations, then seeds reference data
   # (sports, permissions -- apps/api/prisma/seed.ts, all upserts, so safe to
-  # rerun on every deploy), then exits. Uses the `build` stage of
-  # api.Dockerfile (full source + Prisma CLI), not the pruned `runtime`
-  # stage the `api` service below runs -- `runtime` has no devDependencies,
-  # so neither the Prisma CLI nor `nest build` (which the seed runner needs)
-  # would be available there.
+  # rerun on every deploy), then exits. Uses the `migrate` stage of
+  # api.Dockerfile: Prisma CLI + client, schema, migrations and the compiled
+  # scripts (dist/prisma/*.js) -- not the `api` image, which has no Prisma
+  # CLI. The seed runs precompiled (dist/prisma/seed.js) rather than through
+  # `prisma db seed`, whose runner rebuilds the whole API first. Removed by
+  # deploy-prod.yml once it has exited, so it doesn't hold its image.
   migrate:
     # Image published by ci.yml (docker-publish); name written to .env by deploy-prod.yml.
     # Without it (or with --build), the image is built locally as before.
@@ -54,10 +55,10 @@ services:
     build:
       context: ../../apps/api
       dockerfile: ../../infra/docker/api.Dockerfile
-      target: build
+      target: migrate
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-arena_pulse}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-arena_pulse}?schema=public
-    command: ['sh', '-c', 'npx prisma migrate deploy && npx prisma db seed']
+    command: ['sh', '-c', 'npx prisma migrate deploy && node dist/prisma/seed.js']
     depends_on:
       postgres:
         condition: service_healthy

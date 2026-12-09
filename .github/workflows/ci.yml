@@ -28,6 +28,7 @@ jobs:
       mobile: ${{ steps.filter.outputs.mobile }}
       api: ${{ steps.filter.outputs.api }}
       prod: ${{ steps.filter.outputs.prod }}
+      api-image: ${{ steps.filter.outputs.api-image }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
@@ -53,6 +54,12 @@ jobs:
               - 'apps/mobile/**'
             api:
               - 'apps/api/**'
+              - '.github/workflows/ci.yml'
+            # What the api and migrate Docker images are built from.
+            api-image:
+              - 'apps/api/**'
+              - 'infra/docker/api.Dockerfile'
+              - 'infra/deployment/docker-compose.prod.yml'
               - '.github/workflows/ci.yml'
             # What the production stack (api, web, caddy) is built from.
             # Not the mobile app, the Kelto site or the store scripts.
@@ -199,6 +206,112 @@ jobs:
           fi
           echo "No committed .env files found."
 
+  # Builds the api and migrate images exactly as docker-publish does, then
+  # checks them for real: migrations + seed against Postgres (twice: must be
+  # idempotent), the API boots and /health answers, a match recap video
+  # renders in the API image (Chrome + Remotion), and the sizes against the
+  # images currently in production (GHCR :latest) go to the job summary.
+  api-image:
+    name: API Docker images (build, migrate, health, size)
+    needs: changes
+    if: needs.changes.outputs.api-image == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: arena_pulse
+          POSTGRES_PASSWORD: arena_pulse
+          POSTGRES_DB: arena_pulse
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U arena_pulse"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://arena_pulse:arena_pulse@localhost:5432/arena_pulse?schema=public
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build runtime image
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/api
+          file: infra/docker/api.Dockerfile
+          target: runtime
+          load: true
+          tags: arena-api:ci
+          cache-from: type=gha,scope=api
+      - name: Build migrate image
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/api
+          file: infra/docker/api.Dockerfile
+          target: migrate
+          load: true
+          tags: arena-migrate:ci
+          cache-from: |
+            type=gha,scope=api
+            type=gha,scope=migrate
+      - name: Migrations + seed (twice)
+        run: |
+          docker run --rm --network host -e DATABASE_URL arena-migrate:ci
+          docker run --rm --network host -e DATABASE_URL arena-migrate:ci
+      - name: API boots and /health answers
+        run: |
+          docker run -d --name api --network host \
+            -e NODE_ENV=production -e API_PORT=3000 -e DATABASE_URL \
+            -e JWT_SECRET=ci-only-secret-never-used-outside-tests \
+            -e CORS_ORIGIN=http://localhost:4200 -e ADMIN_WEB_URL=http://localhost:4200 \
+            arena-api:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/v1/health; then echo; break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3000/api/v1/health
+          curl -fsS http://127.0.0.1:3000/api/v1/sports > /dev/null
+          test "$(docker inspect -f '{{.State.Running}}' api)" = true
+      - name: Match recap video renders in the API image
+        run: |
+          docker exec api node -e "
+            const { RecapRenderService } = require('./dist/src/recap/recap-render.service');
+            new RecapRenderService().renderMatchRecap({ tournamentName: 'CI', venueName: null, theme: 'INK_SIGNAL',
+              homeTeamName: 'A', awayTeamName: 'B', homeScore: 2, awayScore: 1 })
+              .then((b) => { console.log('recap mp4 bytes', b.length); process.exit(b.length > 10000 ? 0 : 1); })
+              .catch((e) => { console.error(e); process.exit(1); });"
+      - name: API logs
+        if: always()
+        run: docker logs api 2>&1 | tail -50 || true
+      - name: Image sizes (before -> after)
+        if: always()
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          ns=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
+          size() { docker image inspect -f '{{.Size}}' "$1" 2>/dev/null | awk '{printf "%.0f Mo", $1/1000000}'; }
+          docker pull -q "$ns-api:latest" >/dev/null || true
+          docker pull -q "$ns-migrate:latest" >/dev/null || true
+          {
+            echo "| Image | Prod actuelle (:latest) | Cette branche |"
+            echo "|---|---|---|"
+            echo "| api | $(size $ns-api:latest) | $(size arena-api:ci) |"
+            echo "| migrate | $(size $ns-migrate:latest) | $(size arena-migrate:ci) |"
+            echo
+            echo '<details><summary>Couches api (cette branche)</summary>'
+            echo; echo '```'
+            docker history --format '{{.Size}}\t{{.CreatedBy}}' arena-api:ci | cut -c1-140
+            echo '```'; echo '</details>'
+            echo '<details><summary>Couches migrate (cette branche)</summary>'
+            echo; echo '```'
+            docker history --format '{{.Size}}\t{{.CreatedBy}}' arena-migrate:ci | cut -c1-140
+            echo '```'; echo '</details>'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
   docker-publish:
     name: Publish Docker images (GHCR)
     runs-on: ubuntu-latest
@@ -207,7 +320,7 @@ jobs:
     # and only when the images can differ. Since 05/12/2026 production pulls
     # these images (deploy-prod.yml): nothing is compiled on the shared VPS
     # anymore (builds there pushed load to 9 and wrote ~8 GB per deploy).
-    needs: [changes, web, api, e2e]
+    needs: [changes, web, api, e2e, api-image]
     if: >-
       !cancelled() && !failure() &&
       github.event_name == 'push' && github.ref == 'refs/heads/master' &&
@@ -240,19 +353,21 @@ jobs:
             ghcr.io/${{ steps.vars.outputs.namespace }}-api:${{ github.sha }}
           cache-from: type=gha,scope=api
           cache-to: type=gha,scope=api,mode=max
-      # `migrate` runs `prisma migrate deploy` + seed, which needs the Prisma
-      # CLI from the `build` stage (absent from the pruned runtime image).
+      # `migrate` runs `prisma migrate deploy` + seed: its own minimal stage
+      # (Prisma CLI, schema, migrations, compiled scripts).
       - name: Build and push migrate image
         uses: docker/build-push-action@v7
         with:
           context: apps/api
           file: infra/docker/api.Dockerfile
-          target: build
+          target: migrate
           push: true
           tags: |
             ghcr.io/${{ steps.vars.outputs.namespace }}-migrate:latest
             ghcr.io/${{ steps.vars.outputs.namespace }}-migrate:${{ github.sha }}
-          cache-from: type=gha,scope=api
+          cache-from: |
+            type=gha,scope=api
+            type=gha,scope=migrate
           cache-to: type=gha,scope=migrate,mode=max
       - name: Build and push web image
         uses: docker/build-push-action@v7

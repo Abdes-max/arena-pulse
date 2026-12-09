@@ -1,75 +1,113 @@
 # Build context: apps/api (self-contained -- it imports nothing from libs/,
 # unlike apps/web/mobile). Build from the repo root with:
-#   docker build -f infra/docker/api.Dockerfile apps/api
+#   docker build -f infra/docker/api.Dockerfile --target runtime apps/api
+#   docker build -f infra/docker/api.Dockerfile --target migrate apps/api
 #
-# node:22-slim (Debian/glibc), not -alpine: not required for Prisma here --
-# this project uses the @prisma/adapter-pg driver adapter, which has no
-# native query-engine binary to worry about across libc flavors (verified:
-# apps/api/generated/prisma contains no .node/engine binaries at all) --
-# but argon2 (password hashing) does have a native addon, and slim avoids
-# any risk of it lacking a prebuilt binary for musl.
+# Two published images, both small on purpose (the VPS disk filled up when
+# they were ~2.2 GB each):
+#   - runtime: the API. Production dependencies only, no sources, no npm
+#     cache, no Prisma CLI.
+#   - migrate: `prisma migrate deploy` + the compiled seed/maintenance
+#     scripts (dist/prisma/*.js) run by docker-compose.prod.yml's `migrate`
+#     service and the seed/import workflows. Prisma CLI + Prisma client only.
+#
+# node:22-slim (Debian/glibc), not -alpine: Chrome Headless Shell (match
+# recap videos, @remotion/renderer) only ships glibc builds, and argon2's
+# native addon is safest on glibc. The Prisma driver adapter
+# (@prisma/adapter-pg) has no native query engine.
 
+# --- Full install + compile (never published) -------------------------------
 FROM node:22-slim AS build
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npx prisma generate
-RUN npm run build
+RUN npx prisma generate && npm run build
 
-# `build` above is also targeted directly (not just as a base for `runtime`
-# below) to run `npx prisma migrate deploy` in infra/deployment's `migrate`
-# service -- it still has the Prisma CLI (a devDependency) and full source,
-# unlike the pruned `runtime` stage.
+# --- API production dependencies ---------------------------------------------
+FROM node:22-slim AS runtime-deps
+WORKDIR /app
+COPY package*.json ./
+COPY scripts/prune-node-modules.cjs ./scripts/
+# The cache goes to a throwaway directory removed in the same layer, so no
+# copy of every tarball ends up in the image. prune-node-modules drops what
+# --omit=dev still installs (Prisma CLI pulled in as an optional peer of
+# @prisma/client, musl-only native binaries) -- see the script.
+RUN npm ci --omit=dev --no-audit --no-fund --cache /tmp/npm-cache \
+  && node scripts/prune-node-modules.cjs \
+  && rm -rf /tmp/npm-cache scripts
 
+# --- migrate dependencies: Prisma CLI + client, and what the scripts load ---
+FROM node:22-slim AS migrate-deps
+WORKDIR /app
+COPY package*.json ./
+COPY scripts/prune-node-modules.cjs ./scripts/
+# package.json reduced to the packages dist/prisma/*.js and prisma.config.ts
+# require (Prisma client + pg adapter, dotenv, argon2 for create-super-admin)
+# plus the Prisma CLI. `npm install` keeps the lockfile's exact versions for
+# everything still needed. The `zod` override points at a dependency that
+# is no longer listed, so it goes too.
+RUN node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));const all={...p.dependencies,...p.devDependencies};p.dependencies=Object.fromEntries(['@prisma/client','@prisma/adapter-pg','dotenv','argon2','prisma'].map(k=>[k,all[k]]));delete p.devDependencies;delete p.scripts;delete p.jest;if(p.overrides)delete p.overrides.zod;fs.writeFileSync('package.json',JSON.stringify(p,null,2))" \
+  && npm install --omit=dev --no-audit --no-fund --cache /tmp/npm-cache \
+  && node scripts/prune-node-modules.cjs --keep-dev-optional \
+  && rm -rf /tmp/npm-cache scripts
+
+# --- migrate image -------------------------------------------------------------
+FROM node:22-slim AS migrate
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=migrate-deps /app/node_modules ./node_modules
+COPY --from=migrate-deps /app/package.json ./package.json
+COPY prisma.config.ts ./
+# schema + migrations, plus the data/assets the seed and import scripts read.
+COPY prisma ./prisma
+COPY --from=build /app/dist/prisma ./dist/prisma
+COPY --from=build /app/dist/generated ./dist/generated
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/prisma/seed.js"]
+
+# --- API image -----------------------------------------------------------------
 FROM node:22-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
-COPY package*.json ./
-RUN npm ci --omit=dev
-# dist/ is self-contained: tsc compiles apps/api/generated/prisma's .ts
-# files into dist/generated/prisma alongside dist/src, so PrismaService's
-# `require('../../generated/prisma/client')` resolves correctly without
-# copying anything from outside dist/.
-COPY --from=build /app/dist ./dist
 
 # Shared libs Chrome Headless Shell needs to run (see
 # https://www.remotion.dev/docs/miscellaneous/linux-dependencies), for the
-# apps/src/recap match-recap video renderer. Unpinned on purpose -- per
+# src/recap match-recap video renderer. Runtime packages only (libgbm1 /
+# libxkbcommon0 provide the same .so files as the -dev packages Remotion's
+# list names, without headers and toolchain). Unpinned on purpose -- per
 # Remotion's own Docker guidance, pinned versions eventually vanish from
-# Debian's rotating repos and break the build; libasound2 was renamed
-# libasound2t64 on newer bases, so try both.
+# Debian's rotating repos; libasound2 was renamed libasound2t64 on newer
+# bases, so try both.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-  libnss3 libdbus-1-3 libatk1.0-0 libxrandr2 libxkbcommon-dev \
-  libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libcups2 \
+  libnss3 libdbus-1-3 libatk1.0-0 libxrandr2 libxkbcommon0 \
+  libxfixes3 libxcomposite1 libxdamage1 libgbm1 libcups2 \
   libcairo2 libpango-1.0-0 libatk-bridge2.0-0 \
   && (apt-get install -y --no-install-recommends libasound2t64 \
   || apt-get install -y --no-install-recommends libasound2) \
-  && rm -rf /var/lib/apt/lists/*
+  && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+
+COPY --from=runtime-deps /app/node_modules ./node_modules
+COPY package.json ./
+# dist/ is self-contained: tsc compiles apps/api/generated/prisma's .ts
+# files into dist/generated/prisma alongside dist/src, so PrismaService's
+# `require('../../generated/prisma/client')` resolves without copying
+# anything from outside dist/. dist/prisma's maintenance scripts stay
+# (update-world-cup-2026.yml runs one in this image).
+COPY --from=build /app/dist ./dist
+
 # Pre-download Chrome Headless Shell into node_modules/.remotion at build
 # time (official guidance: https://www.remotion.dev/docs/docker), so the
 # first render doesn't pay for it and doesn't need outbound network access
-# at runtime. Uses @remotion/renderer's ensureBrowser() directly rather than
-# the `remotion` CLI (`npx remotion browser ensure`) -- same underlying
-# download, without needing @remotion/cli as a production dependency.
+# at runtime.
 RUN node -e "require('@remotion/renderer').ensureBrowser().then(()=>process.exit(0)).catch((e)=>{console.error(e);process.exit(1)})"
 
 RUN groupadd --gid 1001 nodejs \
   && useradd --uid 1001 --gid nodejs --no-create-home nestjs
-# node_modules/.remotion was downloaded as root above; nestjs only needs
-# read+execute, which the default umask already grants.
-#
-# uploads/ is where team-logos and other uploaded files get written at
-# runtime (see TeamsService.uploadLogo's `fs.mkdir`/`fs.writeFile`) --
-# infra/deployment/docker-compose.prod.yml mounts a named volume over this
-# path. Docker seeds a brand-new named volume from whatever's already in
-# the image at that path (contents *and* ownership) the first time it's
-# mounted, so creating + chown-ing it here as root, before USER below, is
-# what gives nestjs (uid 1001, non-root) write access on a volume's first
-# ever mount -- otherwise Docker's own default (root:root) wins, and any
-# upload 500s with EACCES until someone chowns the volume by hand (as
-# happened in prod: no team ever had a logo uploaded before the volume was
-# first created, so this went unnoticed until then).
+# uploads/ is where team logos and other uploaded files get written at
+# runtime -- docker-compose.prod.yml mounts a named volume over this path.
+# Docker seeds a brand-new named volume from the image's contents *and
+# ownership* at that path on first mount, so creating + chown-ing it here
+# (before USER) is what lets nestjs (uid 1001) write to it.
 RUN mkdir -p /app/uploads && chown -R nestjs:nodejs /app/uploads
 USER nestjs
 EXPOSE 3000
