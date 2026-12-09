@@ -107,4 +107,15 @@ jobs:
             # migrate has exited by now (api waits for it to complete): drop
             # the stopped container so it no longer holds its image.
             $compose rm -f migrate
+            # Every deploy pulls images tagged with its own commit SHA, so the
+            # previous ones stay tagged and `image prune` never removed them --
+            # that's what filled the disk. Remove this project's GHCR images
+            # from older commits; one still used by a container (e.g. a
+            # running clubs-sync) is refused by docker rmi and kept.
+            if [ "$built" = 1 ]; then
+              docker images --format '{{.Repository}}:{{.Tag}}' \
+                | grep -E "^$ns-(api|migrate|web):" \
+                | grep -v ":$IMAGE_TAG\$" \
+                | xargs -r -n1 docker rmi 2>/dev/null || true
+            fi
             docker image prune -f
