@@ -27,6 +27,12 @@ describe('FillBar', () => {
     expect(el.querySelector('.ap-fill-bar__note')).toBeNull();
   });
 
+  it('marks a bar nearly full from 80 %, not once full', () => {
+    expect(render(12, 16).querySelector('.ap-fill-bar--nearly-full')).toBeNull();
+    expect(render(13, 16).querySelector('.ap-fill-bar--nearly-full')).not.toBeNull();
+    expect(render(16, 16, null, true).querySelector('.ap-fill-bar--nearly-full')).toBeNull();
+  });
+
   it('puts name, bar and count on one line when compact', () => {
     const el = render(8, 12, '15,00 €', true);
     expect(el.querySelector('.ap-fill-bar--compact')).not.toBeNull();

@@ -25,4 +25,6 @@ export class FillBar {
     return total > 0 ? Math.min(100, Math.max(0, (this.filled() / total) * 100)) : 0;
   });
   protected readonly full = computed(() => this.total() > 0 && this.filled() >= this.total());
+  /** 80 % or more taken, not full yet: the count turns amber. */
+  protected readonly nearlyFull = computed(() => !this.full() && this.percent() >= 80);
 }

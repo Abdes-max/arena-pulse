@@ -3,6 +3,7 @@
   <div
     class="ap-fill-bar ap-fill-bar--compact"
     [class.ap-fill-bar--full]="full()"
+    [class.ap-fill-bar--nearly-full]="nearlyFull()"
     [class.ap-fill-bar--with-note]="note() !== null"
   >
     <strong class="ap-fill-bar__name">{{ label() }}</strong>
@@ -23,7 +24,11 @@
     }
   </div>
 } @else {
-  <div class="ap-fill-bar" [class.ap-fill-bar--full]="full()">
+  <div
+    class="ap-fill-bar"
+    [class.ap-fill-bar--full]="full()"
+    [class.ap-fill-bar--nearly-full]="nearlyFull()"
+  >
     <div class="ap-fill-bar__head">
       <strong>{{ label() }}</strong>
       <span class="ap-fill-bar__count">{{ filled() }}/{{ total() }}</span>

@@ -11,27 +11,32 @@
               }}</span>
             }
           </div>
-          <span class="home-page__registration-actions">
-            @if (myTeams() > 0) {
-              <!-- Already registered: the manager's space, and more teams if allowed. -->
-              <span class="home-page__registration-done">{{
-                'home.registration.alreadyRegistered' | transloco: { count: myTeams() }
-              }}</span>
-              @if (canRegisterMore()) {
-                <a class="home-page__registration-space" [routerLink]="['/', t.slug, 'register']">
-                  {{ 'home.registration.another' | transloco }}
-                </a>
-              }
-              <a class="home-page__registration-cta" routerLink="/espace-responsable">
-                {{ 'home.registration.mySpaceShort' | transloco }}
-              </a>
-            } @else {
-              <a class="home-page__registration-cta" [routerLink]="['/', t.slug, 'register']">
-                {{ 'home.registration.cta' | transloco }}
+          @if (myTeams() > 0) {
+            <a class="home-page__registration-cta" routerLink="/espace-responsable">
+              {{ 'home.registration.mySpaceShort' | transloco }}
+            </a>
+          } @else {
+            <a class="home-page__registration-cta" [routerLink]="['/', t.slug, 'register']">
+              {{ 'home.registration.cta' | transloco }}
+            </a>
+          }
+        </div>
+        @if (myTeams() > 0) {
+          <!-- Already registered (the manager's space is in the head): more teams if allowed. -->
+          <div class="home-page__registration-actions">
+            <span class="home-page__registration-done">{{
+              (myTeams() === 1
+                ? 'home.registration.registeredOne'
+                : 'home.registration.registeredMany'
+              ) | transloco: { count: myTeams() }
+            }}</span>
+            @if (canRegisterMore()) {
+              <a class="home-page__registration-space" [routerLink]="['/', t.slug, 'register']">
+                {{ 'home.registration.another' | transloco }}
               </a>
             }
-          </span>
-        </div>
+          </div>
+        }
         @if (categoriesFoldable()) {
           <!-- 3 categories or more: a one-line summary that unfolds the list. -->
           <button
@@ -59,7 +64,7 @@
                     [label]="c.name"
                     [filled]="c.maxTeams - c.remaining"
                     [total]="c.maxTeams"
-                    [note]="formatFee(c.feeCents, c.currency) ?? ''"
+                    [note]="feeLabel(c.feeCents, c.currency)"
                   />
                   @if (c.remaining === 0) {
                     <!-- Full: requests go to the waiting list. -->
@@ -82,9 +87,7 @@
                           | transloco: { remaining: c.remaining, total: c.maxTeams }
                       }}
                     }
-                    @if (formatFee(c.feeCents, c.currency); as fee) {
-                      · {{ fee }}
-                    }
+                    · {{ feeLabel(c.feeCents, c.currency) }}
                   </span>
                 </li>
               }
