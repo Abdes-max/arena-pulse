@@ -987,7 +987,7 @@
       "cta": "Vormelden",
       "mySpace": "Mein Verantwortlichen-Bereich",
       "unlimited": "Plätze verfügbar",
-      "full": "Voll · Warteliste",
+      "full": "Ausgebucht · Sie können sich auf die Warteliste setzen",
       "places": "{{remaining}} von {{total}} Plätzen",
       "alreadyRegistered": "Bereits angemeldet · {{count}} Team(s)",
       "another": "Weiteres Team anmelden",
@@ -995,7 +995,11 @@
       "left": "{{remaining}} Platz/Plätze frei",
       "closes": "Schluss am {{date}}",
       "deadline": "Anmeldeschluss: {{date}}",
-      "categories": "{{count}} Kategorien"
+      "categories": "{{count}} Kategorien",
+      "freeOne": "{{count}} Platz frei",
+      "freeMany": "{{count}} Plätze frei",
+      "fullOne": "{{count}} voll",
+      "fullMany": "{{count}} voll"
     }
   },
   "myRegistrations": {

@@ -170,6 +170,7 @@
 
 .home-page__registration-title {
   display: flex;
+  flex: 1 1 8rem;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -189,7 +190,7 @@
   width: 100%;
   padding: var(--ap-space-2) var(--ap-space-3);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: inherit;
   text-align: start;
@@ -237,7 +238,8 @@
 }
 
 .home-page__registration-cta {
-  padding: var(--ap-space-2) var(--ap-space-4);
+  flex-shrink: 0;
+  padding: var(--ap-space-2) var(--ap-space-3);
   font-weight: 700;
   color: var(--ap-button-primary-fg, var(--ap-color-on-primary));
   text-decoration: none;
@@ -392,4 +394,55 @@
 // A category with a set number of places: its fill bar, full width.
 .home-page__registration-categories .home-page__registration-fill {
   display: block;
+}
+
+// Under a full category's bar: "Complet · liste d'attente".
+.home-page__registration-full {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ap-color-warning);
+}
+
+// Several categories: each in a small card.
+.home-page__registration-categories--cards {
+  gap: var(--ap-space-2);
+
+  > li {
+    align-items: center;
+    padding: var(--ap-space-2) var(--ap-space-3);
+    background: color-mix(in srgb, var(--ap-color-bg) 55%, var(--ap-color-surface));
+    border: var(--ap-border-width) solid var(--ap-color-border);
+    border-radius: 12px;
+  }
+}
+
+// A category's name as a small label, like the compact fill bar's.
+.home-page__registration-label {
+  padding: 2px var(--ap-space-2);
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--ap-color-primary) 18%, transparent);
+  border: var(--ap-border-width) solid color-mix(in srgb, var(--ap-color-primary) 40%, transparent);
+  border-radius: 999px;
+}
+
+// Phones: smaller title and summary so each holds on one line.
+@media (max-width: 480px) {
+  .home-page__registration h2 {
+    font-size: 1.05rem;
+  }
+
+  .home-page__registration-deadline {
+    font-size: 0.75rem;
+  }
+
+  .home-page__registration-toggle {
+    font-size: 0.8rem;
+  }
+
+  .home-page__registration-cta {
+    font-size: 0.85rem;
+  }
 }

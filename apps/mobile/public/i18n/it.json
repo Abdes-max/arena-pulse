@@ -987,7 +987,7 @@
       "cta": "Preiscriviti",
       "mySpace": "Il mio spazio responsabile",
       "unlimited": "Posti disponibili",
-      "full": "Completo · lista d’attesa",
+      "full": "Completo · puoi metterti in lista d’attesa",
       "places": "{{remaining}} posto/i su {{total}}",
       "alreadyRegistered": "Già iscritto · {{count}} squadra/e",
       "another": "Iscrivi un'altra squadra",
@@ -995,7 +995,11 @@
       "left": "{{remaining}} posto/i rimasto/i",
       "closes": "chiusura il {{date}}",
       "deadline": "Chiusura il {{date}}",
-      "categories": "{{count}} categorie"
+      "categories": "{{count}} categorie",
+      "freeOne": "{{count}} posto libero",
+      "freeMany": "{{count}} posti liberi",
+      "fullOne": "{{count}} al completo",
+      "fullMany": "{{count}} al completo"
     }
   },
   "myRegistrations": {

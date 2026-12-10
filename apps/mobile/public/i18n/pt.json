@@ -987,7 +987,7 @@
       "cta": "Pré-inscrever-se",
       "mySpace": "Meu espaço de responsável",
       "unlimited": "Vagas disponíveis",
-      "full": "Completo · lista de espera",
+      "full": "Completo · pode entrar na lista de espera",
       "places": "{{remaining}} vaga(s) de {{total}}",
       "alreadyRegistered": "Já inscrito · {{count}} equipa(s)",
       "another": "Inscrever outra equipa",
@@ -995,7 +995,11 @@
       "left": "{{remaining}} vaga(s) restante(s)",
       "closes": "fecha a {{date}}",
       "deadline": "Encerra em {{date}}",
-      "categories": "{{count}} categorias"
+      "categories": "{{count}} categorias",
+      "freeOne": "{{count}} vaga livre",
+      "freeMany": "{{count}} vagas livres",
+      "fullOne": "{{count}} completa",
+      "fullMany": "{{count}} completas"
     }
   },
   "myRegistrations": {

@@ -63,15 +63,24 @@ export class HomePage {
     () => (this.registration()?.categories.length ?? 0) >= 3,
   );
 
-  // "4 catégories · 12 place(s) restante(s)" -- places only when every
-  // category has a limit.
+  // "4 catégories · 12 places libres · 1 complète" -- places only
+  // when every category has a limit.
   protected registrationSummary(categories: PublicRegistrationInfo['categories']): string {
     const t = (key: string, params?: Record<string, unknown>) =>
       this.transloco.translate('manager.home.' + key, params);
     const parts = [t('categories', { count: categories.length })];
+    const full = categories.filter((c) => c.remaining === 0).length;
+    if (full === categories.length) {
+      parts.push(t('full'));
+      return parts.join(' · ');
+    }
     if (categories.every((c) => c.remaining !== null)) {
       const remaining = categories.reduce((sum, c) => sum + (c.remaining ?? 0), 0);
-      parts.push(remaining === 0 ? t('full') : t('left', { remaining }));
+      parts.push(t(remaining === 1 ? 'freeOne' : 'freeMany', { count: remaining }));
+    }
+    // Full categories take requests on the waiting list: say so folded too.
+    if (full > 0) {
+      parts.push(t(full === 1 ? 'fullOne' : 'fullMany', { count: full }));
     }
     return parts.join(' · ');
   }

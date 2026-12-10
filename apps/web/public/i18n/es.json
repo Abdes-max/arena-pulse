@@ -305,7 +305,7 @@
       "title": "Inscripciones abiertas",
       "cta": "Preinscribirse",
       "unlimited": "Plazas disponibles",
-      "full": "Completo · lista de espera",
+      "full": "Completo · puede apuntarse a la lista de espera",
       "places": "{{remaining}} plaza(s) de {{total}}",
       "payment": "Pago",
       "mySpace": "Mi espacio de responsable",
@@ -315,7 +315,11 @@
       "left": "{{remaining}} plaza(s) libre(s)",
       "closes": "cierre el {{date}}",
       "deadline": "Cierre el {{date}}",
-      "categories": "{{count}} categorías"
+      "categories": "{{count}} categorías",
+      "freeOne": "{{count}} plaza libre",
+      "freeMany": "{{count}} plazas libres",
+      "fullOne": "{{count}} completa",
+      "fullMany": "{{count}} completas"
     }
   },
   "schedule": {

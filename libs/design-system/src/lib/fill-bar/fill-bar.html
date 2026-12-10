@@ -1,6 +1,10 @@
 @if (compact()) {
   <!-- One line: name, thin bar, count (and an optional short note, e.g. the fee). -->
-  <div class="ap-fill-bar ap-fill-bar--compact" [class.ap-fill-bar--full]="full()">
+  <div
+    class="ap-fill-bar ap-fill-bar--compact"
+    [class.ap-fill-bar--full]="full()"
+    [class.ap-fill-bar--with-note]="note() !== null"
+  >
     <strong class="ap-fill-bar__name">{{ label() }}</strong>
     <div
       class="ap-fill-bar__track"
@@ -13,7 +17,8 @@
       <span class="ap-fill-bar__fill" [style.width.%]="percent()"></span>
     </div>
     <span class="ap-fill-bar__count">{{ filled() }}/{{ total() }}</span>
-    @if (note()) {
+    <!-- '' keeps an empty note column, so bars line up in a list where only some rows have one. -->
+    @if (note() !== null) {
       <span class="ap-fill-bar__note">{{ note() }}</span>
     }
   </div>

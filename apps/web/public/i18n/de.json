@@ -305,7 +305,7 @@
       "title": "Anmeldung offen",
       "cta": "Voranmelden",
       "unlimited": "Plätze verfügbar",
-      "full": "Ausgebucht · Warteliste",
+      "full": "Ausgebucht · Sie können sich auf die Warteliste setzen",
       "places": "{{remaining}} Platz/Plätze von {{total}}",
       "payment": "Zahlung",
       "mySpace": "Mein Verantwortlichen-Bereich",
@@ -315,7 +315,11 @@
       "left": "{{remaining}} Platz/Plätze frei",
       "closes": "Schluss am {{date}}",
       "deadline": "Anmeldeschluss: {{date}}",
-      "categories": "{{count}} Kategorien"
+      "categories": "{{count}} Kategorien",
+      "freeOne": "{{count}} Platz frei",
+      "freeMany": "{{count}} Plätze frei",
+      "fullOne": "{{count}} voll",
+      "fullMany": "{{count}} voll"
     }
   },
   "schedule": {

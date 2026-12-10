@@ -407,7 +407,7 @@
       "title": "Registration open",
       "cta": "Pre-register",
       "unlimited": "Places available",
-      "full": "Full · waiting list",
+      "full": "Full · you can join the waiting list",
       "places": "{{remaining}} place(s) out of {{total}}",
       "payment": "Payment",
       "mySpace": "My team manager space",
@@ -417,7 +417,11 @@
       "left": "{{remaining}} place(s) left",
       "closes": "closes {{date}}",
       "deadline": "Closes {{date}}",
-      "categories": "{{count}} categories"
+      "categories": "{{count}} categories",
+      "freeOne": "{{count}} place left",
+      "freeMany": "{{count}} places left",
+      "fullOne": "{{count}} full",
+      "fullMany": "{{count}} full"
     }
   },
   "schedule": {

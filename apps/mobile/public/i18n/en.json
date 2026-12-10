@@ -987,7 +987,7 @@
       "cta": "Pre-register",
       "mySpace": "My team manager space",
       "unlimited": "Places available",
-      "full": "Full · waiting list",
+      "full": "Full · you can join the waiting list",
       "places": "{{remaining}} place(s) out of {{total}}",
       "alreadyRegistered": "Already registered · {{count}} team(s)",
       "another": "Register another team",
@@ -995,7 +995,11 @@
       "left": "{{remaining}} place(s) left",
       "closes": "closes {{date}}",
       "deadline": "Closes {{date}}",
-      "categories": "{{count}} categories"
+      "categories": "{{count}} categories",
+      "freeOne": "{{count}} place left",
+      "freeMany": "{{count}} places left",
+      "fullOne": "{{count}} full",
+      "fullMany": "{{count}} full"
     }
   },
   "myRegistrations": {
