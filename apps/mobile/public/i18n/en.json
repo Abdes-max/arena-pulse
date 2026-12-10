@@ -420,7 +420,7 @@
           "desc": "Accessible by link only."
         },
         "publishTitle": "Publish",
-        "paymentHint": "If your free tier is exceeded, a secure Stripe payment will be offered before publishing.",
+        "paymentHint": "If your free tier is exceeded, payment will be offered before publishing.",
         "planTitle": "Plan",
         "planLoading": "Loading…",
         "planActive": "Annual subscription active until {{date}}. Every publication of yours is free.",

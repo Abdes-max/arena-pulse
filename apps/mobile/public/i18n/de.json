@@ -420,7 +420,7 @@
           "desc": "Nur über einen Link zugänglich."
         },
         "publishTitle": "Veröffentlichung",
-        "paymentHint": "Wird Ihr kostenloses Kontingent überschritten, wird Ihnen vor der Veröffentlichung eine sichere Stripe-Zahlung angeboten.",
+        "paymentHint": "Wird Ihr kostenloses Kontingent überschritten, wird Ihnen vor der Veröffentlichung die Zahlung angeboten.",
         "planTitle": "Plan",
         "planLoading": "Wird geladen…",
         "planActive": "Jahresabonnement aktiv bis {{date}}. Alle Ihre Veröffentlichungen sind kostenlos.",

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, InjectionToken, inject } from '@angular/core';
 import {
   PRODUCT_CATEGORY,
   PURCHASES_ERROR_CODE,
@@ -13,6 +13,16 @@ import {
   storeBillingAvailable,
 } from '../../core/native-platform.util';
 import { IapProductId } from './models';
+
+/**
+ * The RevenueCat SDK, injected so unit tests can swap it for a fake: the
+ * Angular test runner shares module mocks across spec files, which made a
+ * vi.mock of the package unreliable (the real web plugin sometimes loaded).
+ */
+export const PURCHASES = new InjectionToken<typeof Purchases>('PURCHASES', {
+  providedIn: 'root',
+  factory: () => Purchases,
+});
 
 /** Thrown by purchase() when the organizer dismissed the store's native purchase sheet themselves -- a normal, silent outcome (never a bug, never shown as an error), distinct from every other rejection. */
 export class IapCancelledError extends Error {
@@ -54,6 +64,7 @@ export class IapService {
   static readonly ANDROID_LAUNCH_OFFER_ID = 'launch-50';
 
   private readonly platform = inject(NATIVE_PLATFORM);
+  private readonly purchases = inject(PURCHASES);
   private configuredForUserId: string | null = null;
 
   /**
@@ -75,7 +86,7 @@ export class IapService {
       ? environment.revenueCatAndroidApiKey
       : environment.revenueCatApiKey;
     try {
-      await Purchases.configure({ apiKey, appUserID: userId });
+      await this.purchases.configure({ apiKey, appUserID: userId });
       this.configuredForUserId = userId;
     } catch (error) {
       console.warn('RevenueCat configure failed', error);
@@ -95,24 +106,16 @@ export class IapService {
    * misconfigured in the store console, etc.).
    */
   async purchase(productId: IapProductId, options: { launchOffer?: boolean } = {}): Promise<void> {
-    const { products } = await Purchases.getProducts({
-      productIdentifiers: [productId],
-      // Ignored on iOS; Google Play lists one-time products apart.
-      type:
-        productId === 'annual_subscription'
-          ? PRODUCT_CATEGORY.SUBSCRIPTION
-          : PRODUCT_CATEGORY.NON_SUBSCRIPTION,
-    });
-    const product = products[0];
+    const product = await this.storeProduct(productId);
     if (!product) {
       throw new Error(`IAP product not found in the store: ${productId}`);
     }
     try {
       const offer = options.launchOffer ? this.androidLaunchOffer(product) : null;
       if (offer) {
-        await Purchases.purchaseSubscriptionOption({ subscriptionOption: offer });
+        await this.purchases.purchaseSubscriptionOption({ subscriptionOption: offer });
       } else {
-        await Purchases.purchaseStoreProduct({ product });
+        await this.purchases.purchaseStoreProduct({ product });
       }
     } catch (error) {
       // Capacitor plugin rejections aren't typed as PurchasesError at the
@@ -128,6 +131,32 @@ export class IapService {
       }
       throw error;
     }
+  }
+
+  /**
+   * The product's price as the store will charge it, formatted by the store
+   * ("18,99 €"): the store's price points differ slightly from the web
+   * prices (Stripe), and the price shown before the native sheet must be
+   * the one charged. Null when the store can't tell (not configured, offline).
+   */
+  async storePrice(productId: IapProductId): Promise<string | null> {
+    try {
+      return (await this.storeProduct(productId))?.priceString ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async storeProduct(productId: IapProductId): Promise<PurchasesStoreProduct | null> {
+    const { products } = await this.purchases.getProducts({
+      productIdentifiers: [productId],
+      // Ignored on iOS; Google Play lists one-time products apart.
+      type:
+        productId === 'annual_subscription'
+          ? PRODUCT_CATEGORY.SUBSCRIPTION
+          : PRODUCT_CATEGORY.NON_SUBSCRIPTION,
+    });
+    return products[0] ?? null;
   }
 
   /** The launch offer among a Google Play subscription's options ("<basePlanId>:<offerId>"), if any. */
@@ -153,6 +182,6 @@ export class IapService {
     if (!isIosNative(this.platform())) {
       return;
     }
-    await Purchases.presentCodeRedemptionSheet();
+    await this.purchases.presentCodeRedemptionSheet();
   }
 }
