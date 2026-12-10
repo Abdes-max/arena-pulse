@@ -1594,9 +1594,11 @@ export class OrganizerTournamentWizardPage {
     if (this.isIosNative) {
       return;
     }
-    if (this.storeBilling) {
+    const status = this.subscriptionStatus();
+    if (this.storeBilling && status?.status === 'ACTIVE' && status.billedBy === 'GOOGLE_PLAY') {
       // Android, subscribed through Google Play: cancelling/managing it is
-      // Play's own subscriptions page.
+      // Play's own subscriptions page. Paid by card on the web (Stripe), it
+      // stays the web app's page below.
       window.open(
         `https://play.google.com/store/account/subscriptions?sku=annual_subscription&package=${ANDROID_PACKAGE_NAME}`,
         '_blank',

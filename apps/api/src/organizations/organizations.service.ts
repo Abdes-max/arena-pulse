@@ -28,6 +28,24 @@ import {
 
 const SUBSCRIPTION_DURATION_YEARS = 1;
 
+/**
+ * Where an active subscription is billed, so each app opens the right
+ * management page (Stripe -> the web app; a store -> that store's own
+ * subscriptions page). RevenueCat stores no store name on the row: a Google
+ * Play order id always starts with `GPA.`, an App Store transaction id is
+ * numeric.
+ */
+export function subscriptionBilledBy(
+  revenueCatTransactionId: string | null,
+): 'STRIPE' | 'APP_STORE' | 'GOOGLE_PLAY' {
+  if (!revenueCatTransactionId) {
+    return 'STRIPE';
+  }
+  return revenueCatTransactionId.startsWith('GPA.')
+    ? 'GOOGLE_PLAY'
+    : 'APP_STORE';
+}
+
 @Injectable()
 export class OrganizationsService {
   private readonly logger = new Logger(OrganizationsService.name);
@@ -360,6 +378,7 @@ export class OrganizationsService {
         status: 'ACTIVE' as const,
         startsAt: active.startsAt,
         expiresAt: active.expiresAt,
+        billedBy: subscriptionBilledBy(active.revenueCatTransactionId),
       };
     }
     // A Stripe Checkout session expires after 24 h: an older pending row is

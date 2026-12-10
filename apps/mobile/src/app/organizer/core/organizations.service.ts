@@ -27,6 +27,8 @@ export interface OrganizationSubscriptionActive {
   status: 'ACTIVE';
   startsAt: string;
   expiresAt: string;
+  /** Where it is billed -- picks the management page (API's subscriptionBilledBy). */
+  billedBy?: 'STRIPE' | 'APP_STORE' | 'GOOGLE_PLAY';
 }
 
 export type OrganizationSubscriptionStatus =
