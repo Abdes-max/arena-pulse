@@ -993,7 +993,9 @@
       "another": "Iscrivi un'altra squadra",
       "barLabel": "Iscrizioni {{name}}",
       "left": "{{remaining}} posto/i rimasto/i",
-      "closes": "chiusura il {{date}}"
+      "closes": "chiusura il {{date}}",
+      "deadline": "Chiusura il {{date}}",
+      "categories": "{{count}} categorie"
     }
   },
   "myRegistrations": {

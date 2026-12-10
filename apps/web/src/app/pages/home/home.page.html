@@ -3,7 +3,14 @@
     @if (r.open) {
       <section class="home-page__registration">
         <div class="home-page__registration-head">
-          <h2>{{ 'home.registration.title' | transloco }}</h2>
+          <div class="home-page__registration-title">
+            <h2>{{ 'home.registration.title' | transloco }}</h2>
+            @if (closesOn(r.closesAt); as date) {
+              <span class="home-page__registration-deadline">{{
+                'home.registration.deadline' | transloco: { date }
+              }}</span>
+            }
+          </div>
           <span class="home-page__registration-actions">
             @if (myTeams() > 0) {
               <!-- Already registered: the manager's space, and more teams if allowed. -->
@@ -25,39 +32,55 @@
             }
           </span>
         </div>
-        <ul class="home-page__registration-categories">
-          @for (c of r.categories; track c.id) {
-            @if (c.maxTeams && c.remaining !== null) {
-              <li class="home-page__registration-fill">
-                <ap-fill-bar
-                  [label]="'home.registration.barLabel' | transloco: { name: c.name }"
-                  [filled]="c.maxTeams - c.remaining"
-                  [total]="c.maxTeams"
-                  [note]="fillNote(c, r.closesAt)"
-                />
-              </li>
-            } @else {
-              <li>
-                <strong>{{ c.name }}</strong>
-                <span>
-                  @if (c.remaining === null) {
-                    {{ 'home.registration.unlimited' | transloco }}
-                  } @else if (c.remaining === 0) {
-                    {{ 'home.registration.full' | transloco }}
-                  } @else {
-                    {{
-                      'home.registration.places'
-                        | transloco: { remaining: c.remaining, total: c.maxTeams }
-                    }}
-                  }
-                  @if (formatFee(c.feeCents, c.currency); as fee) {
-                    · {{ fee }}
-                  }
-                </span>
-              </li>
+        @if (categoriesFoldable()) {
+          <!-- 3 categories or more: a one-line summary that unfolds the list. -->
+          <button
+            type="button"
+            class="home-page__registration-toggle"
+            [attr.aria-expanded]="categoriesOpen()"
+            aria-controls="home-registration-categories"
+            (click)="categoriesOpen.set(!categoriesOpen())"
+          >
+            <span>{{ registrationSummary(r.categories) }}</span>
+            <span class="home-page__registration-chevron" aria-hidden="true"></span>
+          </button>
+        }
+        @if (!categoriesFoldable() || categoriesOpen()) {
+          <ul id="home-registration-categories" class="home-page__registration-categories">
+            @for (c of r.categories; track c.id) {
+              @if (c.maxTeams && c.remaining !== null) {
+                <li class="home-page__registration-fill">
+                  <ap-fill-bar
+                    [compact]="true"
+                    [label]="c.name"
+                    [filled]="c.maxTeams - c.remaining"
+                    [total]="c.maxTeams"
+                    [note]="formatFee(c.feeCents, c.currency)"
+                  />
+                </li>
+              } @else {
+                <li>
+                  <strong>{{ c.name }}</strong>
+                  <span>
+                    @if (c.remaining === null) {
+                      {{ 'home.registration.unlimited' | transloco }}
+                    } @else if (c.remaining === 0) {
+                      {{ 'home.registration.full' | transloco }}
+                    } @else {
+                      {{
+                        'home.registration.places'
+                          | transloco: { remaining: c.remaining, total: c.maxTeams }
+                      }}
+                    }
+                    @if (formatFee(c.feeCents, c.currency); as fee) {
+                      · {{ fee }}
+                    }
+                  </span>
+                </li>
+              }
             }
-          }
-        </ul>
+          </ul>
+        }
         @if (r.paymentInfo) {
           <p class="home-page__registration-payment">
             <strong>{{ 'home.registration.payment' | transloco }} :</strong> {{ r.paymentInfo }}

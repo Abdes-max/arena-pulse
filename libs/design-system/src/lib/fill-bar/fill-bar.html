@@ -1,19 +1,40 @@
-<div class="ap-fill-bar" [class.ap-fill-bar--full]="full()">
-  <div class="ap-fill-bar__head">
-    <strong>{{ label() }}</strong>
+@if (compact()) {
+  <!-- One line: name, thin bar, count (and an optional short note, e.g. the fee). -->
+  <div class="ap-fill-bar ap-fill-bar--compact" [class.ap-fill-bar--full]="full()">
+    <strong class="ap-fill-bar__name">{{ label() }}</strong>
+    <div
+      class="ap-fill-bar__track"
+      role="progressbar"
+      [attr.aria-label]="label()"
+      [attr.aria-valuenow]="filled()"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="total()"
+    >
+      <span class="ap-fill-bar__fill" [style.width.%]="percent()"></span>
+    </div>
     <span class="ap-fill-bar__count">{{ filled() }}/{{ total() }}</span>
+    @if (note()) {
+      <span class="ap-fill-bar__note">{{ note() }}</span>
+    }
   </div>
-  <div
-    class="ap-fill-bar__track"
-    role="progressbar"
-    [attr.aria-label]="label()"
-    [attr.aria-valuenow]="filled()"
-    aria-valuemin="0"
-    [attr.aria-valuemax]="total()"
-  >
-    <span class="ap-fill-bar__fill" [style.width.%]="percent()"></span>
+} @else {
+  <div class="ap-fill-bar" [class.ap-fill-bar--full]="full()">
+    <div class="ap-fill-bar__head">
+      <strong>{{ label() }}</strong>
+      <span class="ap-fill-bar__count">{{ filled() }}/{{ total() }}</span>
+    </div>
+    <div
+      class="ap-fill-bar__track"
+      role="progressbar"
+      [attr.aria-label]="label()"
+      [attr.aria-valuenow]="filled()"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="total()"
+    >
+      <span class="ap-fill-bar__fill" [style.width.%]="percent()"></span>
+    </div>
+    @if (note()) {
+      <p class="ap-fill-bar__note">{{ note() }}</p>
+    }
   </div>
-  @if (note()) {
-    <p class="ap-fill-bar__note">{{ note() }}</p>
-  }
-</div>
+}
