@@ -111,6 +111,7 @@
 
 .home-page__registration-title {
   display: flex;
+  flex: 1 1 8rem;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -130,7 +131,7 @@
   width: 100%;
   padding: var(--ap-space-2) var(--ap-space-3);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: inherit;
   text-align: start;
@@ -239,4 +240,27 @@
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--ap-color-warning);
+}
+
+// Several categories: each in a small card.
+.home-page__registration-categories--cards {
+  gap: var(--ap-space-2);
+
+  > li {
+    align-items: center;
+    padding: var(--ap-space-2) var(--ap-space-3);
+    background: color-mix(in srgb, var(--ap-color-bg) 55%, var(--ap-color-surface));
+    border: var(--ap-border-width) solid var(--ap-color-border);
+    border-radius: 12px;
+  }
+}
+
+// A category's name as a small label, like the compact fill bar's.
+.home-page__registration-label {
+  padding: 2px var(--ap-space-2);
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--ap-color-primary) 18%, transparent);
+  border: var(--ap-border-width) solid color-mix(in srgb, var(--ap-color-primary) 40%, transparent);
+  border-radius: 999px;
 }

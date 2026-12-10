@@ -996,7 +996,10 @@
       "closes": "clôture le {{date}}",
       "deadline": "Clôture le {{date}}",
       "categories": "{{count}} catégories",
-      "fullCount": "{{count}} complète(s)"
+      "freeOne": "{{count}} place libre",
+      "freeMany": "{{count}} places libres",
+      "fullOne": "{{count}} complète",
+      "fullMany": "{{count}} complètes"
     }
   },
   "myRegistrations": {

@@ -316,7 +316,10 @@
       "closes": "chiusura il {{date}}",
       "deadline": "Chiusura il {{date}}",
       "categories": "{{count}} categorie",
-      "fullCount": "{{count}} al completo"
+      "freeOne": "{{count}} posto libero",
+      "freeMany": "{{count}} posti liberi",
+      "fullOne": "{{count}} al completo",
+      "fullMany": "{{count}} al completo"
     }
   },
   "schedule": {

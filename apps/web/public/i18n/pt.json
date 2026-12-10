@@ -316,7 +316,10 @@
       "closes": "fecha a {{date}}",
       "deadline": "Encerra em {{date}}",
       "categories": "{{count}} categorias",
-      "fullCount": "{{count}} completa(s)"
+      "freeOne": "{{count}} vaga livre",
+      "freeMany": "{{count}} vagas livres",
+      "fullOne": "{{count}} completa",
+      "fullMany": "{{count}} completas"
     }
   },
   "schedule": {

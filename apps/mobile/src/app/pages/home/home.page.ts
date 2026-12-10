@@ -63,7 +63,7 @@ export class HomePage {
     () => (this.registration()?.categories.length ?? 0) >= 3,
   );
 
-  // "4 catégories · 12 place(s) restante(s) · 1 complète(s)" -- places only
+  // "4 catégories · 12 places libres · 1 complète" -- places only
   // when every category has a limit.
   protected registrationSummary(categories: PublicRegistrationInfo['categories']): string {
     const t = (key: string, params?: Record<string, unknown>) =>
@@ -76,11 +76,11 @@ export class HomePage {
     }
     if (categories.every((c) => c.remaining !== null)) {
       const remaining = categories.reduce((sum, c) => sum + (c.remaining ?? 0), 0);
-      parts.push(t('left', { remaining }));
+      parts.push(t(remaining === 1 ? 'freeOne' : 'freeMany', { count: remaining }));
     }
     // Full categories take requests on the waiting list: say so folded too.
     if (full > 0) {
-      parts.push(t('fullCount', { count: full }));
+      parts.push(t(full === 1 ? 'fullOne' : 'fullMany', { count: full }));
     }
     return parts.join(' · ');
   }

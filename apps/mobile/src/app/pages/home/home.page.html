@@ -37,7 +37,11 @@
             </button>
           }
           @if (!categoriesFoldable() || categoriesOpen()) {
-            <ul id="home-registration-categories" class="home-page__registration-categories">
+            <ul
+              id="home-registration-categories"
+              class="home-page__registration-categories"
+              [class.home-page__registration-categories--cards]="r.categories.length > 1"
+            >
               @for (c of r.categories; track c.id) {
                 @if (c.maxTeams && c.remaining !== null) {
                   <li class="home-page__registration-fill">
@@ -56,7 +60,7 @@
                   </li>
                 } @else {
                   <li>
-                    <strong>{{ c.name }}</strong>
+                    <strong class="home-page__registration-label">{{ c.name }}</strong>
                     <span>
                       @if (c.remaining === null) {
                         {{ 'manager.home.unlimited' | transloco }}
