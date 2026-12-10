@@ -3,20 +3,34 @@ import { RouterLink } from '@angular/router';
 import { Badge, Button, Select, SelectOption, TextField, TypeToConfirm } from 'design-system';
 import { SuperAdminService } from '../../core/super-admin.service';
 import { SuperAdminUserRow } from '../../core/models';
+import { SnackbarService } from '../../../core/snackbar.service';
+import { SuperAdminBulkBar } from '../../shared/bulk-bar';
 import { SuperAdminFilterBar } from '../../shared/filter-bar';
+import { rowSelection } from '../../shared/row-selection';
+import { runBulk } from '../../shared/run-bulk';
 import { isInPeriod, matchesText, PERIOD_OPTIONS, PeriodFilter } from '../../shared/list-filters';
 import { queryFilter } from '../../shared/query-filter';
 import { matchesTestFilter, TEST_FILTER_OPTIONS } from '../../shared/list-filters';
 
 @Component({
   selector: 'app-super-admin-users-page',
-  imports: [RouterLink, Badge, Button, Select, TextField, TypeToConfirm, SuperAdminFilterBar],
+  imports: [
+    RouterLink,
+    Badge,
+    Button,
+    Select,
+    TextField,
+    TypeToConfirm,
+    SuperAdminFilterBar,
+    SuperAdminBulkBar,
+  ],
   templateUrl: './super-admin-users.page.html',
   styleUrl: './super-admin-users.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SuperAdminUsersPage {
   private readonly superAdminService = inject(SuperAdminService);
+  private readonly snackbar = inject(SnackbarService);
 
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
@@ -88,8 +102,61 @@ export class SuperAdminUsersPage {
       ),
   );
 
+  // Bulk actions on the checked rows (visible ones only).
+  protected readonly selection = rowSelection(() => this.filtered().map((user) => user.id));
+  protected readonly bulkBusy = signal(false);
+  protected readonly bulkDeleteOpen = signal(false);
+
   constructor() {
     void this.load();
+  }
+
+  protected async bulkVerify(): Promise<void> {
+    const unverified = new Set(
+      this.users()
+        .filter((u) => !u.emailVerifiedAt)
+        .map((u) => u.id),
+    );
+    const ids = this.selection.ids().filter((id) => unverified.has(id));
+    if (ids.length === 0) {
+      this.snackbar.success('Tous les comptes sélectionnés sont déjà vérifiés.');
+      return;
+    }
+    await this.runBulk(
+      ids,
+      (id) => this.superAdminService.verifyUserEmail(id, true),
+      'e-mail(s) vérifié(s)',
+    );
+  }
+
+  protected async bulkDelete(): Promise<void> {
+    await this.runBulk(
+      this.selection.ids(),
+      (id) => this.superAdminService.deleteUser(id, 'SUPPRIMER', true),
+      'compte(s) supprimé(s)',
+    );
+    this.bulkDeleteOpen.set(false);
+  }
+
+  private async runBulk(
+    ids: string[],
+    action: (id: string) => Promise<unknown>,
+    doneLabel: string,
+  ): Promise<void> {
+    if (this.bulkBusy()) {
+      return;
+    }
+    this.bulkBusy.set(true);
+    try {
+      await runBulk(ids, action, this.snackbar, doneLabel);
+      this.selection.clear();
+      // Reloaded: a deleted account can take its organizations with it.
+      this.users.set(await this.superAdminService.listUsers());
+    } catch {
+      this.errorMessage.set('Impossible de recharger les comptes.');
+    } finally {
+      this.bulkBusy.set(false);
+    }
   }
 
   protected resetFilters(): void {

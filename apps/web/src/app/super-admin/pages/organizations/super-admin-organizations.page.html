@@ -60,9 +60,84 @@
     @if (filtered().length === 0) {
       <p>Aucune organisation ne correspond aux filtres.</p>
     } @else {
+      @if (selection.count() > 0) {
+        <app-super-admin-bulk-bar
+          [count]="selection.count()"
+          [busy]="bulkBusy()"
+          (selectionCleared)="selection.clear()"
+        >
+          <ap-button
+            type="button"
+            size="sm"
+            variant="secondary"
+            [disabled]="bulkBusy()"
+            (click)="bulk('suspend')"
+          >
+            Suspendre
+          </ap-button>
+          <ap-button
+            type="button"
+            size="sm"
+            variant="secondary"
+            [disabled]="bulkBusy()"
+            (click)="bulk('reactivate')"
+          >
+            Réactiver
+          </ap-button>
+          <ap-button
+            type="button"
+            size="sm"
+            variant="secondary"
+            [disabled]="bulkBusy()"
+            (click)="bulk('markTest')"
+          >
+            Marquer démo / test
+          </ap-button>
+          <ap-button
+            type="button"
+            size="sm"
+            variant="secondary"
+            [disabled]="bulkBusy()"
+            (click)="bulk('unmarkTest')"
+          >
+            Retirer le marquage test
+          </ap-button>
+          <ap-button
+            type="button"
+            size="sm"
+            variant="secondary"
+            [disabled]="bulkBusy()"
+            (click)="bulkDeleteOpen.set(true)"
+          >
+            Supprimer
+          </ap-button>
+        </app-super-admin-bulk-bar>
+        @if (bulkDeleteOpen()) {
+          <div class="super-admin-organizations-page__bulk-delete">
+            <p>
+              Supprime définitivement {{ selection.count() }} organisation(s) avec leurs membres,
+              tournois, équipes et joueurs. Irréversible.
+            </p>
+            <ap-type-to-confirm
+              [pending]="bulkBusy()"
+              (confirm)="bulk('delete')"
+              (cancelled)="bulkDeleteOpen.set(false)"
+            />
+          </div>
+        }
+      }
       <table class="super-admin-organizations-page__table">
         <thead>
           <tr>
+            <th class="super-admin-organizations-page__check">
+              <input
+                type="checkbox"
+                aria-label="Tout sélectionner"
+                [checked]="selection.allSelected()"
+                [indeterminate]="selection.someSelected()"
+                (change)="selection.toggleAll()"
+              />
+            </th>
             <th>Nom</th>
             <th>Membres</th>
             <th>Tournois</th>
@@ -74,7 +149,15 @@
         </thead>
         <tbody>
           @for (organization of filtered(); track organization.id) {
-            <tr>
+            <tr [class.is-selected]="selection.isSelected(organization.id)">
+              <td class="super-admin-organizations-page__check">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Sélectionner ' + organization.name"
+                  [checked]="selection.isSelected(organization.id)"
+                  (change)="selection.toggle(organization.id)"
+                />
+              </td>
               <td>
                 {{ organization.name }}
                 @if (organization.isTest) {

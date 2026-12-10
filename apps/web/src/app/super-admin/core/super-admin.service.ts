@@ -1,7 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { SILENT_FEEDBACK } from '../../core/feedback.interceptor';
 import {
   SuperAdminOrganizationDetail,
   SuperAdminOrganizationRow,
@@ -16,6 +17,11 @@ import {
 export class SuperAdminService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/super-admin`;
+
+  /** Bulk actions: one summary snackbar instead of one per request (see runBulk). */
+  private context(silent: boolean): HttpContext {
+    return new HttpContext().set(SILENT_FEEDBACK, silent);
+  }
 
   getStats(
     params: { period?: string; from?: string; to?: string; includeTest?: string } = {},
@@ -62,33 +68,43 @@ export class SuperAdminService {
     );
   }
 
-  suspendOrganization(organizationId: string): Promise<void> {
-    return firstValueFrom(
-      this.http.post<void>(`${this.base}/organizations/${organizationId}/suspend`, {}),
-    );
-  }
-
-  /** Flags (or unflags) a demo / test organization, left out of the dashboard figures by default. */
-  setOrganizationTest(organizationId: string, isTest: boolean): Promise<void> {
+  suspendOrganization(organizationId: string, silent = false): Promise<void> {
     return firstValueFrom(
       this.http.post<void>(
-        `${this.base}/organizations/${organizationId}/${isTest ? 'mark-test' : 'unmark-test'}`,
+        `${this.base}/organizations/${organizationId}/suspend`,
         {},
+        { context: this.context(silent) },
       ),
     );
   }
 
-  reactivateOrganization(organizationId: string): Promise<void> {
+  /** Flags (or unflags) a demo / test organization, left out of the dashboard figures by default. */
+  setOrganizationTest(organizationId: string, isTest: boolean, silent = false): Promise<void> {
     return firstValueFrom(
-      this.http.post<void>(`${this.base}/organizations/${organizationId}/reactivate`, {}),
+      this.http.post<void>(
+        `${this.base}/organizations/${organizationId}/${isTest ? 'mark-test' : 'unmark-test'}`,
+        {},
+        { context: this.context(silent) },
+      ),
+    );
+  }
+
+  reactivateOrganization(organizationId: string, silent = false): Promise<void> {
+    return firstValueFrom(
+      this.http.post<void>(
+        `${this.base}/organizations/${organizationId}/reactivate`,
+        {},
+        { context: this.context(silent) },
+      ),
     );
   }
 
   /** Deletes the organization and everything under it (tournaments, teams, players, etc.) -- unconditional, no "last admin" guard (see SuperAdminOrganizationsService.deleteOrganizationCascade server-side). */
-  deleteOrganization(organizationId: string, confirmation: string): Promise<void> {
+  deleteOrganization(organizationId: string, confirmation: string, silent = false): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${this.base}/organizations/${organizationId}`, {
         body: { confirmation },
+        context: this.context(silent),
       }),
     );
   }
@@ -117,14 +133,23 @@ export class SuperAdminService {
     );
   }
 
-  verifyUserEmail(userId: string): Promise<void> {
-    return firstValueFrom(this.http.post<void>(`${this.base}/users/${userId}/verify-email`, {}));
+  verifyUserEmail(userId: string, silent = false): Promise<void> {
+    return firstValueFrom(
+      this.http.post<void>(
+        `${this.base}/users/${userId}/verify-email`,
+        {},
+        { context: this.context(silent) },
+      ),
+    );
   }
 
   /** Cascades any organization this account is the sole member of; blocked (409) if it's the last admin of a multi-member organization. */
-  deleteUser(userId: string, confirmation: string): Promise<void> {
+  deleteUser(userId: string, confirmation: string, silent = false): Promise<void> {
     return firstValueFrom(
-      this.http.delete<void>(`${this.base}/users/${userId}`, { body: { confirmation } }),
+      this.http.delete<void>(`${this.base}/users/${userId}`, {
+        body: { confirmation },
+        context: this.context(silent),
+      }),
     );
   }
 
@@ -159,10 +184,11 @@ export class SuperAdminService {
     );
   }
 
-  deleteTournament(tournamentId: string, confirmation: string): Promise<void> {
+  deleteTournament(tournamentId: string, confirmation: string, silent = false): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${this.base}/tournaments/${tournamentId}`, {
         body: { confirmation },
+        context: this.context(silent),
       }),
     );
   }

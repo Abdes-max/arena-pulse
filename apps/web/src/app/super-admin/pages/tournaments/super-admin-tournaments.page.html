@@ -72,9 +72,48 @@
     @if (filtered().length === 0) {
       <p>Aucun tournoi ne correspond aux filtres.</p>
     } @else {
+      @if (selection.count() > 0) {
+        <app-super-admin-bulk-bar
+          [count]="selection.count()"
+          [busy]="bulkBusy()"
+          (selectionCleared)="selection.clear()"
+        >
+          <ap-button
+            type="button"
+            size="sm"
+            variant="secondary"
+            [disabled]="bulkBusy()"
+            (click)="bulkDeleteOpen.set(true)"
+          >
+            Supprimer
+          </ap-button>
+        </app-super-admin-bulk-bar>
+        @if (bulkDeleteOpen()) {
+          <div class="super-admin-tournaments-page__bulk-delete">
+            <p>
+              Supprime définitivement {{ selection.count() }} tournoi(s) avec leurs équipes, joueurs
+              et matchs. Irréversible.
+            </p>
+            <ap-type-to-confirm
+              [pending]="bulkBusy()"
+              (confirm)="bulkDelete()"
+              (cancelled)="bulkDeleteOpen.set(false)"
+            />
+          </div>
+        }
+      }
       <table class="super-admin-tournaments-page__table">
         <thead>
           <tr>
+            <th class="super-admin-tournaments-page__check">
+              <input
+                type="checkbox"
+                aria-label="Tout sélectionner"
+                [checked]="selection.allSelected()"
+                [indeterminate]="selection.someSelected()"
+                (change)="selection.toggleAll()"
+              />
+            </th>
             <th>Nom</th>
             <th>Organisation</th>
             <th>Sport</th>
@@ -88,7 +127,15 @@
         </thead>
         <tbody>
           @for (tournament of filtered(); track tournament.id) {
-            <tr>
+            <tr [class.is-selected]="selection.isSelected(tournament.id)">
+              <td class="super-admin-tournaments-page__check">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Sélectionner ' + tournament.name"
+                  [checked]="selection.isSelected(tournament.id)"
+                  (change)="selection.toggle(tournament.id)"
+                />
+              </td>
               <td>
                 {{ tournament.name }}
                 @if (tournament.organizationIsTest) {

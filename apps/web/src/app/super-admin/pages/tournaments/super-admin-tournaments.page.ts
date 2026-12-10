@@ -1,9 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Badge, BadgeStatus, Select, SelectOption, TextField } from 'design-system';
+import {
+  Badge,
+  BadgeStatus,
+  Button,
+  Select,
+  SelectOption,
+  TextField,
+  TypeToConfirm,
+} from 'design-system';
+import { SnackbarService } from '../../../core/snackbar.service';
 import { SuperAdminService } from '../../core/super-admin.service';
 import { SuperAdminTournamentRow } from '../../core/models';
+import { SuperAdminBulkBar } from '../../shared/bulk-bar';
 import { SuperAdminFilterBar } from '../../shared/filter-bar';
+import { rowSelection } from '../../shared/row-selection';
+import { runBulk } from '../../shared/run-bulk';
 import {
   distinctOptions,
   isInPeriod,
@@ -26,13 +38,23 @@ const STATUS_TO_BADGE: Record<string, BadgeStatus> = {
 
 @Component({
   selector: 'app-super-admin-tournaments-page',
-  imports: [RouterLink, Badge, Select, TextField, SuperAdminFilterBar],
+  imports: [
+    RouterLink,
+    Badge,
+    Button,
+    Select,
+    TextField,
+    TypeToConfirm,
+    SuperAdminFilterBar,
+    SuperAdminBulkBar,
+  ],
   templateUrl: './super-admin-tournaments.page.html',
   styleUrl: './super-admin-tournaments.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SuperAdminTournamentsPage {
   private readonly superAdminService = inject(SuperAdminService);
+  private readonly snackbar = inject(SnackbarService);
 
   protected readonly statusBadge = STATUS_TO_BADGE;
   protected readonly loading = signal(true);
@@ -107,8 +129,34 @@ export class SuperAdminTournamentsPage {
       ),
   );
 
+  // Bulk deletion of the checked rows (visible ones only).
+  protected readonly selection = rowSelection(() => this.filtered().map((t) => t.id));
+  protected readonly bulkBusy = signal(false);
+  protected readonly bulkDeleteOpen = signal(false);
+
   constructor() {
     void this.load();
+  }
+
+  protected async bulkDelete(): Promise<void> {
+    if (this.bulkBusy()) {
+      return;
+    }
+    this.bulkBusy.set(true);
+    try {
+      const done = await runBulk(
+        this.selection.ids(),
+        (id) => this.superAdminService.deleteTournament(id, 'SUPPRIMER', true),
+        this.snackbar,
+        'tournoi(s) supprimé(s)',
+      );
+      const deleted = new Set(done);
+      this.tournaments.update((rows) => rows.filter((t) => !deleted.has(t.id)));
+      this.bulkDeleteOpen.set(false);
+      this.selection.clear();
+    } finally {
+      this.bulkBusy.set(false);
+    }
   }
 
   private async load(): Promise<void> {

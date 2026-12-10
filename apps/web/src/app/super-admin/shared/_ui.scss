@@ -66,3 +66,22 @@
   margin: 0 0 var(--ap-space-6);
   font-family: var(--ap-font-heading);
 }
+
+/** Checkbox column of a table with bulk actions (see rowSelection). */
+@mixin check-cell {
+  width: 2.5rem;
+
+  input {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--ap-color-primary);
+    cursor: pointer;
+  }
+}
+
+/** Checked row of a table with bulk actions. */
+@mixin selected-row {
+  tr.is-selected td {
+    background: color-mix(in srgb, var(--ap-color-primary) 10%, transparent);
+  }
+}
