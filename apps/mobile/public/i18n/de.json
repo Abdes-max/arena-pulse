@@ -987,7 +987,7 @@
       "cta": "Vormelden",
       "mySpace": "Mein Verantwortlichen-Bereich",
       "unlimited": "Plätze verfügbar",
-      "full": "Voll · Warteliste",
+      "full": "Ausgebucht · Sie können sich auf die Warteliste setzen",
       "places": "{{remaining}} von {{total}} Plätzen",
       "alreadyRegistered": "Bereits angemeldet · {{count}} Team(s)",
       "another": "Weiteres Team anmelden",
