@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { isIosNative } from './native-platform.util';
+import { NATIVE_PLATFORM, isIosNative } from './native-platform.util';
 
 type Gtag = (...args: unknown[]) => void;
 
@@ -43,12 +43,13 @@ export class AnalyticsService {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly platform = inject(NATIVE_PLATFORM);
   private started = false;
 
   start(): void {
     const measurementId = environment.gaMeasurementId;
     const window = this.document.defaultView;
-    if (this.started || !measurementId || !window || !isIosNative()) {
+    if (this.started || !measurementId || !window || !isIosNative(this.platform())) {
       return;
     }
     this.started = true;
