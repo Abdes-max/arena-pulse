@@ -309,6 +309,7 @@
       "places": "{{remaining}} Platz/Plätze von {{total}}",
       "payment": "Zahlung",
       "mySpace": "Mein Verantwortlichen-Bereich",
+      "mySpaceShort": "Mein Bereich",
       "alreadyRegistered": "Bereits angemeldet · {{count}} Team(s)",
       "another": "Weiteres Team anmelden",
       "barLabel": "Anmeldungen {{name}}",

@@ -987,6 +987,7 @@
       "title": "Anmeldungen offen",
       "cta": "Vormelden",
       "mySpace": "Mein Verantwortlichen-Bereich",
+      "mySpaceShort": "Mein Bereich",
       "unlimited": "Plätze verfügbar",
       "full": "Ausgebucht · Sie können sich auf die Warteliste setzen",
       "places": "{{remaining}} von {{total}} Plätzen",

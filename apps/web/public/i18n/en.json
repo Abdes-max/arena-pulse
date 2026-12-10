@@ -411,6 +411,7 @@
       "places": "{{remaining}} place(s) out of {{total}}",
       "payment": "Payment",
       "mySpace": "My team manager space",
+      "mySpaceShort": "My space",
       "alreadyRegistered": "Already registered · {{count}} team(s)",
       "another": "Register another team",
       "barLabel": "{{name}} registrations",

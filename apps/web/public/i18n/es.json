@@ -309,6 +309,7 @@
       "places": "{{remaining}} plaza(s) de {{total}}",
       "payment": "Pago",
       "mySpace": "Mi espacio de responsable",
+      "mySpaceShort": "Mi espacio",
       "alreadyRegistered": "Ya inscrito · {{count}} equipo(s)",
       "another": "Inscribir otro equipo",
       "barLabel": "Inscripciones {{name}}",

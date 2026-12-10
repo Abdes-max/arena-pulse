@@ -21,6 +21,10 @@
               >
                 {{ 'manager.home.cta' | transloco }}
               </a>
+            } @else {
+              <a class="home-page__registration-cta" routerLink="/espace-responsable">
+                {{ 'manager.home.mySpaceShort' | transloco }}
+              </a>
             }
           </div>
           @if (categoriesFoldable()) {
@@ -79,14 +83,11 @@
             </ul>
           }
           @if (myTeams() > 0) {
-            <!-- Already registered: the manager's space, and more teams if allowed. -->
+            <!-- Already registered (the manager's space is in the head): more teams if allowed. -->
             <div class="home-page__registration-actions">
               <span class="home-page__registration-done">{{
                 'manager.home.alreadyRegistered' | transloco: { count: myTeams() }
               }}</span>
-              <a class="home-page__registration-cta" routerLink="/espace-responsable">
-                {{ 'manager.home.mySpace' | transloco }}
-              </a>
               @if (canRegisterMore()) {
                 <a
                   class="home-page__registration-space"

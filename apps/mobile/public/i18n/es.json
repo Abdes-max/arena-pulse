@@ -987,6 +987,7 @@
       "title": "Inscripciones abiertas",
       "cta": "Preinscribirse",
       "mySpace": "Mi espacio de responsable",
+      "mySpaceShort": "Mi espacio",
       "unlimited": "Plazas disponibles",
       "full": "Completo · puede apuntarse a la lista de espera",
       "places": "{{remaining}} plaza(s) de {{total}}",
