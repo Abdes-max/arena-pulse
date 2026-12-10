@@ -420,7 +420,7 @@
           "desc": "Acessível apenas por link."
         },
         "publishTitle": "Publicação",
-        "paymentHint": "Se ultrapassar o seu plano gratuito, ser-lhe-á proposto um pagamento seguro com Stripe antes da publicação.",
+        "paymentHint": "Se ultrapassar o seu plano gratuito, ser-lhe-á proposto o pagamento antes da publicação.",
         "planTitle": "Plano",
         "planLoading": "A carregar…",
         "planActive": "Subscrição anual ativa até {{date}}. Todas as suas publicações são gratuitas.",

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { NATIVE_PLATFORM, storeBillingAvailable } from '../../core/native-platform.util';
-import { IapCancelledError, IapService } from './iap.service';
+import { IapCancelledError, IapService, PURCHASES } from './iap.service';
 
 const { purchases } = vi.hoisted(() => ({
   purchases: {
@@ -13,11 +13,13 @@ const { purchases } = vi.hoisted(() => ({
   },
 }));
 
-// Package imports -- the kind the Angular unit-test runner lets vi.mock
-// replace. The platform under test comes through NATIVE_PLATFORM; Capacitor
-// is mocked the same way as analytics.service.spec ('ios'), because the
-// runner shares module mocks across spec files.
+// The SDK and the platform come through PURCHASES and NATIVE_PLATFORM:
+// the Angular unit-test runner shares module mocks across spec files, so a
+// vi.mock of the package was unreliable. Capacitor is still mocked the same
+// way as analytics.service.spec ('ios').
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'ios' } }));
+// Still mocked so the real web plugin (which needs the real @capacitor/core)
+// is never loaded; the tests themselves only rely on PURCHASES.
 vi.mock('@revenuecat/purchases-capacitor', () => ({
   Purchases: purchases,
   PRODUCT_CATEGORY: { SUBSCRIPTION: 'SUBSCRIPTION', NON_SUBSCRIPTION: 'NON_SUBSCRIPTION' },
@@ -41,7 +43,10 @@ describe('IapService on Android (Google Play Billing)', () => {
       ],
     });
     TestBed.configureTestingModule({
-      providers: [{ provide: NATIVE_PLATFORM, useValue: () => platform }],
+      providers: [
+        { provide: NATIVE_PLATFORM, useValue: () => platform },
+        { provide: PURCHASES, useValue: purchases },
+      ],
     });
     service = TestBed.inject(IapService);
   });
@@ -87,5 +92,14 @@ describe('IapService on Android (Google Play Billing)', () => {
   it('turns a dismissed purchase sheet into IapCancelledError', async () => {
     purchases.purchaseStoreProduct.mockRejectedValue({ userCancelled: true });
     await expect(service.purchase('annual_subscription')).rejects.toBeInstanceOf(IapCancelledError);
+  });
+
+  it("shows the store's own price, or null when the store can't tell", async () => {
+    purchases.getProducts.mockResolvedValueOnce({
+      products: [{ identifier: 'tournament_publication_standard', priceString: '18,99 €' }],
+    });
+    expect(await service.storePrice('tournament_publication_standard')).toBe('18,99 €');
+    purchases.getProducts.mockRejectedValueOnce(new Error('offline'));
+    expect(await service.storePrice('tournament_publication_standard')).toBeNull();
   });
 });

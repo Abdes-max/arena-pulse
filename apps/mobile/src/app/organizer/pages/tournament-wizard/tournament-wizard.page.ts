@@ -60,6 +60,7 @@ import {
   OrganizerPhase,
   OrganizerCategory,
   OrganizerDivision,
+  IapProductId,
   PublicationQuote,
   TournamentStatus,
   WizardStructureFormat,
@@ -680,6 +681,8 @@ export class OrganizerTournamentWizardPage {
   protected readonly launchOfferCode = IapService.LAUNCH_OFFER_CODE;
   /** Popup offering the next plan when an added team crosses the paid tier (9th, 49th team). */
   protected readonly tierModal = signal<PublicationTierExceeded | null>(null);
+  /** The store's own price for the tier modal's product (iOS/Android), null until known. */
+  protected readonly tierStorePrice = signal<string | null>(null);
   protected readonly tierUpgrading = signal(false);
   private readonly tierSheet = viewChild<ElementRef<HTMLElement>>('tierSheet');
   // Focus moves into the sheet when it opens (screen readers, Escape key).
@@ -1729,10 +1732,37 @@ export class OrganizerTournamentWizardPage {
   }
 
   protected tierUpgradeAmount(tier: PublicationTierExceeded): string {
+    const storePrice = this.tierStorePrice();
+    if (storePrice) {
+      return storePrice;
+    }
     return new Intl.NumberFormat(this.transloco.getActiveLang(), {
       style: 'currency',
       currency: tier.currency.toUpperCase(),
     }).format(tier.upgradeAmountCents / 100);
+  }
+
+  /**
+   * On iOS/Android the tier is bought as a store product, whose price point
+   * (e.g. 18,99 €) is the one charged -- not the web (Stripe) price. Same
+   * product as the API picks (TournamentsService.iapProductIdForCheckout):
+   * the upgrade product from Standard, the required tier's own product otherwise.
+   */
+  private async loadTierStorePrice(tier: PublicationTierExceeded): Promise<void> {
+    this.tierStorePrice.set(null);
+    if (!this.storeBilling || tier.requiredTier === 'FREE') {
+      return;
+    }
+    const productId: IapProductId =
+      tier.currentTier === 'STANDARD'
+        ? 'tournament_publication_upgrade_standard_to_large'
+        : tier.requiredTier === 'LARGE'
+          ? 'tournament_publication_large'
+          : 'tournament_publication_standard';
+    const price = await this.iap.storePrice(productId);
+    if (this.tierModal() === tier) {
+      this.tierStorePrice.set(price);
+    }
   }
 
   protected closeTierModal(): void {
@@ -2089,6 +2119,7 @@ export class OrganizerTournamentWizardPage {
       const tier = publicationTierExceeded(error);
       if (tier) {
         this.tierModal.set(tier);
+        void this.loadTierStorePrice(tier);
       } else {
         this.errorMessage.set('organizer.wizard.teams.errorAdd');
       }
