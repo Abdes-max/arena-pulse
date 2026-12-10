@@ -313,7 +313,9 @@
       "another": "Inscribir otro equipo",
       "barLabel": "Inscripciones {{name}}",
       "left": "{{remaining}} plaza(s) libre(s)",
-      "closes": "cierre el {{date}}"
+      "closes": "cierre el {{date}}",
+      "deadline": "Cierre el {{date}}",
+      "categories": "{{count}} categorías"
     }
   },
   "schedule": {

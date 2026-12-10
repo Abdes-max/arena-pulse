@@ -76,6 +76,42 @@
   color: var(--ap-color-muted);
 }
 
+// One line, no box: "U13 ▓▓▓░ 12/16 · 15 €". The name takes a set share of
+// the width so the bars of a list line up.
+.ap-fill-bar--compact {
+  display: grid;
+  grid-template-columns: minmax(0, min(34%, 12rem)) minmax(3rem, 1fr) auto auto;
+  align-items: center;
+  gap: var(--ap-space-3);
+  padding: 0;
+  font-size: 0.9rem;
+  background: none;
+  border: 0;
+
+  .ap-fill-bar__name {
+    overflow: hidden;
+    font-weight: 700;
+    color: var(--ap-color-fg);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ap-fill-bar__track {
+    height: 6px;
+  }
+
+  .ap-fill-bar__count {
+    min-width: 5ch;
+    text-align: end;
+  }
+
+  .ap-fill-bar__note {
+    margin: 0;
+    font-size: inherit;
+    white-space: nowrap;
+  }
+}
+
 @keyframes ap-fill-bar-grow {
   from {
     transform: scaleX(0);

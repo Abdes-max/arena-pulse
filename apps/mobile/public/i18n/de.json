@@ -993,7 +993,9 @@
       "another": "Weiteres Team anmelden",
       "barLabel": "Anmeldungen {{name}}",
       "left": "{{remaining}} Platz/Plätze frei",
-      "closes": "Schluss am {{date}}"
+      "closes": "Schluss am {{date}}",
+      "deadline": "Anmeldeschluss: {{date}}",
+      "categories": "{{count}} Kategorien"
     }
   },
   "myRegistrations": {

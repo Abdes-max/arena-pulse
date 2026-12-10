@@ -415,7 +415,9 @@
       "another": "Inscrire une autre équipe",
       "barLabel": "Inscriptions {{name}}",
       "left": "{{remaining}} place(s) restante(s)",
-      "closes": "clôture le {{date}}"
+      "closes": "clôture le {{date}}",
+      "deadline": "Clôture le {{date}}",
+      "categories": "{{count}} catégories"
     }
   },
   "schedule": {

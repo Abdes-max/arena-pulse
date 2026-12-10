@@ -80,9 +80,9 @@
 .home-page__registration {
   display: flex;
   flex-direction: column;
-  gap: var(--ap-space-3);
+  gap: var(--ap-space-2);
   margin: var(--ap-space-4);
-  padding: var(--ap-space-4);
+  padding: var(--ap-space-3);
   // A night card tinted by the theme, not a solid block of its color.
   color: var(--ap-color-fg);
   background:
@@ -99,6 +99,65 @@
     margin: 0;
     font-family: var(--ap-font-heading);
     font-size: 1.05rem;
+  }
+}
+
+.home-page__registration-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ap-space-3);
+}
+
+.home-page__registration-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.home-page__registration-deadline {
+  font-size: 0.8rem;
+  color: var(--ap-color-muted);
+}
+
+// "4 catégories · 12 place(s) restante(s)" with a chevron: unfolds the list.
+.home-page__registration-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ap-space-3);
+  width: 100%;
+  padding: var(--ap-space-2) var(--ap-space-3);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--ap-color-bg) 55%, transparent);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: var(--ap-radius-md);
+}
+
+.home-page__registration-chevron {
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.2s ease;
+
+  [aria-expanded='true'] > & {
+    transform: translateY(2px) rotate(-135deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page__registration-chevron {
+    transition: none;
   }
 }
 
@@ -131,7 +190,8 @@
 }
 
 .home-page__registration-cta {
-  padding: var(--ap-space-2) var(--ap-space-4);
+  flex-shrink: 0;
+  padding: var(--ap-space-2) var(--ap-space-3);
   font-weight: 700;
   color: var(--ap-button-primary-fg, var(--ap-color-on-primary));
   text-decoration: none;

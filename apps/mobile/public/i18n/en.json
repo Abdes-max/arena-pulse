@@ -993,7 +993,9 @@
       "another": "Register another team",
       "barLabel": "{{name}} registrations",
       "left": "{{remaining}} place(s) left",
-      "closes": "closes {{date}}"
+      "closes": "closes {{date}}",
+      "deadline": "Closes {{date}}",
+      "categories": "{{count}} categories"
     }
   },
   "myRegistrations": {

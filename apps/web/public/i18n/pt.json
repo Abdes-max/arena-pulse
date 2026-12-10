@@ -313,7 +313,9 @@
       "another": "Inscrever outra equipa",
       "barLabel": "Inscrições {{name}}",
       "left": "{{remaining}} vaga(s) restante(s)",
-      "closes": "fecha a {{date}}"
+      "closes": "fecha a {{date}}",
+      "deadline": "Encerra em {{date}}",
+      "categories": "{{count}} categorias"
     }
   },
   "schedule": {

@@ -46,24 +46,32 @@ export class HomePage {
   // a team, and the manager's space once signed in.
   protected readonly registration = signal<PublicRegistrationInfo | null>(null);
 
-  // Under a category's fill bar: "4 place(s) restante(s) · clôture le
-  // samedi 12 décembre".
-  protected fillNote(
-    category: PublicRegistrationInfo['categories'][number],
-    closesAt: string | null,
-  ): string {
+  // Under the title: "Clôture le samedi 12 décembre".
+  protected closesOn(closesAt: string | null): string | null {
+    return closesAt
+      ? new Date(closesAt).toLocaleDateString(this.transloco.getActiveLang(), {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+        })
+      : null;
+  }
+
+  // From 3 categories the list folds behind a one-line summary.
+  protected readonly categoriesOpen = signal(false);
+  protected readonly categoriesFoldable = computed(
+    () => (this.registration()?.categories.length ?? 0) >= 3,
+  );
+
+  // "4 catégories · 12 place(s) restante(s)" -- places only when every
+  // category has a limit.
+  protected registrationSummary(categories: PublicRegistrationInfo['categories']): string {
     const t = (key: string, params?: Record<string, unknown>) =>
       this.transloco.translate('manager.home.' + key, params);
-    const parts = [
-      category.remaining === 0 ? t('full') : t('left', { remaining: category.remaining }),
-    ];
-    if (closesAt) {
-      const date = new Date(closesAt).toLocaleDateString(this.transloco.getActiveLang(), {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-      });
-      parts.push(t('closes', { date }));
+    const parts = [t('categories', { count: categories.length })];
+    if (categories.every((c) => c.remaining !== null)) {
+      const remaining = categories.reduce((sum, c) => sum + (c.remaining ?? 0), 0);
+      parts.push(remaining === 0 ? t('full') : t('left', { remaining }));
     }
     return parts.join(' · ');
   }
