@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -15,6 +16,7 @@ import { CurrentSuperAdmin } from '../super-admin-auth/decorators/current-super-
 import { SuperAdminJwtAuthGuard } from '../super-admin-auth/guards/super-admin-jwt-auth.guard';
 import type { AuthenticatedSuperAdmin } from '../super-admin-auth/strategies/super-admin-jwt.strategy';
 import { DeleteUserDto } from './dto/delete-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import { SuperAdminUsersService } from './super-admin-users.service';
 
 @ApiTags('super-admin')
@@ -27,6 +29,15 @@ export class SuperAdminUsersController {
   @Get()
   list() {
     return this.usersService.list();
+  }
+
+  @Patch(':userId')
+  updateUser(
+    @Param('userId') userId: string,
+    @Body() dto: UpdateUserDto,
+    @CurrentSuperAdmin() superAdmin: AuthenticatedSuperAdmin,
+  ) {
+    return this.usersService.updateUser(userId, dto, superAdmin.id);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)

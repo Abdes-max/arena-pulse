@@ -51,12 +51,64 @@
       }
     </app-super-admin-filter-bar>
 
+    @if (editNotice(); as notice) {
+      <p class="super-admin-users-page__notice" role="status">{{ notice }}</p>
+    }
     @if (filtered().length === 0) {
       <p>Aucun compte ne correspond aux filtres.</p>
     } @else {
+      @if (selection.count() > 0) {
+        <app-super-admin-bulk-bar
+          [count]="selection.count()"
+          [busy]="bulkBusy()"
+          (selectionCleared)="selection.clear()"
+        >
+          <ap-button
+            type="button"
+            size="sm"
+            variant="secondary"
+            [disabled]="bulkBusy()"
+            (click)="bulkVerify()"
+          >
+            Vérifier les e-mails
+          </ap-button>
+          <ap-button
+            type="button"
+            size="sm"
+            variant="secondary"
+            [disabled]="bulkBusy()"
+            (click)="bulkDeleteOpen.set(true)"
+          >
+            Supprimer
+          </ap-button>
+        </app-super-admin-bulk-bar>
+        @if (bulkDeleteOpen()) {
+          <div class="super-admin-users-page__bulk-delete">
+            <p>
+              Supprime définitivement {{ selection.count() }} compte(s), et les organisations dont
+              ils sont seuls membres. Un compte seul administrateur d'une organisation avec d'autres
+              membres est laissé en place. Irréversible.
+            </p>
+            <ap-type-to-confirm
+              [pending]="bulkBusy()"
+              (confirm)="bulkDelete()"
+              (cancelled)="bulkDeleteOpen.set(false)"
+            />
+          </div>
+        }
+      }
       <table class="super-admin-users-page__table">
         <thead>
           <tr>
+            <th class="super-admin-users-page__check">
+              <input
+                type="checkbox"
+                aria-label="Tout sélectionner"
+                [checked]="selection.allSelected()"
+                [indeterminate]="selection.someSelected()"
+                (change)="selection.toggleAll()"
+              />
+            </th>
             <th>Nom</th>
             <th>Email</th>
             <th>Organisations</th>
@@ -67,7 +119,15 @@
         </thead>
         <tbody>
           @for (user of filtered(); track user.id) {
-            <tr>
+            <tr [class.is-selected]="selection.isSelected(user.id)">
+              <td class="super-admin-users-page__check">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Sélectionner ' + user.firstName + ' ' + user.lastName"
+                  [checked]="selection.isSelected(user.id)"
+                  (change)="selection.toggle(user.id)"
+                />
+              </td>
               <td>
                 {{ user.firstName }} {{ user.lastName }}
                 @if (user.isTest) {
@@ -77,7 +137,10 @@
               <td>{{ user.email }}</td>
               <td>
                 @for (org of user.organizations; track org.id) {
-                  <div>{{ org.name }} ({{ org.role }})</div>
+                  <div>
+                    <a [routerLink]="['/super-admin/organizations', org.id]">{{ org.name }}</a>
+                    ({{ roleLabel(org.role) }})
+                  </div>
                 }
               </td>
               <td>
@@ -98,6 +161,11 @@
                     Vérifier l'email
                   </ap-button>
                 }
+                @if (editingUserId() !== user.id) {
+                  <ap-button type="button" variant="secondary" (click)="startEditing(user)">
+                    Modifier
+                  </ap-button>
+                }
                 @if (deletingUserId() !== user.id) {
                   <ap-button type="button" variant="secondary" (click)="startDeleting(user)">
                     Supprimer
@@ -105,9 +173,50 @@
                 }
               </td>
             </tr>
+            @if (editingUserId() === user.id) {
+              <tr>
+                <td colspan="7" class="super-admin-users-page__edit-row">
+                  <form
+                    class="super-admin-users-page__edit-form"
+                    (submit)="$event.preventDefault(); saveUser(user)"
+                  >
+                    <ap-text-field
+                      label="Prénom"
+                      [value]="draft().firstName"
+                      (valueChange)="setDraft('firstName', $event)"
+                    />
+                    <ap-text-field
+                      label="Nom"
+                      [value]="draft().lastName"
+                      (valueChange)="setDraft('lastName', $event)"
+                    />
+                    <ap-text-field
+                      label="E-mail de connexion"
+                      type="email"
+                      [value]="draft().email"
+                      (valueChange)="setDraft('email', $event)"
+                    />
+                    <div class="super-admin-users-page__edit-actions">
+                      <ap-button type="submit" [disabled]="saving() || !draftValid()">
+                        Enregistrer
+                      </ap-button>
+                      <ap-button type="button" variant="ghost" (click)="cancelEditing()">
+                        Annuler
+                      </ap-button>
+                    </div>
+                  </form>
+                  @if (draft().email.trim() !== user.email) {
+                    <p class="super-admin-users-page__hint">
+                      Nouvel e-mail : le compte repasse « non vérifié » et un lien de vérification
+                      est envoyé à la nouvelle adresse.
+                    </p>
+                  }
+                </td>
+              </tr>
+            }
             @if (deletingUserId() === user.id) {
               <tr>
-                <td colspan="6" class="super-admin-users-page__delete-row">
+                <td colspan="7" class="super-admin-users-page__delete-row">
                   @if (deleteErrorMessage(); as message) {
                     <p class="super-admin-users-page__error" role="alert">{{ message }}</p>
                   }

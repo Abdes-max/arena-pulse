@@ -17,6 +17,22 @@
 
 .super-admin-users-page__table {
   @include ui.table;
+  @include ui.selected-row;
+}
+
+.super-admin-users-page__check {
+  @include ui.check-cell;
+}
+
+.super-admin-users-page__bulk-delete {
+  margin-bottom: var(--ap-space-4);
+  padding: var(--ap-space-4);
+  border: var(--ap-border-width) solid var(--ap-color-error);
+  border-radius: var(--ap-radius-md);
+
+  p {
+    margin: 0 0 var(--ap-space-3);
+  }
 }
 
 .super-admin-users-page__tag {
@@ -32,4 +48,30 @@
 
 .super-admin-users-page__delete-row {
   background: var(--ap-color-surface);
+}
+
+.super-admin-users-page__edit-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ap-space-3);
+
+  ap-text-field {
+    flex: 1 1 12rem;
+  }
+}
+
+.super-admin-users-page__edit-actions {
+  display: flex;
+  gap: var(--ap-space-2);
+}
+
+.super-admin-users-page__hint {
+  margin: var(--ap-space-2) 0 0;
+  font-size: 0.85rem;
+  color: var(--ap-color-muted);
+}
+
+.super-admin-users-page__notice {
+  color: var(--ap-color-info);
 }

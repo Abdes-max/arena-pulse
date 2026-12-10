@@ -1,5 +1,10 @@
-import { BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { OrganizationRole } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SuperAdminOrganizationsService } from './super-admin-organizations.service';
 import { SuperAdminAuditLogService } from './super-admin-audit-log.service';
@@ -106,6 +111,154 @@ describe('SuperAdminOrganizationsService.deleteOrganization', () => {
         action: 'DELETE_ORGANIZATION',
         targetType: 'Organization',
         targetId: 'org-1',
+      }),
+    );
+  });
+});
+
+describe('SuperAdminOrganizationsService edits', () => {
+  let prisma: {
+    organization: { findUnique: jest.Mock; update: jest.Mock };
+    organizationMember: {
+      findUnique: jest.Mock;
+      count: jest.Mock;
+      update: jest.Mock;
+      delete: jest.Mock;
+    };
+  };
+  let auditLog: { record: jest.Mock };
+  let service: SuperAdminOrganizationsService;
+
+  const ADMIN = {
+    id: 'member-1',
+    organizationId: 'org-1',
+    role: OrganizationRole.ORG_ADMIN,
+    user: { email: 'ada@example.com' },
+  };
+
+  beforeEach(() => {
+    prisma = {
+      organization: { findUnique: jest.fn(), update: jest.fn() },
+      organizationMember: {
+        findUnique: jest.fn(),
+        count: jest.fn(),
+        update: jest.fn(),
+        delete: jest.fn(),
+      },
+    };
+    auditLog = { record: jest.fn().mockResolvedValue(undefined) };
+    service = new SuperAdminOrganizationsService(
+      prisma as unknown as PrismaService,
+      new ConfigService({}),
+      auditLog as unknown as SuperAdminAuditLogService,
+    );
+  });
+
+  it('renames an organization and logs the old and new names', async () => {
+    prisma.organization.findUnique.mockResolvedValue({
+      id: 'org-1',
+      name: 'FIFA Demo 1786906713565',
+    });
+
+    await expect(
+      service.rename('org-1', '  TournArena Démo ', 'super-admin-1'),
+    ).resolves.toEqual({ name: 'TournArena Démo' });
+
+    expect(prisma.organization.update).toHaveBeenCalledWith({
+      where: { id: 'org-1' },
+      data: { name: 'TournArena Démo' },
+    });
+    expect(auditLog.record).toHaveBeenCalledWith({
+      superAdminId: 'super-admin-1',
+      action: 'RENAME_ORGANIZATION',
+      targetType: 'Organization',
+      targetId: 'org-1',
+      note: 'FIFA Demo 1786906713565 → TournArena Démo',
+    });
+  });
+
+  it('refuses an empty name', async () => {
+    prisma.organization.findUnique.mockResolvedValue({
+      id: 'org-1',
+      name: 'A',
+    });
+
+    await expect(
+      service.rename('org-1', '   ', 'super-admin-1'),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.organization.update).not.toHaveBeenCalled();
+  });
+
+  it('changes a member role and logs it', async () => {
+    prisma.organizationMember.findUnique.mockResolvedValue(ADMIN);
+    prisma.organizationMember.count.mockResolvedValue(1);
+
+    await expect(
+      service.changeMemberRole(
+        'org-1',
+        'member-1',
+        OrganizationRole.ORG_MEMBER,
+        'super-admin-1',
+      ),
+    ).resolves.toEqual({ role: OrganizationRole.ORG_MEMBER });
+
+    expect(prisma.organizationMember.update).toHaveBeenCalledWith({
+      where: { id: 'member-1' },
+      data: { role: OrganizationRole.ORG_MEMBER },
+    });
+    expect(auditLog.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'CHANGE_MEMBER_ROLE',
+        note: 'ada@example.com : ORG_ADMIN → ORG_MEMBER',
+      }),
+    );
+  });
+
+  it('keeps the last admin: no demotion, no removal', async () => {
+    prisma.organizationMember.findUnique.mockResolvedValue(ADMIN);
+    prisma.organizationMember.count.mockResolvedValue(0);
+
+    await expect(
+      service.changeMemberRole(
+        'org-1',
+        'member-1',
+        OrganizationRole.ORG_MEMBER,
+        'super-admin-1',
+      ),
+    ).rejects.toThrow(ConflictException);
+    await expect(
+      service.removeMember('org-1', 'member-1', 'super-admin-1'),
+    ).rejects.toThrow(ConflictException);
+    expect(prisma.organizationMember.update).not.toHaveBeenCalled();
+    expect(prisma.organizationMember.delete).not.toHaveBeenCalled();
+  });
+
+  it('refuses a member of another organization', async () => {
+    prisma.organizationMember.findUnique.mockResolvedValue({
+      ...ADMIN,
+      organizationId: 'org-2',
+    });
+
+    await expect(
+      service.removeMember('org-1', 'member-1', 'super-admin-1'),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('removes a member and logs who', async () => {
+    prisma.organizationMember.findUnique.mockResolvedValue({
+      ...ADMIN,
+      role: OrganizationRole.ORG_MEMBER,
+    });
+
+    await service.removeMember('org-1', 'member-1', 'super-admin-1');
+
+    expect(prisma.organizationMember.delete).toHaveBeenCalledWith({
+      where: { id: 'member-1' },
+    });
+    expect(auditLog.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'REMOVE_MEMBER',
+        note: 'ada@example.com',
       }),
     );
   });

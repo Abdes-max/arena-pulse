@@ -82,11 +82,12 @@ export interface PublicTournamentSummary {
   format?: string | null;
   level?: string | null;
   categoryNames?: string[];
+  /** The organizing club (picked from the club directory), null when none is linked. */
+  organizerName?: string | null;
 }
 
 /** One row of the public directory search (`GET /public/tournaments/search`) -- unlike PublicTournamentSummary, carries the organizer's name (shown on each result card) since a directory search spans every organization, not just this site's own recent list. */
 export interface PublicTournamentDirectoryItem extends PublicTournamentSummary {
-  organizerName: string;
   /** Set while the tournament takes pre-registrations: places held / total (null = unlimited) and the lowest price. */
   registration?: {
     taken: number;

@@ -101,11 +101,13 @@ describe('Public tournament directory search (e2e)', () => {
     return { organizationId, organizationName, tournamentId, slug };
   }
 
-  it('lists every listed+published tournament with its organizer name and a total count', async () => {
+  it('lists every listed+published tournament, without an organizer line when no club is linked, and a total count', async () => {
     const sportRes = await request(app.getHttpServer())
       .get('/api/v1/sports')
       .expect(200);
-    const sportId = (sportRes.body as { id: string; scoreFormat: string }[]).find((sport) => sport.scoreFormat === 'GOALS')!.id;
+    const sportId = (
+      sportRes.body as { id: string; scoreFormat: string }[]
+    ).find((sport) => sport.scoreFormat === 'GOALS')!.id;
 
     const a = await registerAndPublishTournament(
       'ada@example.com',
@@ -130,11 +132,11 @@ describe('Public tournament directory search (e2e)', () => {
       expect.arrayContaining([
         expect.objectContaining({
           slug: a.slug,
-          organizerName: a.organizationName,
+          organizerName: null,
         }),
         expect.objectContaining({
           slug: b.slug,
-          organizerName: b.organizationName,
+          organizerName: null,
         }),
       ]),
     );
@@ -186,7 +188,9 @@ describe('Public tournament directory search (e2e)', () => {
     const sportRes = await request(app.getHttpServer())
       .get('/api/v1/sports')
       .expect(200);
-    const sportId = (sportRes.body as { id: string; scoreFormat: string }[]).find((sport) => sport.scoreFormat === 'GOALS')!.id;
+    const sportId = (
+      sportRes.body as { id: string; scoreFormat: string }[]
+    ).find((sport) => sport.scoreFormat === 'GOALS')!.id;
 
     await registerAndPublishTournament('one@example.com', 'Org One', {
       name: 'Coupe Un',

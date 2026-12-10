@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Badge, Button, TypeToConfirm } from 'design-system';
+import { Badge, Button, Select, TextField, TypeToConfirm } from 'design-system';
 import { SuperAdminService } from '../../core/super-admin.service';
 import { SuperAdminOrganizationDetail } from '../../core/models';
 import { publicTournamentUrl } from '../../shared/list-filters';
 
 @Component({
   selector: 'app-super-admin-organization-detail-page',
-  imports: [RouterLink, Badge, Button, TypeToConfirm],
+  imports: [RouterLink, Badge, Button, Select, TextField, TypeToConfirm],
   templateUrl: './super-admin-organization-detail.page.html',
   styleUrl: './super-admin-organization-detail.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,8 +30,96 @@ export class SuperAdminOrganizationDetailPage {
   protected readonly dangerZoneOpen = signal(false);
   protected readonly deleting = signal(false);
 
+  // Edits: a refusal (last admin...) shows in the feedback snackbar, the
+  // page stays as it is.
+  protected readonly editingName = signal(false);
+  protected readonly nameDraft = signal('');
+  protected readonly savingName = signal(false);
+  protected readonly memberBusy = signal<string | null>(null);
+  protected readonly confirmRemoveId = signal<string | null>(null);
+  protected readonly roleOptions = [
+    { value: 'ORG_ADMIN', label: 'Administrateur' },
+    { value: 'ORG_MEMBER', label: 'Membre' },
+  ];
+
   constructor() {
     void this.load();
+  }
+
+  protected startRename(): void {
+    this.nameDraft.set(this.organization()?.name ?? '');
+    this.editingName.set(true);
+  }
+
+  protected cancelRename(): void {
+    this.editingName.set(false);
+  }
+
+  protected async saveName(): Promise<void> {
+    const name = this.nameDraft().trim();
+    if (!name || this.savingName()) {
+      return;
+    }
+    this.savingName.set(true);
+    try {
+      const result = await this.superAdminService.renameOrganization(this.organizationId, name);
+      this.organization.update((org) => (org ? { ...org, name: result.name } : org));
+      this.editingName.set(false);
+    } catch {
+      // Shown by the feedback snackbar.
+    } finally {
+      this.savingName.set(false);
+    }
+  }
+
+  protected async changeRole(memberId: string, role: string): Promise<void> {
+    const previous = this.organization()?.members.find((m) => m.id === memberId)?.role;
+    if ((role !== 'ORG_ADMIN' && role !== 'ORG_MEMBER') || !previous || previous === role) {
+      return;
+    }
+    // Shown right away; put back if the API refuses (message in the
+    // feedback snackbar) -- the select's value then really changes, so it
+    // follows.
+    this.setMemberRole(memberId, role);
+    this.memberBusy.set(memberId);
+    try {
+      await this.superAdminService.changeMemberRole(this.organizationId, memberId, role);
+    } catch {
+      this.setMemberRole(memberId, previous);
+    } finally {
+      this.memberBusy.set(null);
+    }
+  }
+
+  private setMemberRole(memberId: string, role: 'ORG_ADMIN' | 'ORG_MEMBER'): void {
+    this.organization.update((org) =>
+      org
+        ? { ...org, members: org.members.map((m) => (m.id === memberId ? { ...m, role } : m)) }
+        : org,
+    );
+  }
+
+  protected askRemove(memberId: string): void {
+    this.confirmRemoveId.set(memberId);
+  }
+
+  protected cancelRemove(): void {
+    this.confirmRemoveId.set(null);
+  }
+
+  protected async removeMember(memberId: string): Promise<void> {
+    this.memberBusy.set(memberId);
+    try {
+      await this.superAdminService.removeMember(this.organizationId, memberId);
+      this.organization.update((org) =>
+        org ? { ...org, members: org.members.filter((m) => m.id !== memberId) } : org,
+      );
+      this.confirmRemoveId.set(null);
+    } catch {
+      // Shown by the feedback snackbar.
+    } finally {
+      this.memberBusy.set(null);
+    }
   }
 
   private async load(): Promise<void> {

@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -14,7 +15,9 @@ import { Public } from '../auth/decorators/public.decorator';
 import { CurrentSuperAdmin } from '../super-admin-auth/decorators/current-super-admin.decorator';
 import { SuperAdminJwtAuthGuard } from '../super-admin-auth/guards/super-admin-jwt-auth.guard';
 import type { AuthenticatedSuperAdmin } from '../super-admin-auth/strategies/super-admin-jwt.strategy';
+import { ChangeMemberRoleDto } from './dto/change-member-role.dto';
 import { DeleteOrganizationDto } from './dto/delete-organization.dto';
+import { RenameOrganizationDto } from './dto/rename-organization.dto';
 import { SuperAdminOrganizationsService } from './super-admin-organizations.service';
 
 @ApiTags('super-admin')
@@ -34,6 +37,48 @@ export class SuperAdminOrganizationsController {
   @Get(':organizationId')
   getDetail(@Param('organizationId') organizationId: string) {
     return this.organizationsService.getDetail(organizationId);
+  }
+
+  @Patch(':organizationId')
+  rename(
+    @Param('organizationId') organizationId: string,
+    @Body() dto: RenameOrganizationDto,
+    @CurrentSuperAdmin() superAdmin: AuthenticatedSuperAdmin,
+  ) {
+    return this.organizationsService.rename(
+      organizationId,
+      dto.name,
+      superAdmin.id,
+    );
+  }
+
+  @Patch(':organizationId/members/:memberId')
+  changeMemberRole(
+    @Param('organizationId') organizationId: string,
+    @Param('memberId') memberId: string,
+    @Body() dto: ChangeMemberRoleDto,
+    @CurrentSuperAdmin() superAdmin: AuthenticatedSuperAdmin,
+  ) {
+    return this.organizationsService.changeMemberRole(
+      organizationId,
+      memberId,
+      dto.role,
+      superAdmin.id,
+    );
+  }
+
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete(':organizationId/members/:memberId')
+  removeMember(
+    @Param('organizationId') organizationId: string,
+    @Param('memberId') memberId: string,
+    @CurrentSuperAdmin() superAdmin: AuthenticatedSuperAdmin,
+  ) {
+    return this.organizationsService.removeMember(
+      organizationId,
+      memberId,
+      superAdmin.id,
+    );
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)

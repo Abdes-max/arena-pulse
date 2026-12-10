@@ -2261,6 +2261,44 @@ describe('TournamentsService', () => {
   });
 
   describe('listPublished', () => {
+    it('gives each card its organizing club, or no organizer at all', async () => {
+      const clubDirectory = {
+        namesForExternalIds: jest
+          .fn()
+          .mockResolvedValue(new Map([['fff:553079', 'ET.S Milloise']])),
+      };
+      const clubService = new TournamentsService(
+        prisma as unknown as PrismaService,
+        stripeService as unknown as StripeService,
+        revenueCatService as unknown as RevenueCatService,
+        createConfigServiceMock(),
+        organizationsService as unknown as OrganizationsService,
+        mailService as unknown as MailService,
+        undefined,
+        clubDirectory as unknown as ClubDirectoryService,
+      );
+      prisma.tournament.findMany.mockResolvedValue([
+        tournamentFixture({
+          id: 't-club',
+          status: TournamentStatus.PUBLISHED,
+          organizerClubId: 'fff:553079',
+          venues: [],
+        }),
+        tournamentFixture({
+          id: 't-no-club',
+          status: TournamentStatus.PUBLISHED,
+          venues: [],
+        }),
+      ]);
+
+      const result = await clubService.listPublished();
+
+      expect(result.map((item) => item.organizerName)).toEqual([
+        'ET.S Milloise',
+        null,
+      ]);
+    });
+
     it('filters on PUBLISHED status and returns a card-ready shape', async () => {
       prisma.tournament.findMany.mockResolvedValue([
         tournamentFixture({
@@ -2403,14 +2441,15 @@ describe('TournamentsService', () => {
         items: [
           expect.objectContaining({
             slug: 'coupe-de-printemps',
-            organizerName: 'Ada Tournaments',
+            // No organizing club linked: no organizer line on the card.
+            organizerName: null,
           }),
         ],
         total: 1,
       });
     });
 
-    it("shows the organizing club's name rather than the creating account's", async () => {
+    it("shows the organizing club's name, never the creating account's", async () => {
       const clubDirectory = {
         namesForExternalIds: jest
           .fn()
@@ -2463,8 +2502,8 @@ describe('TournamentsService', () => {
       ]);
       expect(result.items.map((item) => item.organizerName)).toEqual([
         'U S Valreassienne Rugby',
-        'ES Milloise',
-        'Ada Tournaments',
+        null,
+        null,
       ]);
     });
 
