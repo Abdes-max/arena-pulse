@@ -665,7 +665,7 @@ export class TournamentFormPage {
     this.tournament.set(tournament);
     this.organizerClubId.set(tournament.organizerClubId ?? '');
     this.organizerByClub.set(!!tournament.organizerClubId);
-    this.organizerClubLabel.set('');
+    this.organizerClubLabel.set(tournament.organizerClubName ?? '');
     this.form.patchValue({
       name: tournament.name,
       sportId: tournament.sportId,
