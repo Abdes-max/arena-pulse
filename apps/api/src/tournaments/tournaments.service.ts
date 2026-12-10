@@ -1700,15 +1700,17 @@ export class TournamentsService {
       orderBy: { createdAt: 'desc' },
       take: limit,
     });
-    const lastMatchDates = await this.lastMatchEndTimes(
-      tournaments.map((tournament) => tournament.id),
-    );
-    return tournaments.map((tournament) =>
-      this.toPublicListItem(
+    const [lastMatchDates, organizerClubNames] = await Promise.all([
+      this.lastMatchEndTimes(tournaments.map((tournament) => tournament.id)),
+      this.organizerClubNames(tournaments),
+    ]);
+    return tournaments.map((tournament) => ({
+      ...this.toPublicListItem(
         tournament,
         lastMatchDates.get(tournament.id) ?? null,
       ),
-    );
+      organizerName: this.organizerName(tournament, organizerClubNames),
+    }));
   }
 
   /**
@@ -1815,7 +1817,6 @@ export class TournamentsService {
         where,
         include: {
           sport: true,
-          organization: { select: { name: true } },
           venues: { orderBy: { position: 'asc' }, take: 1 },
           categories: { select: { name: true }, orderBy: { position: 'asc' } },
         },
@@ -1833,16 +1834,26 @@ export class TournamentsService {
     return {
       items: tournaments.map((tournament) => ({
         ...this.toPublicListItem(tournament),
-        // The club picked as organizer, not the account that created the
-        // tournament (a club can set one up for another).
-        organizerName:
-          (tournament.organizerClubId &&
-            organizerClubNames.get(tournament.organizerClubId)) ||
-          tournament.organization.name,
+        organizerName: this.organizerName(tournament, organizerClubNames),
         registration: registration.get(tournament.id) ?? null,
       })),
       total,
     };
+  }
+
+  /**
+   * The organizer line of a public card: the organizing club picked from the
+   * directory, or nothing -- not the account that created the tournament
+   * (a club can set one up for another, and an organization's own name is
+   * often just a login label).
+   */
+  private organizerName(
+    tournament: { organizerClubId: string | null },
+    organizerClubNames: Map<string, string>,
+  ): string | null {
+    return tournament.organizerClubId
+      ? (organizerClubNames.get(tournament.organizerClubId) ?? null)
+      : null;
   }
 
   /** Directory names of the tournaments' organizing clubs, by organizerClubId. */

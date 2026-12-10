@@ -557,7 +557,7 @@
               [isOnline]="t.isOnline"
               [location]="t.location"
               [logoUrl]="t.logoUrl"
-              [organizerName]="t.organizerName"
+              [organizerName]="t.organizerName ?? null"
               [categories]="t.categoryNames ?? []"
               [format]="(t.format | gameFormat: t.sportName) || null"
               [tag]="

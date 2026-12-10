@@ -334,6 +334,7 @@
               [isOnline]="t.isOnline"
               [location]="t.location"
               [logoUrl]="logoUrl(t.logoUrl)"
+              [organizerName]="t.organizerName ?? null"
               [categories]="t.categoryNames ?? []"
               [format]="(t.format | gameFormat: t.sportName) || null"
               [tag]="
