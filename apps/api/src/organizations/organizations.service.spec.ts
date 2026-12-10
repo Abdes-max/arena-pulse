@@ -14,7 +14,10 @@ import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StripeService } from '../payments/stripe.service';
 import { RevenueCatService } from '../payments/revenuecat.service';
-import { OrganizationsService } from './organizations.service';
+import {
+  OrganizationsService,
+  subscriptionBilledBy,
+} from './organizations.service';
 
 type PrismaMock = {
   organization: { findUnique: jest.Mock; updateMany: jest.Mock };
@@ -594,9 +597,11 @@ describe('OrganizationsService', () => {
         status: OrganizationSubscriptionStatus.ACTIVE,
         startsAt: new Date('2026-08-13'),
         expiresAt: new Date('2027-08-13'),
+        revenueCatTransactionId: null,
       });
       expect(await service.getSubscriptionStatus('org-1')).toMatchObject({
         status: 'ACTIVE',
+        billedBy: 'STRIPE',
       });
 
       prisma.organizationSubscription.findFirst
@@ -622,6 +627,14 @@ describe('OrganizationsService', () => {
       expect(await service.getSubscriptionStatus('org-1')).toEqual({
         status: 'NONE',
       });
+    });
+
+    it('subscriptionBilledBy tells Stripe, the App Store and Google Play apart', () => {
+      expect(subscriptionBilledBy(null)).toBe('STRIPE');
+      expect(subscriptionBilledBy('2000000123456789')).toBe('APP_STORE');
+      expect(subscriptionBilledBy('GPA.3301-1234-5678-90123')).toBe(
+        'GOOGLE_PLAY',
+      );
     });
 
     it('listSubscriptionHistory scopes the query to the given organization and maps every row', async () => {

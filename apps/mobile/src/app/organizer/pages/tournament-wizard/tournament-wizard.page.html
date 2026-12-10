@@ -1458,7 +1458,12 @@
                 </ap-button>
               } @else if (isAndroidNative) {
                 <ap-button type="button" variant="secondary" (click)="openSubscriptionManagement()">
-                  {{ 'organizer.wizard.publish.planManagePlay' | transloco }}
+                  {{
+                    (sub.billedBy === 'GOOGLE_PLAY'
+                      ? 'organizer.wizard.publish.planManagePlay'
+                      : 'organizer.wizard.publish.planManage'
+                    ) | transloco
+                  }}
                 </ap-button>
               }
             } @else {
