@@ -995,7 +995,8 @@
       "left": "{{remaining}} vaga(s) restante(s)",
       "closes": "fecha a {{date}}",
       "deadline": "Encerra em {{date}}",
-      "categories": "{{count}} categorias"
+      "categories": "{{count}} categorias",
+      "fullCount": "{{count}} completa(s)"
     }
   },
   "myRegistrations": {

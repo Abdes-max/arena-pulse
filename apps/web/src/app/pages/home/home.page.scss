@@ -393,3 +393,12 @@
 .home-page__registration-categories .home-page__registration-fill {
   display: block;
 }
+
+// Under a full category's bar: "Complet · liste d'attente".
+.home-page__registration-full {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ap-color-warning);
+}

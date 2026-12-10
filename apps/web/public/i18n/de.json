@@ -315,7 +315,8 @@
       "left": "{{remaining}} Platz/Plätze frei",
       "closes": "Schluss am {{date}}",
       "deadline": "Anmeldeschluss: {{date}}",
-      "categories": "{{count}} Kategorien"
+      "categories": "{{count}} Kategorien",
+      "fullCount": "{{count}} voll"
     }
   },
   "schedule": {

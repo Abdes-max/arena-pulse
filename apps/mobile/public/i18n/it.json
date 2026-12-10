@@ -995,7 +995,8 @@
       "left": "{{remaining}} posto/i rimasto/i",
       "closes": "chiusura il {{date}}",
       "deadline": "Chiusura il {{date}}",
-      "categories": "{{count}} categorie"
+      "categories": "{{count}} categorie",
+      "fullCount": "{{count}} al completo"
     }
   },
   "myRegistrations": {

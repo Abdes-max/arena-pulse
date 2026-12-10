@@ -106,8 +106,10 @@
   }
 
   .ap-fill-bar__note {
+    min-width: 4.5rem;
     margin: 0;
     font-size: inherit;
+    text-align: end;
     white-space: nowrap;
   }
 }

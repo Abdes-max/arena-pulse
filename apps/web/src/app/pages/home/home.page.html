@@ -55,8 +55,14 @@
                     [label]="c.name"
                     [filled]="c.maxTeams - c.remaining"
                     [total]="c.maxTeams"
-                    [note]="formatFee(c.feeCents, c.currency)"
+                    [note]="formatFee(c.feeCents, c.currency) ?? ''"
                   />
+                  @if (c.remaining === 0) {
+                    <!-- Full: requests go to the waiting list. -->
+                    <span class="home-page__registration-full">{{
+                      'home.registration.full' | transloco
+                    }}</span>
+                  }
                 </li>
               } @else {
                 <li>

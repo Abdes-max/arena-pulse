@@ -995,7 +995,8 @@
       "left": "{{remaining}} place(s) left",
       "closes": "closes {{date}}",
       "deadline": "Closes {{date}}",
-      "categories": "{{count}} categories"
+      "categories": "{{count}} categories",
+      "fullCount": "{{count}} full"
     }
   },
   "myRegistrations": {

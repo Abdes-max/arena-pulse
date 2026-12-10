@@ -47,6 +47,12 @@
                       [filled]="c.maxTeams - c.remaining"
                       [total]="c.maxTeams"
                     />
+                    @if (c.remaining === 0) {
+                      <!-- Full: requests go to the waiting list. -->
+                      <span class="home-page__registration-full">{{
+                        'manager.home.full' | transloco
+                      }}</span>
+                    }
                   </li>
                 } @else {
                   <li>

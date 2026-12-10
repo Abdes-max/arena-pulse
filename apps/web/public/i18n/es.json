@@ -315,7 +315,8 @@
       "left": "{{remaining}} plaza(s) libre(s)",
       "closes": "cierre el {{date}}",
       "deadline": "Cierre el {{date}}",
-      "categories": "{{count}} categorías"
+      "categories": "{{count}} categorías",
+      "fullCount": "{{count}} completa(s)"
     }
   },
   "schedule": {

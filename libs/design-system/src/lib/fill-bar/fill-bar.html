@@ -13,7 +13,8 @@
       <span class="ap-fill-bar__fill" [style.width.%]="percent()"></span>
     </div>
     <span class="ap-fill-bar__count">{{ filled() }}/{{ total() }}</span>
-    @if (note()) {
+    <!-- '' keeps an empty note column, so bars line up in a list where only some rows have one. -->
+    @if (note() !== null) {
       <span class="ap-fill-bar__note">{{ note() }}</span>
     }
   </div>
