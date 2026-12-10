@@ -33,3 +33,29 @@
 .super-admin-users-page__delete-row {
   background: var(--ap-color-surface);
 }
+
+.super-admin-users-page__edit-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ap-space-3);
+
+  ap-text-field {
+    flex: 1 1 12rem;
+  }
+}
+
+.super-admin-users-page__edit-actions {
+  display: flex;
+  gap: var(--ap-space-2);
+}
+
+.super-admin-users-page__hint {
+  margin: var(--ap-space-2) 0 0;
+  font-size: 0.85rem;
+  color: var(--ap-color-muted);
+}
+
+.super-admin-users-page__notice {
+  color: var(--ap-color-info);
+}

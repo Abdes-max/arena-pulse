@@ -7,7 +7,10 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { promises as fs } from 'fs';
 import { join } from 'path';
-import { OrganizationSubscriptionStatus } from '../../generated/prisma/client';
+import {
+  OrganizationRole,
+  OrganizationSubscriptionStatus,
+} from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DeleteOrganizationDto } from './dto/delete-organization.dto';
 import { SuperAdminAuditLogService } from './super-admin-audit-log.service';
@@ -148,6 +151,110 @@ export class SuperAdminOrganizationsService {
       targetType: 'Organization',
       targetId: organizationId,
     });
+  }
+
+  async rename(
+    organizationId: string,
+    rawName: string,
+    superAdminId: string,
+  ): Promise<{ name: string }> {
+    const organization = await this.getOrganizationOrThrow(organizationId);
+    const name = rawName.trim();
+    if (!name) {
+      throw new BadRequestException('Le nom ne peut pas être vide.');
+    }
+    if (name === organization.name) {
+      return { name };
+    }
+    await this.prisma.organization.update({
+      where: { id: organizationId },
+      data: { name },
+    });
+    await this.auditLog.record({
+      superAdminId,
+      action: 'RENAME_ORGANIZATION',
+      targetType: 'Organization',
+      targetId: organizationId,
+      note: `${organization.name} → ${name}`,
+    });
+    return { name };
+  }
+
+  /** Same "keep at least one admin" rule as OrganizationsService.changeRole. */
+  async changeMemberRole(
+    organizationId: string,
+    memberId: string,
+    role: OrganizationRole,
+    superAdminId: string,
+  ): Promise<{ role: OrganizationRole }> {
+    const member = await this.getMemberOrThrow(organizationId, memberId);
+    if (member.role === role) {
+      return { role };
+    }
+    if (member.role === OrganizationRole.ORG_ADMIN) {
+      await this.assertNotLastAdmin(organizationId, memberId);
+    }
+    await this.prisma.organizationMember.update({
+      where: { id: memberId },
+      data: { role },
+    });
+    await this.auditLog.record({
+      superAdminId,
+      action: 'CHANGE_MEMBER_ROLE',
+      targetType: 'OrganizationMember',
+      targetId: memberId,
+      note: `${member.user.email} : ${member.role} → ${role}`,
+    });
+    return { role };
+  }
+
+  /** Takes the person out of the organization; their account stays. */
+  async removeMember(
+    organizationId: string,
+    memberId: string,
+    superAdminId: string,
+  ): Promise<void> {
+    const member = await this.getMemberOrThrow(organizationId, memberId);
+    if (member.role === OrganizationRole.ORG_ADMIN) {
+      await this.assertNotLastAdmin(organizationId, memberId);
+    }
+    await this.prisma.organizationMember.delete({ where: { id: memberId } });
+    await this.auditLog.record({
+      superAdminId,
+      action: 'REMOVE_MEMBER',
+      targetType: 'Organization',
+      targetId: organizationId,
+      note: member.user.email,
+    });
+  }
+
+  private async getMemberOrThrow(organizationId: string, memberId: string) {
+    const member = await this.prisma.organizationMember.findUnique({
+      where: { id: memberId },
+      include: { user: { select: { email: true } } },
+    });
+    if (!member || member.organizationId !== organizationId) {
+      throw new NotFoundException('Membre introuvable.');
+    }
+    return member;
+  }
+
+  private async assertNotLastAdmin(
+    organizationId: string,
+    excludingMemberId: string,
+  ): Promise<void> {
+    const remainingAdmins = await this.prisma.organizationMember.count({
+      where: {
+        organizationId,
+        role: OrganizationRole.ORG_ADMIN,
+        id: { not: excludingMemberId },
+      },
+    });
+    if (remainingAdmins === 0) {
+      throw new ConflictException(
+        "Impossible de retirer le dernier administrateur de l'organisation.",
+      );
+    }
   }
 
   private async getOrganizationOrThrow(organizationId: string) {

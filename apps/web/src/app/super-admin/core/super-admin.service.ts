@@ -35,6 +35,33 @@ export class SuperAdminService {
     );
   }
 
+  renameOrganization(organizationId: string, name: string): Promise<{ name: string }> {
+    return firstValueFrom(
+      this.http.patch<{ name: string }>(`${this.base}/organizations/${organizationId}`, { name }),
+    );
+  }
+
+  /** Refused (409) when it would leave the organization without an admin. */
+  changeMemberRole(
+    organizationId: string,
+    memberId: string,
+    role: 'ORG_ADMIN' | 'ORG_MEMBER',
+  ): Promise<{ role: 'ORG_ADMIN' | 'ORG_MEMBER' }> {
+    return firstValueFrom(
+      this.http.patch<{ role: 'ORG_ADMIN' | 'ORG_MEMBER' }>(
+        `${this.base}/organizations/${organizationId}/members/${memberId}`,
+        { role },
+      ),
+    );
+  }
+
+  /** Takes the person out of the organization; their account stays. */
+  removeMember(organizationId: string, memberId: string): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${this.base}/organizations/${organizationId}/members/${memberId}`),
+    );
+  }
+
   suspendOrganization(organizationId: string): Promise<void> {
     return firstValueFrom(
       this.http.post<void>(`${this.base}/organizations/${organizationId}/suspend`, {}),
@@ -68,6 +95,26 @@ export class SuperAdminService {
 
   listUsers(): Promise<SuperAdminUserRow[]> {
     return firstValueFrom(this.http.get<SuperAdminUserRow[]>(`${this.base}/users`));
+  }
+
+  /** A new email goes back to "not verified" and gets a verification link. */
+  updateUser(
+    userId: string,
+    changes: { firstName?: string; lastName?: string; email?: string },
+  ): Promise<{
+    firstName: string;
+    lastName: string;
+    email: string;
+    emailVerifiedAt: string | null;
+  }> {
+    return firstValueFrom(
+      this.http.patch<{
+        firstName: string;
+        lastName: string;
+        email: string;
+        emailVerifiedAt: string | null;
+      }>(`${this.base}/users/${userId}`, changes),
+    );
   }
 
   verifyUserEmail(userId: string): Promise<void> {

@@ -51,6 +51,9 @@
       }
     </app-super-admin-filter-bar>
 
+    @if (editNotice(); as notice) {
+      <p class="super-admin-users-page__notice" role="status">{{ notice }}</p>
+    }
     @if (filtered().length === 0) {
       <p>Aucun compte ne correspond aux filtres.</p>
     } @else {
@@ -77,7 +80,10 @@
               <td>{{ user.email }}</td>
               <td>
                 @for (org of user.organizations; track org.id) {
-                  <div>{{ org.name }} ({{ org.role }})</div>
+                  <div>
+                    <a [routerLink]="['/super-admin/organizations', org.id]">{{ org.name }}</a>
+                    ({{ roleLabel(org.role) }})
+                  </div>
                 }
               </td>
               <td>
@@ -98,6 +104,11 @@
                     Vérifier l'email
                   </ap-button>
                 }
+                @if (editingUserId() !== user.id) {
+                  <ap-button type="button" variant="secondary" (click)="startEditing(user)">
+                    Modifier
+                  </ap-button>
+                }
                 @if (deletingUserId() !== user.id) {
                   <ap-button type="button" variant="secondary" (click)="startDeleting(user)">
                     Supprimer
@@ -105,6 +116,47 @@
                 }
               </td>
             </tr>
+            @if (editingUserId() === user.id) {
+              <tr>
+                <td colspan="6" class="super-admin-users-page__edit-row">
+                  <form
+                    class="super-admin-users-page__edit-form"
+                    (submit)="$event.preventDefault(); saveUser(user)"
+                  >
+                    <ap-text-field
+                      label="Prénom"
+                      [value]="draft().firstName"
+                      (valueChange)="setDraft('firstName', $event)"
+                    />
+                    <ap-text-field
+                      label="Nom"
+                      [value]="draft().lastName"
+                      (valueChange)="setDraft('lastName', $event)"
+                    />
+                    <ap-text-field
+                      label="E-mail de connexion"
+                      type="email"
+                      [value]="draft().email"
+                      (valueChange)="setDraft('email', $event)"
+                    />
+                    <div class="super-admin-users-page__edit-actions">
+                      <ap-button type="submit" [disabled]="saving() || !draftValid()">
+                        Enregistrer
+                      </ap-button>
+                      <ap-button type="button" variant="ghost" (click)="cancelEditing()">
+                        Annuler
+                      </ap-button>
+                    </div>
+                  </form>
+                  @if (draft().email.trim() !== user.email) {
+                    <p class="super-admin-users-page__hint">
+                      Nouvel e-mail : le compte repasse « non vérifié » et un lien de vérification
+                      est envoyé à la nouvelle adresse.
+                    </p>
+                  }
+                </td>
+              </tr>
+            }
             @if (deletingUserId() === user.id) {
               <tr>
                 <td colspan="6" class="super-admin-users-page__delete-row">

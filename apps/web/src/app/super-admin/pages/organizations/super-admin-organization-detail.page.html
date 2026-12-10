@@ -7,7 +7,29 @@
     <p class="super-admin-organization-detail-page__error" role="alert">{{ message }}</p>
   } @else if (organization(); as org) {
     <div class="super-admin-organization-detail-page__header">
-      <h1>{{ org.name }}</h1>
+      @if (editingName()) {
+        <form
+          class="super-admin-organization-detail-page__rename"
+          (submit)="$event.preventDefault(); saveName()"
+        >
+          <ap-text-field
+            label="Nom de l'organisation"
+            [value]="nameDraft()"
+            (valueChange)="nameDraft.set($event)"
+          />
+          <ap-button type="submit" size="sm" [disabled]="savingName() || !nameDraft().trim()">
+            Enregistrer
+          </ap-button>
+          <ap-button type="button" size="sm" variant="ghost" (click)="cancelRename()">
+            Annuler
+          </ap-button>
+        </form>
+      } @else {
+        <h1>{{ org.name }}</h1>
+        <ap-button type="button" size="sm" variant="ghost" (click)="startRename()">
+          Renommer
+        </ap-button>
+      }
       @if (org.isTest) {
         <span class="super-admin-organization-detail-page__tag">Démo / test</span>
       }
@@ -47,11 +69,49 @@
       <h2>Membres</h2>
       <ul class="super-admin-organization-detail-page__list">
         @for (member of org.members; track member.id) {
-          <li>
-            {{ member.firstName }} {{ member.lastName }} ({{ member.email }}), {{ member.role }}
+          <li class="super-admin-organization-detail-page__member">
+            <span class="super-admin-organization-detail-page__member-name">
+              {{ member.firstName }} {{ member.lastName }}
+              <small>{{ member.email }}</small>
+            </span>
+            <ap-select
+              size="sm"
+              [label]="'Rôle de ' + member.firstName + ' ' + member.lastName"
+              [hideLabel]="true"
+              [options]="roleOptions"
+              [value]="member.role"
+              (valueChange)="changeRole(member.id, $event)"
+            />
+            @if (confirmRemoveId() === member.id) {
+              <ap-button
+                type="button"
+                size="sm"
+                [disabled]="memberBusy() === member.id"
+                (click)="removeMember(member.id)"
+              >
+                Confirmer le retrait
+              </ap-button>
+              <ap-button type="button" size="sm" variant="ghost" (click)="cancelRemove()">
+                Annuler
+              </ap-button>
+            } @else {
+              <ap-button
+                type="button"
+                size="sm"
+                variant="secondary"
+                [disabled]="memberBusy() === member.id"
+                (click)="askRemove(member.id)"
+              >
+                Retirer
+              </ap-button>
+            }
           </li>
         }
       </ul>
+      <p class="super-admin-organization-detail-page__hint">
+        Retirer un membre ne supprime pas son compte. Le nom, le prénom et l'e-mail se modifient
+        depuis <a routerLink="/super-admin/users">Utilisateurs</a>.
+      </p>
     </section>
 
     <section class="super-admin-organization-detail-page__section">

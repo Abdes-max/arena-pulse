@@ -96,3 +96,39 @@
 .super-admin-organization-detail-page__danger-zone {
   border-color: var(--ap-color-error);
 }
+
+.super-admin-organization-detail-page__rename {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ap-space-2);
+
+  ap-text-field {
+    flex: 1;
+  }
+}
+
+.super-admin-organization-detail-page__member {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ap-space-2);
+  padding: var(--ap-space-2) 0;
+  border-bottom: var(--ap-border-width) solid var(--ap-color-border);
+}
+
+.super-admin-organization-detail-page__member-name {
+  flex: 1;
+  min-width: 12rem;
+  display: flex;
+  flex-direction: column;
+
+  small {
+    color: var(--ap-color-muted);
+  }
+}
+
+.super-admin-organization-detail-page__hint {
+  font-size: 0.85rem;
+  color: var(--ap-color-muted);
+}
