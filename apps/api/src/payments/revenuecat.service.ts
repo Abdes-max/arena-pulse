@@ -25,6 +25,27 @@ export const IAP_PRODUCT_IDS = {
 export type IapProductId =
   (typeof IAP_PRODUCT_IDS)[keyof typeof IAP_PRODUCT_IDS];
 
+/**
+ * Store-neutral product id: Google Play subscriptions reach RevenueCat as
+ * "<subscriptionId>:<basePlanId>" (e.g. "annual_subscription:annual"),
+ * App Store ones and every one-time product as the bare id. Both map back
+ * to the same IAP_PRODUCT_IDS entry.
+ */
+export function baseProductId(productId: string): string {
+  return productId.split(':')[0];
+}
+
+/** A subscriber's entry for this subscription product, under its App Store or Google Play key. */
+export function findSubscriptionEntry(
+  subscriber: RevenueCatSubscriber,
+  productId: IapProductId,
+): RevenueCatSubscriptionEntry | undefined {
+  const key = Object.keys(subscriber.subscriptions).find(
+    (candidate) => baseProductId(candidate) === productId,
+  );
+  return key ? subscriber.subscriptions[key] : undefined;
+}
+
 export interface RevenueCatNonSubscriptionEntry {
   id: string; // RevenueCat's own transaction id for this specific purchase
   purchase_date: string;

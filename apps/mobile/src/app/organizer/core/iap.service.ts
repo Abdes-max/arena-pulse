@@ -1,10 +1,20 @@
-import { Injectable } from '@angular/core';
-import { PURCHASES_ERROR_CODE, Purchases } from '@revenuecat/purchases-capacitor';
+import { Injectable, inject } from '@angular/core';
+import {
+  PRODUCT_CATEGORY,
+  PURCHASES_ERROR_CODE,
+  Purchases,
+  PurchasesStoreProduct,
+} from '@revenuecat/purchases-capacitor';
 import { environment } from '../../../environments/environment';
-import { isIosNative } from '../../core/native-platform.util';
+import {
+  NATIVE_PLATFORM,
+  isAndroidNative,
+  isIosNative,
+  storeBillingAvailable,
+} from '../../core/native-platform.util';
 import { IapProductId } from './models';
 
-/** Thrown by purchase() when the organizer dismissed StoreKit's native purchase sheet themselves -- a normal, silent outcome (never a bug, never shown as an error), distinct from every other rejection. */
+/** Thrown by purchase() when the organizer dismissed the store's native purchase sheet themselves -- a normal, silent outcome (never a bug, never shown as an error), distinct from every other rejection. */
 export class IapCancelledError extends Error {
   constructor() {
     super('Purchase cancelled by the user');
@@ -13,13 +23,15 @@ export class IapCancelledError extends Error {
 }
 
 /**
- * Thin wrapper around RevenueCat's Capacitor SDK -- the iOS-only purchase
- * path this app uses instead of opening Stripe Checkout (App Review
- * guideline 3.1.1, see docs/architecture/adr/0008-ios-distribution.md and
- * apps/api/src/payments/revenuecat.service.ts's own module comment on why
- * RevenueCat rather than a from-scratch StoreKit integration). Every method
- * here is a no-op on Android/web (isIosNative() guard) -- those platforms
- * keep using Stripe Checkout via window.open(), unaffected by any of this.
+ * Thin wrapper around RevenueCat's Capacitor SDK -- the store purchase path
+ * this app uses instead of opening Stripe Checkout: App Store on iOS (App
+ * Review guideline 3.1.1, see docs/architecture/adr/0008-ios-distribution.md)
+ * and Google Play Billing on Android (Google Play's Payments policy, see
+ * docs/architecture/adr/0009-android-distribution.md). Same product ids on
+ * both stores; apps/api/src/payments/revenuecat.service.ts's module comment
+ * explains why RevenueCat rather than a from-scratch integration. No-op on
+ * the web, and on Android while its RevenueCat key is unset
+ * (storeBillingAvailable()) -- those keep Stripe Checkout via window.open().
  */
 @Injectable({ providedIn: 'root' })
 export class IapService {
@@ -31,6 +43,17 @@ export class IapService {
    */
   static readonly LAUNCH_OFFER_CODE = 'TOURNARENA2026';
 
+  /**
+   * Google Play counterpart of the launch offer: an offer (-50% on the first
+   * year) on annual_subscription's base plan, eligibility "developer
+   * determined" and tagged `rc-ignore-offer` so RevenueCat never applies it
+   * by default. The app picks it only for an organization that redeemed the
+   * launch code (TOURNARENA2026, checked server-side) -- Play has no
+   * in-app code sheet like Apple's.
+   */
+  static readonly ANDROID_LAUNCH_OFFER_ID = 'launch-50';
+
+  private readonly platform = inject(NATIVE_PLATFORM);
   private configuredForUserId: string | null = null;
 
   /**
@@ -45,11 +68,14 @@ export class IapService {
    * its own clear error instead.
    */
   async configureForUser(userId: string): Promise<void> {
-    if (!isIosNative() || this.configuredForUserId === userId) {
+    if (!storeBillingAvailable(this.platform()) || this.configuredForUserId === userId) {
       return;
     }
+    const apiKey = isAndroidNative(this.platform())
+      ? environment.revenueCatAndroidApiKey
+      : environment.revenueCatApiKey;
     try {
-      await Purchases.configure({ apiKey: environment.revenueCatApiKey, appUserID: userId });
+      await Purchases.configure({ apiKey, appUserID: userId });
       this.configuredForUserId = userId;
     } catch (error) {
       console.warn('RevenueCat configure failed', error);
@@ -57,24 +83,37 @@ export class IapService {
   }
 
   /**
-   * Buys the given product via StoreKit, resolving once RevenueCat
-   * confirms the purchase itself went through -- this does NOT unlock
-   * anything server-side by itself; the caller still has to call
-   * OrganizerTournamentsService.confirmPublicationPaymentViaIap right
-   * after, same as this app never trusted a Stripe redirect's mere
-   * existence either. Throws IapCancelledError specifically when the
-   * organizer backed out of the native sheet themselves, the raw error
-   * otherwise (network failure, product misconfigured in App Store
-   * Connect, etc.).
+   * Buys the given product via the store (StoreKit / Google Play Billing),
+   * resolving once RevenueCat confirms the purchase itself went through --
+   * this does NOT unlock anything server-side by itself; the caller still
+   * has to call the matching confirm...ViaIap endpoint right after, same as
+   * this app never trusted a Stripe redirect's mere existence either.
+   * `launchOffer` (Android, annual subscription only): buy through the
+   * launch offer (ANDROID_LAUNCH_OFFER_ID) instead of the full price. Throws
+   * IapCancelledError when the organizer backed out of the native sheet
+   * themselves, the raw error otherwise (network failure, product
+   * misconfigured in the store console, etc.).
    */
-  async purchase(productId: IapProductId): Promise<void> {
-    const { products } = await Purchases.getProducts({ productIdentifiers: [productId] });
+  async purchase(productId: IapProductId, options: { launchOffer?: boolean } = {}): Promise<void> {
+    const { products } = await Purchases.getProducts({
+      productIdentifiers: [productId],
+      // Ignored on iOS; Google Play lists one-time products apart.
+      type:
+        productId === 'annual_subscription'
+          ? PRODUCT_CATEGORY.SUBSCRIPTION
+          : PRODUCT_CATEGORY.NON_SUBSCRIPTION,
+    });
     const product = products[0];
     if (!product) {
-      throw new Error(`IAP product not found in App Store Connect: ${productId}`);
+      throw new Error(`IAP product not found in the store: ${productId}`);
     }
     try {
-      await Purchases.purchaseStoreProduct({ product });
+      const offer = options.launchOffer ? this.androidLaunchOffer(product) : null;
+      if (offer) {
+        await Purchases.purchaseSubscriptionOption({ subscriptionOption: offer });
+      } else {
+        await Purchases.purchaseStoreProduct({ product });
+      }
     } catch (error) {
       // Capacitor plugin rejections aren't typed as PurchasesError at the
       // language level (a plain rejected value crossing the native
@@ -91,6 +130,18 @@ export class IapService {
     }
   }
 
+  /** The launch offer among a Google Play subscription's options ("<basePlanId>:<offerId>"), if any. */
+  private androidLaunchOffer(product: PurchasesStoreProduct) {
+    if (!isAndroidNative(this.platform())) {
+      return null;
+    }
+    return (
+      product.subscriptionOptions?.find((option) =>
+        option.id.endsWith(`:${IapService.ANDROID_LAUNCH_OFFER_ID}`),
+      ) ?? null
+    );
+  }
+
   /**
    * Opens Apple's own offer-code redemption sheet (no way to pre-fill the
    * code there). Resolves as soon as the sheet is shown, not when a code is
@@ -99,7 +150,7 @@ export class IapService {
    * webhook (INITIAL_PURCHASE) or confirmSubscriptionPaymentViaIap.
    */
   async presentOfferCodeSheet(): Promise<void> {
-    if (!isIosNative()) {
+    if (!isIosNative(this.platform())) {
       return;
     }
     await Purchases.presentCodeRedemptionSheet();

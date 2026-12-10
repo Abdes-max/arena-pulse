@@ -1095,7 +1095,7 @@ export class TournamentsService {
 
     if (!purchase) {
       throw new BadRequestException(
-        "Aucun achat correspondant n'a été trouvé auprès d'Apple. Réessayez dans quelques instants.",
+        "Aucun achat correspondant n'a été trouvé auprès du store (App Store ou Google Play). Réessayez dans quelques instants.",
       );
     }
 

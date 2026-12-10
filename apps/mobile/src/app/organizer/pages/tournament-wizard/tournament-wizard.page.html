@@ -1451,10 +1451,14 @@
             } @else {
               <p class="wizard-page__hint">{{ 'organizer.wizard.publish.planNone' | transloco }}</p>
             }
-            @if (isIosNative) {
+            @if (storeBilling) {
               @if (sub.status !== 'ACTIVE') {
-                <ap-button type="button" [disabled]="submitting()" (click)="subscribeIos()">
+                <ap-button type="button" [disabled]="submitting()" (click)="subscribeInApp()">
                   {{ 'organizer.wizard.publish.planSubscribe' | transloco }}
+                </ap-button>
+              } @else if (isAndroidNative) {
+                <ap-button type="button" variant="secondary" (click)="openSubscriptionManagement()">
+                  {{ 'organizer.wizard.publish.planManagePlay' | transloco }}
                 </ap-button>
               }
             } @else {

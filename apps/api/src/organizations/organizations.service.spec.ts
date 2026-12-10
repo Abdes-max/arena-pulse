@@ -773,6 +773,41 @@ describe('OrganizationsService', () => {
         });
       });
 
+      it('accepts a Google Play subscription keyed "<id>:<basePlanId>"', async () => {
+        prisma.organizationSubscription.findFirst.mockResolvedValue(null);
+        prisma.organizationSubscription.findUnique.mockResolvedValue(null);
+        const expiresAt = new Date('2027-06-01');
+        revenueCatService.fetchSubscriberUntil.mockResolvedValue({
+          original_app_user_id: 'user-1',
+          non_subscriptions: {},
+          subscriptions: {
+            'annual_subscription:annual': {
+              expires_date: expiresAt.toISOString(),
+              purchase_date: '2026-06-01',
+              store: 'play_store',
+              store_transaction_id: 'GPA.1234',
+              is_sandbox: true,
+              unsubscribe_detected_at: null,
+              refunded_at: null,
+            },
+          },
+        });
+        prisma.organizationSubscription.create.mockResolvedValue({
+          id: 'sub-1',
+          organizationId: 'org-1',
+        });
+        prisma.organizationMember.findMany.mockResolvedValue([]);
+
+        await service.confirmSubscriptionPaymentViaIap('org-1', 'user-1');
+
+        expect(prisma.organizationSubscription.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({
+            revenueCatTransactionId: 'GPA.1234',
+            expiresAt,
+          }) as unknown,
+        });
+      });
+
       it('rejects an entry RevenueCat reports as already expired', async () => {
         prisma.organizationSubscription.findFirst.mockResolvedValue(null);
         revenueCatService.fetchSubscriberUntil.mockResolvedValue({

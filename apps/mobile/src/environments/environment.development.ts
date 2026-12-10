@@ -17,6 +17,10 @@ export const environment = {
   // sandbox), not by using a different API key here. See environment.ts's
   // own comment for why this key is safe to keep in source.
   revenueCatApiKey: 'appl_bVmmdsLVmSmGazbtlCXlerQMJWK',
+  // Same, for the Android app (prefixed `goog_`): Google Play Billing for the
+  // organizer purchases (Google Play's Payments policy). Emptying it makes
+  // Android fall back to Stripe Checkout (see storeBillingAvailable()).
+  revenueCatAndroidApiKey: 'goog_kvqJueswFHfXWmUbGpxynikwfHK',
   // Empty: no Google Analytics hits from local dev.
   gaMeasurementId: '',
 };
