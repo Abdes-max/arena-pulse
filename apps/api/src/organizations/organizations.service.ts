@@ -22,6 +22,8 @@ import {
   IAP_PRODUCT_IDS,
   RevenueCatService,
   RevenueCatWebhookEvent,
+  baseProductId,
+  findSubscriptionEntry,
 } from '../payments/revenuecat.service';
 
 const SUBSCRIPTION_DURATION_YEARS = 1;
@@ -642,7 +644,8 @@ export class OrganizationsService {
   }
 
   /**
-   * iOS counterpart of subscribe() above (App Review guideline 3.1.1 --
+   * In-app (App Store / Google Play) counterpart of subscribe() above
+   * (App Review guideline 3.1.1, Google Play's Payments policy --
    * see docs/architecture/adr/0008-ios-distribution.md and
    * TournamentsService.confirmPublicationPaymentViaIap's identical
    * reasoning). Unlike the Stripe path's "manual renewal only, no
@@ -668,21 +671,27 @@ export class OrganizationsService {
     const subscriber = await this.revenueCatService.fetchSubscriberUntil(
       userId,
       (s) => {
-        const candidate = s.subscriptions[IAP_PRODUCT_IDS.ANNUAL_SUBSCRIPTION];
+        const candidate = findSubscriptionEntry(
+          s,
+          IAP_PRODUCT_IDS.ANNUAL_SUBSCRIPTION,
+        );
         return (
           !!candidate && !candidate.refunded_at && !!candidate.expires_date
         );
       },
     );
-    const entry = subscriber.subscriptions[IAP_PRODUCT_IDS.ANNUAL_SUBSCRIPTION];
+    const entry = findSubscriptionEntry(
+      subscriber,
+      IAP_PRODUCT_IDS.ANNUAL_SUBSCRIPTION,
+    );
     if (!entry || entry.refunded_at || !entry.expires_date) {
       throw new ConflictException(
-        "Aucun abonnement actif correspondant n'a été trouvé auprès d'Apple. Réessayez dans quelques instants.",
+        "Aucun abonnement actif correspondant n'a été trouvé auprès du store (App Store ou Google Play). Réessayez dans quelques instants.",
       );
     }
     const expiresAt = new Date(entry.expires_date);
     if (expiresAt <= new Date()) {
-      throw new ConflictException('Cet abonnement Apple est déjà expiré.');
+      throw new ConflictException('Cet abonnement est déjà expiré.');
     }
 
     await this.applyPaidSubscriptionViaIap(
@@ -761,7 +770,7 @@ export class OrganizationsService {
       expiration_at_ms: expirationAtMs,
       transaction_id: transactionId,
     } = event.event;
-    if (productId !== IAP_PRODUCT_IDS.ANNUAL_SUBSCRIPTION) {
+    if (baseProductId(productId) !== IAP_PRODUCT_IDS.ANNUAL_SUBSCRIPTION) {
       return;
     }
     if (type !== 'INITIAL_PURCHASE' && type !== 'RENEWAL') {

@@ -20,9 +20,13 @@ export const environment = {
   // apps/api/.env -- see RevenueCatService's module comment) -- safe to
   // ship client-side by design, same posture RevenueCat's own docs take on
   // this key (it authenticates the app, not a user or an organization).
-  // Used only on iOS (IapService checks isIosNative() before configuring
-  // Purchases at all) -- guideline 3.1.1, see ADR 0008.
+  // Guideline 3.1.1, see ADR 0008.
   revenueCatApiKey: 'appl_bVmmdsLVmSmGazbtlCXlerQMJWK',
+  // Same, for the Android app (prefixed `goog_`): Google Play Billing for the
+  // organizer purchases (Google Play's Payments policy). Empty until the
+  // Android app exists in RevenueCat -- Android then keeps Stripe Checkout
+  // (see storeBillingAvailable()).
+  revenueCatAndroidApiKey: '',
   // Google Analytics 4 measurement ID of the "TournArena iOS (app)" stream
   // (own stream in the same property as the website's, so the app's traffic
   // is reported apart) -- empty disables tracking (see AnalyticsService; iOS

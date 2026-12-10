@@ -1,5 +1,10 @@
 import { ConfigService } from '@nestjs/config';
-import { RevenueCatService, RevenueCatSubscriber } from './revenuecat.service';
+import {
+  RevenueCatService,
+  RevenueCatSubscriber,
+  baseProductId,
+  findSubscriptionEntry,
+} from './revenuecat.service';
 
 function createConfigServiceMock(
   overrides: Record<string, string> = {},
@@ -134,5 +139,48 @@ describe('RevenueCatService', () => {
       expect(fetchMock).toHaveBeenCalledTimes(3);
       expect(subscriber.subscriptions['annual_subscription']).toBeUndefined();
     });
+  });
+});
+
+describe('store-neutral product ids', () => {
+  it('maps a Google Play "<id>:<basePlanId>" back to the bare product id', () => {
+    expect(baseProductId('annual_subscription:annual')).toBe(
+      'annual_subscription',
+    );
+    expect(baseProductId('tournament_publication_standard')).toBe(
+      'tournament_publication_standard',
+    );
+  });
+
+  it('finds the subscription under its App Store or Google Play key', () => {
+    const entry = {
+      expires_date: '2027-01-01',
+      purchase_date: '2026-01-01',
+      store: 'play_store',
+      store_transaction_id: 'GPA.1',
+      is_sandbox: false,
+      unsubscribe_detected_at: null,
+      refunded_at: null,
+    };
+    const subscriber = (key: string): RevenueCatSubscriber => ({
+      original_app_user_id: 'user-1',
+      non_subscriptions: {},
+      subscriptions: { [key]: entry },
+    });
+    expect(
+      findSubscriptionEntry(
+        subscriber('annual_subscription:annual'),
+        'annual_subscription',
+      ),
+    ).toBe(entry);
+    expect(
+      findSubscriptionEntry(
+        subscriber('annual_subscription'),
+        'annual_subscription',
+      ),
+    ).toBe(entry);
+    expect(
+      findSubscriptionEntry(subscriber('other:annual'), 'annual_subscription'),
+    ).toBeUndefined();
   });
 });

@@ -80,7 +80,11 @@ import { assignPastedNames, isPlaceholderTeamName } from '../../core/placeholder
 import { OrganizerTeamsService } from '../../core/teams.service';
 import { OrganizerTournamentsService } from '../../core/tournaments.service';
 import { environment } from '../../../../environments/environment';
-import { isIosNative } from '../../../core/native-platform.util';
+import {
+  isAndroidNative,
+  isIosNative,
+  storeBillingAvailable,
+} from '../../../core/native-platform.util';
 import { showErrorsInSnackbar } from '../../../core/error-snackbar';
 import { SnackbarService } from '../../../core/snackbar.service';
 
@@ -224,6 +228,9 @@ function describeError(error: unknown): string {
 }
 
 import { gameFormatLabel } from 'shared-models';
+/** Play Store package (capacitor.config.ts appId), for Play's subscription-management link. */
+const ANDROID_PACKAGE_NAME = 'com.arenapulse.mobile';
+
 @Component({
   selector: 'app-organizer-tournament-wizard-page',
   imports: [
@@ -650,6 +657,11 @@ export class OrganizerTournamentWizardPage {
   // per template read -- same "resolved once, plain field" style as this
   // component's IDs (organizationId/tournamentId/...).
   protected readonly isIosNative = isIosNative();
+  // Organizer purchases through the store (App Store, or Google Play once its
+  // RevenueCat key is set) rather than Stripe Checkout in the browser -- see
+  // storeBillingAvailable().
+  protected readonly storeBilling = storeBillingAvailable();
+  protected readonly isAndroidNative = isAndroidNative();
   // "Plan" block, right below the payment hint -- shows the organization's
   // current subscription regardless of team count/tier, same reasoning as
   // apps/web's tournament-form.page.ts own addition right next to its
@@ -1582,6 +1594,16 @@ export class OrganizerTournamentWizardPage {
     if (this.isIosNative) {
       return;
     }
+    if (this.storeBilling) {
+      // Android, subscribed through Google Play: cancelling/managing it is
+      // Play's own subscriptions page.
+      window.open(
+        `https://play.google.com/store/account/subscriptions?sku=annual_subscription&package=${ANDROID_PACKAGE_NAME}`,
+        '_blank',
+        'noopener',
+      );
+      return;
+    }
     window.open(`${environment.webUrl}/admin/organization/subscription`, '_blank', 'noopener');
   }
 
@@ -1595,7 +1617,7 @@ export class OrganizerTournamentWizardPage {
    * confirmSubscriptionPaymentViaIap resolves it against RevenueCat
    * server-side afterwards, same "never trust the client" posture.
    */
-  protected async subscribeIos(): Promise<void> {
+  protected async subscribeInApp(): Promise<void> {
     const organizationId = this.organizationId;
     if (!organizationId || this.submitting()) {
       return;
@@ -1604,7 +1626,12 @@ export class OrganizerTournamentWizardPage {
     this.errorMessage.set(null);
     this.errorDetail.set(null);
     try {
-      await this.iap.purchase('annual_subscription');
+      // Android: an organization that redeemed the launch code buys through
+      // Google Play's launch offer (-50%); on iOS that's Apple's offer code.
+      const promo = this.launchPromo();
+      await this.iap.purchase('annual_subscription', {
+        launchOffer: !!promo?.redeemed && !!promo.subscriptionDiscountPercent,
+      });
     } catch (error) {
       this.submitting.set(false);
       if (error instanceof IapCancelledError) {
@@ -1634,7 +1661,7 @@ export class OrganizerTournamentWizardPage {
     }
   }
 
-  /** Android/web only (see launchPromo): same redemption as apps/web's subscription page. */
+  /** Android/web only (see launchPromo): same redemption as apps/web's subscription page -- also unlocks Google Play's launch offer on the subscription (subscribeInApp). */
   protected async redeemPromo(): Promise<void> {
     const organizationId = this.organizationId;
     const code = this.promoCode().trim();
@@ -1714,7 +1741,7 @@ export class OrganizerTournamentWizardPage {
 
   /**
    * Pays the gap to the plan the blocked team needs, then adds that team.
-   * iOS buys the matching StoreKit product (guideline 3.1.1); elsewhere
+   * iOS/Android buy the matching store product (App Store, Google Play); elsewhere
    * Stripe Checkout opens in the browser and the organizer taps "Ajouter"
    * again once back.
    */
@@ -1733,7 +1760,7 @@ export class OrganizerTournamentWizardPage {
         1,
       );
       if (result.status === 'PENDING_PAYMENT') {
-        if (!this.isIosNative) {
+        if (!this.storeBilling) {
           window.open(result.checkoutUrl, '_blank', 'noopener');
           this.tierModal.set(null);
           return;
@@ -1770,14 +1797,14 @@ export class OrganizerTournamentWizardPage {
 
   /** Second choice of the popup: the annual subscription, which covers every tournament. */
   protected async subscribeForTeam(): Promise<void> {
-    if (!this.isIosNative) {
+    if (!this.storeBilling) {
       this.tierModal.set(null);
       this.openSubscriptionManagement();
       return;
     }
     this.tierUpgrading.set(true);
     try {
-      await this.subscribeIos();
+      await this.subscribeInApp();
     } finally {
       this.tierUpgrading.set(false);
     }
@@ -3270,7 +3297,7 @@ export class OrganizerTournamentWizardPage {
       throw new PublishStageError('organizer.wizard.publish.errorCheckout', error);
     }
     if (result.status === 'PENDING_PAYMENT') {
-      if (this.isIosNative) {
+      if (this.storeBilling) {
         if (result.iapProductId) {
           // Real StoreKit purchase (App Review guideline 3.1.1) -- buy the
           // matching product via RevenueCat, then confirm it server-side.

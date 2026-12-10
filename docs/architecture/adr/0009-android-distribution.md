@@ -77,6 +77,55 @@ les comptes qui n'ont pas ce bouton (comptes joueur, ou accès compte perdu). Au
 nécessaire côté Play Console elle-même — la fiche Data safety continue de pointer vers la même URL
 `/privacy`, dont le contenu reflète maintenant le nouveau parcours.
 
+## Achats organisateur via Google Play Billing (ajouté le 2026-12-10)
+
+**Pourquoi.** La publication payante d'un tournoi et l'abonnement annuel (ADR 0006) sont des
+services numériques consommés dans l'app : la politique Paiements de Google Play impose Google Play
+Billing, comme Apple impose l'IAP (ADR 0008). L'app Android ouvrait jusqu'ici Stripe Checkout dans le
+navigateur.
+
+**Comment.** Même chemin que iOS, via RevenueCat (`IapService`) et **les mêmes identifiants de
+produits** : `tournament_publication_standard`, `tournament_publication_large`,
+`tournament_publication_upgrade_standard_to_large` (produits ponctuels, consommables) et
+`annual_subscription` (abonnement, base plan annuel). Côté API, seule différence : RevenueCat nomme un
+abonnement Play `<id>:<basePlanId>` (`baseProductId`/`findSubscriptionEntry` dans
+`revenuecat.service.ts`).
+
+**Bascule.** Tant que `revenueCatAndroidApiKey` (clé publique `goog_…`, environnements mobile) est
+vide, Android garde Stripe Checkout (`storeBillingAvailable()`) : le code peut être livré avant la
+configuration des consoles.
+
+**Code promo de lancement (TOURNARENA2026).** Saisi dans l'app Android (inchangé) et vérifié par l'API :
+3 tournois gratuits (côté serveur, sans paiement) et -50 % sur l'abonnement. Play n'a pas de fenêtre
+d'échange de code comme Apple : le -50 % est une **offre** `launch-50` sur le base plan de
+`annual_subscription`, éligibilité « déterminée par le développeur », taguée `rc-ignore-offer` pour que
+RevenueCat ne l'applique jamais par défaut ; l'app ne la choisit que si l'organisation a validé le code.
+Limite : Play ne plafonne pas cette offre à 50 souscriptions (contrairement au coupon Stripe et à
+l'offer code Apple) — surveiller le nombre d'abonnés Play ou fermer l'offre avec
+`LAUNCH_PROMO_ENDS_AT`.
+
+**Configuration (porteur de projet, consoles) :**
+
+1. Play Console → Paramètres → **Profil de paiement** (compte marchand) : obligatoire pour vendre.
+2. Play Console → Monétiser → **Produits intégrés** : les 3 produits ponctuels ci-dessus, aux prix des
+   paliers (mêmes montants que les variables `TOURNAMENT_PUBLICATION_TIER_*_PRICE_CENTS`, l'upgrade =
+   LARGE − STANDARD). → **Abonnements** : `annual_subscription`, base plan annuel au prix de
+   `ORGANIZATION_ANNUAL_SUBSCRIPTION_PRICE_CENTS`, puis l'offre `launch-50` (-50 % la première année,
+   éligibilité déterminée par le développeur, tag `rc-ignore-offer`).
+3. RevenueCat → Projet → **Ajouter l'app Play Store** (`com.arenapulse.mobile`), y téléverser la clé
+   JSON du compte de service (celui du déploiement, avec en plus les autorisations financières dans
+   Play Console → Utilisateurs et autorisations), activer les **notifications temps réel** Google
+   (Pub/Sub, assistant RevenueCat), importer les 4 produits.
+4. Copier la clé publique `goog_…` dans `revenueCatAndroidApiKey`
+   (`apps/mobile/src/environments/environment*.ts`), merger : l'app Android passe alors sur Play Billing.
+5. Tester avec des **testeurs de licence** (Play Console → Paramètres → Test de licence) sur la piste
+   interne : achats sans débit réel.
+
+**Google Pay pour les frais d'inscription.** Rien à coder : les pré-inscriptions des équipes ne sont
+pas payées en ligne (l'organisateur encaisse lui-même). Les paiements Stripe Checkout restants (web)
+proposent Google Pay automatiquement si le moyen de paiement est actif dans le tableau de bord Stripe
+(Paramètres → Moyens de paiement).
+
 ## Reste à faire (porteur de projet — pas automatisable)
 
 **Tout ce qui suit a été complété le 2026-08-19** (le workflow tourne avec succès) — section
