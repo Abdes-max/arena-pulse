@@ -4,14 +4,15 @@ import { Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { environment } from '../../environments/environment';
 import { AnalyticsService } from './analytics.service';
+import { NATIVE_PLATFORM } from './native-platform.util';
 
 const { platformMock } = vi.hoisted(() => ({
   platformMock: vi.fn(() => 'ios'),
 }));
 
-// A package import (not a relative one) -- the only kind the Angular unit-test
-// runner lets vi.mock replace. isIosNative() reads Capacitor.getPlatform().
-vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: platformMock } }));
+// The platform comes through NATIVE_PLATFORM: the Angular unit-test runner
+// shares module mocks across spec files, so a vi.mock of @capacitor/core here
+// could be overridden by another spec's (flaky "outside iOS" test).
 
 describe('AnalyticsService (iOS app)', () => {
   const originalMeasurementId = environment.gaMeasurementId;
@@ -30,7 +31,10 @@ describe('AnalyticsService (iOS app)', () => {
     environment.gaMeasurementId = 'G-TEST123';
     platformMock.mockReturnValue('ios');
     TestBed.configureTestingModule({
-      providers: [{ provide: Router, useValue: { events } }],
+      providers: [
+        { provide: Router, useValue: { events } },
+        { provide: NATIVE_PLATFORM, useValue: () => platformMock() },
+      ],
     });
     service = TestBed.inject(AnalyticsService);
   });

@@ -14,10 +14,8 @@ const { purchases } = vi.hoisted(() => ({
 }));
 
 // The SDK and the platform come through PURCHASES and NATIVE_PLATFORM:
-// the Angular unit-test runner shares module mocks across spec files, so a
-// vi.mock of the package was unreliable. Capacitor is still mocked the same
-// way as analytics.service.spec ('ios').
-vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'ios' } }));
+// the Angular unit-test runner shares module mocks across spec files, so
+// tests must not depend on which spec's vi.mock wins.
 // Still mocked so the real web plugin (which needs the real @capacitor/core)
 // is never loaded; the tests themselves only rely on PURCHASES.
 vi.mock('@revenuecat/purchases-capacitor', () => ({
