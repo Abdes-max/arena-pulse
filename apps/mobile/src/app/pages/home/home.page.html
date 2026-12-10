@@ -27,6 +27,25 @@
               </a>
             }
           </div>
+          @if (myTeams() > 0) {
+            <!-- Already registered (the manager's space is in the head): more teams if allowed. -->
+            <div class="home-page__registration-actions">
+              <span class="home-page__registration-done">{{
+                (myTeams() === 1 ? 'manager.home.registeredOne' : 'manager.home.registeredMany')
+                  | transloco: { count: myTeams() }
+              }}</span>
+              @if (canRegisterMore()) {
+                <a
+                  class="home-page__registration-space"
+                  [href]="registrationUrl(t.slug)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {{ 'manager.home.another' | transloco }}
+                </a>
+              }
+            </div>
+          }
           @if (categoriesFoldable()) {
             <!-- 3 categories or more: a one-line summary that unfolds the list. -->
             <button
@@ -54,6 +73,7 @@
                       [label]="c.name"
                       [filled]="c.maxTeams - c.remaining"
                       [total]="c.maxTeams"
+                      [note]="feeLabel(c.feeCents, c.currency)"
                     />
                     @if (c.remaining === 0) {
                       <!-- Full: requests go to the waiting list. -->
@@ -76,29 +96,12 @@
                             | transloco: { remaining: c.remaining, total: c.maxTeams }
                         }}
                       }
+                      · {{ feeLabel(c.feeCents, c.currency) }}
                     </span>
                   </li>
                 }
               }
             </ul>
-          }
-          @if (myTeams() > 0) {
-            <!-- Already registered (the manager's space is in the head): more teams if allowed. -->
-            <div class="home-page__registration-actions">
-              <span class="home-page__registration-done">{{
-                'manager.home.alreadyRegistered' | transloco: { count: myTeams() }
-              }}</span>
-              @if (canRegisterMore()) {
-                <a
-                  class="home-page__registration-space"
-                  [href]="registrationUrl(t.slug)"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {{ 'manager.home.another' | transloco }}
-                </a>
-              }
-            </div>
           }
         </section>
       }

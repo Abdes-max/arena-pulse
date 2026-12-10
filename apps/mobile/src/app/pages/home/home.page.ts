@@ -91,6 +91,18 @@ export class HomePage {
     () => this.myTeams() < (this.registration()?.maxTeamsPerRegistrant ?? 1),
   );
 
+  // "15 € / équipe", "Gratuit": shown on every category so the cost is
+  // known before the form.
+  protected feeLabel(cents: number | null, currency: string): string {
+    if (!cents) return this.transloco.translate('manager.home.free');
+    const fee = new Intl.NumberFormat(this.transloco.getActiveLang(), {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    }).format(cents / 100);
+    return this.transloco.translate('manager.home.perTeam', { fee });
+  }
+
   protected registrationUrl(slug: string): string {
     return `${environment.webUrl}/${encodeURIComponent(slug)}/register`;
   }

@@ -173,26 +173,31 @@
 
   li {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: var(--ap-space-3);
+    gap: var(--ap-space-1) var(--ap-space-3);
   }
 }
 
 .home-page__registration-done {
-  flex-basis: 100%;
   font-weight: 600;
 }
 
+// "1 équipe inscrite · Inscrire une autre équipe", between the head and the categories.
 .home-page__registration-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ap-space-3);
+  gap: 0 var(--ap-space-3);
 }
 
 .home-page__registration-cta {
+  display: inline-flex;
   flex-shrink: 0;
-  padding: var(--ap-space-2) var(--ap-space-3);
+  align-items: center;
+  // A comfortable touch target (44 px), on the phone layouts too.
+  min-height: var(--ap-touch-target-min, 44px);
+  padding: 0 var(--ap-space-4);
   font-weight: 700;
   color: var(--ap-button-primary-fg, var(--ap-color-on-primary));
   text-decoration: none;
@@ -201,6 +206,9 @@
 }
 
 .home-page__registration-space {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ap-touch-target-min, 44px);
   font-weight: 600;
   color: inherit;
 }
@@ -239,7 +247,7 @@
   margin-top: 2px;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--ap-color-warning);
+  color: var(--ap-color-error);
 }
 
 // Several categories: each in a small card.

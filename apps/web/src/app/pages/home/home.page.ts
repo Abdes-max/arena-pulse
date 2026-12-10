@@ -215,10 +215,16 @@ export class HomePage {
     return parts.join(' · ');
   }
 
-  protected formatFee(cents: number | null, currency: string): string | null {
-    return cents
-      ? new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(cents / 100)
-      : null;
+  // "15 € / équipe", "Gratuit": shown on every category so the cost is
+  // known before the form.
+  protected feeLabel(cents: number | null, currency: string): string {
+    if (!cents) return this.transloco.translate('home.registration.free');
+    const fee = new Intl.NumberFormat(this.transloco.getActiveLang(), {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    }).format(cents / 100);
+    return this.transloco.translate('home.registration.perTeam', { fee });
   }
 
   // Whether the main "aperçu" column (online notice and/or description) has
