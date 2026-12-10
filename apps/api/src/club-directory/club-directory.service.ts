@@ -181,6 +181,56 @@ export class ClubDirectoryService {
   }
 
   /**
+   * nameForExternalId for a whole list in two queries (search cards):
+   * externalId -> name, unknown or non-directory links left out.
+   */
+  async namesForExternalIds(
+    externalIds: string[],
+  ): Promise<Map<string, string>> {
+    const fffCodes = new Map<string, string>();
+    const sportClubs = new Map<string, { sport: string; slug: string }>();
+    for (const externalId of new Set(externalIds)) {
+      const fff = FFF_EXTERNAL_ID.exec(externalId);
+      if (fff) {
+        fffCodes.set(externalId, fff[1]);
+        continue;
+      }
+      const club = CLUB_EXTERNAL_ID.exec(externalId);
+      if (club) sportClubs.set(externalId, { sport: club[1], slug: club[2] });
+    }
+
+    const [fffRows, clubRows] = await Promise.all([
+      fffCodes.size
+        ? this.prisma.fffClub.findMany({
+            where: { code: { in: [...fffCodes.values()] } },
+            select: { code: true, name: true },
+          })
+        : Promise.resolve<{ code: string; name: string }[]>([]),
+      sportClubs.size
+        ? this.prisma.sportClub.findMany({
+            where: { OR: [...sportClubs.values()] },
+            select: { sport: true, slug: true, name: true },
+          })
+        : Promise.resolve<{ sport: string; slug: string; name: string }[]>([]),
+    ]);
+
+    const fffNames = new Map(fffRows.map((row) => [row.code, row.name]));
+    const clubNames = new Map(
+      clubRows.map((row) => [`${row.sport}:${row.slug}`, row.name]),
+    );
+    const names = new Map<string, string>();
+    for (const [externalId, code] of fffCodes) {
+      const name = fffNames.get(code);
+      if (name) names.set(externalId, name);
+    }
+    for (const [externalId, { sport, slug }] of sportClubs) {
+      const name = clubNames.get(`${sport}:${slug}`);
+      if (name) names.set(externalId, name);
+    }
+    return names;
+  }
+
+  /**
    * An FFF club's crest, fetched from the FFF CDN then kept under
    * UPLOADS_DIR/fff-logos. Only for clubs we know -- the route is public
    * (an <img> sends no token), so it must not become an open proxy. Null

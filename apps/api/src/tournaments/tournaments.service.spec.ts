@@ -2410,6 +2410,64 @@ describe('TournamentsService', () => {
       });
     });
 
+    it("shows the organizing club's name rather than the creating account's", async () => {
+      const clubDirectory = {
+        namesForExternalIds: jest
+          .fn()
+          .mockResolvedValue(
+            new Map([['club:rugby:us-valreas', 'U S Valreassienne Rugby']]),
+          ),
+      };
+      const clubService = new TournamentsService(
+        prisma as unknown as PrismaService,
+        stripeService as unknown as StripeService,
+        revenueCatService as unknown as RevenueCatService,
+        createConfigServiceMock(),
+        organizationsService as unknown as OrganizationsService,
+        mailService as unknown as MailService,
+        undefined,
+        clubDirectory as unknown as ClubDirectoryService,
+      );
+      prisma.tournament.findMany.mockResolvedValue([
+        tournamentFixture({
+          id: 't-club',
+          status: TournamentStatus.PUBLISHED,
+          organizerClubId: 'club:rugby:us-valreas',
+          venues: [],
+          organization: { name: 'ES Milloise' },
+        }),
+        tournamentFixture({
+          id: 't-unknown-club',
+          status: TournamentStatus.PUBLISHED,
+          organizerClubId: 'siren:123456789',
+          venues: [],
+          organization: { name: 'ES Milloise' },
+        }),
+        tournamentFixture({
+          id: 't-no-club',
+          status: TournamentStatus.PUBLISHED,
+          venues: [],
+          organization: { name: 'Ada Tournaments' },
+        }),
+      ]);
+      prisma.tournament.count.mockResolvedValue(3);
+
+      const result = await clubService.searchPublished({
+        page: 1,
+        pageSize: 20,
+      });
+
+      expect(clubDirectory.namesForExternalIds).toHaveBeenCalledWith([
+        'club:rugby:us-valreas',
+        'siren:123456789',
+      ]);
+      expect(result.items.map((item) => item.organizerName)).toEqual([
+        'U S Valreassienne Rugby',
+        'ES Milloise',
+        'Ada Tournaments',
+      ]);
+    });
+
     it('adds the À venir / Passés window when asked', async () => {
       prisma.tournament.findMany.mockResolvedValue([]);
       prisma.tournament.count.mockResolvedValue(0);

@@ -14,7 +14,6 @@ import { join } from 'path';
 import type Stripe from 'stripe';
 import {
   CompetitionPhaseType,
-  Organization,
   Prisma,
   PublicTheme,
   Sport,
@@ -54,9 +53,6 @@ type TournamentWithSportAndVenue = TournamentWithSport & {
   venues: { name: string; address: string | null }[];
   // Category names, in display order, for the cards (U11, Senior...).
   categories?: { name: string }[];
-};
-type TournamentWithSportVenueAndOrganization = TournamentWithSportAndVenue & {
-  organization: Pick<Organization, 'name'>;
 };
 
 export interface PublicTournamentSearchParams {
@@ -1830,16 +1826,34 @@ export class TournamentsService {
       this.prisma.tournament.count({ where }),
     ]);
 
-    const registration = await this.registrationCardInfo(
-      tournaments.map((t) => t.id),
-    );
+    const [registration, organizerClubNames] = await Promise.all([
+      this.registrationCardInfo(tournaments.map((t) => t.id)),
+      this.organizerClubNames(tournaments),
+    ]);
     return {
       items: tournaments.map((tournament) => ({
-        ...this.toPublicDirectoryItem(tournament),
+        ...this.toPublicListItem(tournament),
+        // The club picked as organizer, not the account that created the
+        // tournament (a club can set one up for another).
+        organizerName:
+          (tournament.organizerClubId &&
+            organizerClubNames.get(tournament.organizerClubId)) ||
+          tournament.organization.name,
         registration: registration.get(tournament.id) ?? null,
       })),
       total,
     };
+  }
+
+  /** Directory names of the tournaments' organizing clubs, by organizerClubId. */
+  private async organizerClubNames(
+    tournaments: { organizerClubId: string | null }[],
+  ): Promise<Map<string, string>> {
+    const ids = tournaments
+      .map((t) => t.organizerClubId)
+      .filter((id): id is string => !!id);
+    if (!ids.length || !this.clubDirectoryService) return new Map();
+    return this.clubDirectoryService.namesForExternalIds(ids);
   }
 
   /**
@@ -2458,15 +2472,6 @@ export class TournamentsService {
       categoryNames: (tournament.categories ?? []).map(
         (category) => category.name,
       ),
-    };
-  }
-
-  private toPublicDirectoryItem(
-    tournament: TournamentWithSportVenueAndOrganization,
-  ) {
-    return {
-      ...this.toPublicListItem(tournament),
-      organizerName: tournament.organization.name,
     };
   }
 

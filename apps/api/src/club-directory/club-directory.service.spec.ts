@@ -90,6 +90,46 @@ describe('ClubDirectoryService', () => {
     fetchMock.mockRestore();
   });
 
+  it('resolves a list of club links to names in one query per directory', async () => {
+    prisma.fffClub.findMany.mockResolvedValue([
+      { code: SEPTEMES.code, name: SEPTEMES.name },
+    ]);
+    prisma.sportClub.findMany.mockResolvedValue([
+      { sport: 'rugby', slug: 'us-valreas', name: 'U S Valreassienne Rugby' },
+    ]);
+
+    const names = await service.namesForExternalIds([
+      `fff:${SEPTEMES.code}`,
+      'club:rugby:us-valreas',
+      'club:rugby:us-valreas',
+      'fff:999999',
+      'siren:453133209',
+    ]);
+
+    expect(names).toEqual(
+      new Map([
+        [`fff:${SEPTEMES.code}`, SEPTEMES.name],
+        ['club:rugby:us-valreas', 'U S Valreassienne Rugby'],
+      ]),
+    );
+    expect(prisma.fffClub.findMany).toHaveBeenCalledWith({
+      where: { code: { in: [SEPTEMES.code, '999999'] } },
+      select: { code: true, name: true },
+    });
+    expect(prisma.sportClub.findMany).toHaveBeenCalledWith({
+      where: { OR: [{ sport: 'rugby', slug: 'us-valreas' }] },
+      select: { sport: true, slug: true, name: true },
+    });
+  });
+
+  it('makes no query when no link comes from a directory', async () => {
+    await expect(
+      service.namesForExternalIds(['siren:453133209']),
+    ).resolves.toEqual(new Map());
+    expect(prisma.fffClub.findMany).not.toHaveBeenCalled();
+    expect(prisma.sportClub.findMany).not.toHaveBeenCalled();
+  });
+
   it('does not search for fewer than 3 characters', async () => {
     await expect(service.search('fc')).resolves.toEqual([]);
     expect(prisma.fffClub.count).not.toHaveBeenCalled();
