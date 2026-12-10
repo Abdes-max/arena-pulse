@@ -23,10 +23,9 @@ export const environment = {
   // Guideline 3.1.1, see ADR 0008.
   revenueCatApiKey: 'appl_bVmmdsLVmSmGazbtlCXlerQMJWK',
   // Same, for the Android app (prefixed `goog_`): Google Play Billing for the
-  // organizer purchases (Google Play's Payments policy). Empty until the
-  // Android app exists in RevenueCat -- Android then keeps Stripe Checkout
-  // (see storeBillingAvailable()).
-  revenueCatAndroidApiKey: '',
+  // organizer purchases (Google Play's Payments policy). Emptying it makes
+  // Android fall back to Stripe Checkout (see storeBillingAvailable()).
+  revenueCatAndroidApiKey: 'goog_kvqJueswFHfXWmUbGpxynikwfHK',
   // Google Analytics 4 measurement ID of the "TournArena iOS (app)" stream
   // (own stream in the same property as the website's, so the app's traffic
   // is reported apart) -- empty disables tracking (see AnalyticsService; iOS

@@ -113,13 +113,17 @@ l'offer code Apple) — surveiller le nombre d'abonnés Play ou fermer l'offre a
    `ORGANIZATION_ANNUAL_SUBSCRIPTION_PRICE_CENTS`, puis l'offre `launch-50` (-50 % la première année,
    éligibilité déterminée par le développeur, tag `rc-ignore-offer`).
 3. RevenueCat → Projet → **Ajouter l'app Play Store** (`com.arenapulse.mobile`), y téléverser la clé
-   JSON du compte de service (celui du déploiement, avec en plus les autorisations financières dans
-   Play Console → Utilisateurs et autorisations), activer les **notifications temps réel** Google
-   (Pub/Sub, assistant RevenueCat), importer les 4 produits.
-4. Copier la clé publique `goog_…` dans `revenueCatAndroidApiKey`
-   (`apps/mobile/src/environments/environment*.ts`), merger : l'app Android passe alors sur Play Billing.
-5. Tester avec des **testeurs de licence** (Play Console → Paramètres → Test de licence) sur la piste
-   interne : achats sans débit réel.
+   JSON d'un compte de service dédié (`tournarena-revenuecat@tournarena-play-deploy`, invité dans
+   Play Console sur l'app TournArena seulement : lecture, données financières, commandes et
+   abonnements ; rôle IAM « Administrateur Pub/Sub » sur le projet GCP), activer les **notifications
+   temps réel** Google (topic `projects/tournarena-play-deploy/topics/Play-Store-Notifications`, créé
+   par RevenueCat, renseigné dans Play Console → Configuration de la monétisation), importer les 4
+   produits (ponctuels en « Consumable »). Le webhook RevenueCat → API couvre toutes les apps.
+
+Fait le 2026-12-10. Prix Play (TTC zone euro, arrondis Google en ,99) : 18,99 €, 48,99 €, 29,99 €
+(upgrade) et 159,99 €/an (offre `launch-50` : 80 € la première année). 4. Copier la clé publique `goog_…` dans `revenueCatAndroidApiKey`
+(`apps/mobile/src/environments/environment*.ts`), merger : l'app Android passe alors sur Play Billing. 5. Tester avec des **testeurs de licence** (Play Console → Paramètres → Test de licence) sur la piste
+interne : achats sans débit réel.
 
 **Google Pay pour les frais d'inscription.** Rien à coder : les pré-inscriptions des équipes ne sont
 pas payées en ligne (l'organisateur encaisse lui-même). Les paiements Stripe Checkout restants (web)
