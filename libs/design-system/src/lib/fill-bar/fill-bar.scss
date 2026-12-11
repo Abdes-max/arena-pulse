@@ -145,16 +145,36 @@
   }
 }
 
-// Narrow, with a note (fee): the bar moves under the label so it keeps a
+// Narrow, with a note (fee): name and fee on the first line, then the bar
+// with its count at the far right ("▓▓▓▓░ 8/8"), so the bar keeps a
 // readable length.
 @container (max-width: 22rem) {
   .ap-fill-bar--compact.ap-fill-bar--with-note {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     row-gap: var(--ap-space-2);
+
+    // The fee spans the row so its width doesn't widen the count's column
+    // (which would leave a gap between the bar and the count).
+    .ap-fill-bar__name {
+      grid-row: 1;
+      grid-column: 1 / -1;
+      max-width: 62%;
+    }
+
+    .ap-fill-bar__note {
+      grid-row: 1;
+      grid-column: 1 / -1;
+      justify-self: end;
+    }
 
     .ap-fill-bar__track {
       grid-row: 2;
-      grid-column: 1 / -1;
+      grid-column: 1;
+    }
+
+    .ap-fill-bar__count {
+      grid-row: 2;
+      grid-column: 2;
     }
   }
 }
