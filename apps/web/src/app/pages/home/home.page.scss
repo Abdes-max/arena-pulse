@@ -407,7 +407,7 @@
 // Under a full category's bar: "Complet · liste d'attente".
 .home-page__registration-full {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--ap-space-2);
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--ap-color-error);
