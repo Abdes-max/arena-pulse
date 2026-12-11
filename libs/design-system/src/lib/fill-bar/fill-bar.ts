@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 /**
  * A filling bar with its count -- "Inscriptions U13 · 12/16", then a note
  * ("4 places restantes · clôture samedi"). Fills up once on display, then a
- * light sweeps along the filled part while places remain. `compact` puts it
- * all on one line ("U13 ▓▓▓░ 12/16"), for a list inside a card.
+ * light sweeps along the filled part while places remain. `compact` drops the
+ * box for a list inside a card: name and fee, then "▓▓▓░ 12/16".
  */
 @Component({
   selector: 'ap-fill-bar',
@@ -17,7 +17,7 @@ export class FillBar {
   readonly filled = input.required<number>();
   readonly total = input.required<number>();
   readonly note = input<string | null>(null);
-  /** One line (name, thin bar, count) with no box, for a list inside a card. */
+  /** No box, two lines (name and note, then thin bar and count), for a list inside a card. */
   readonly compact = input(false);
 
   protected readonly percent = computed(() => {
