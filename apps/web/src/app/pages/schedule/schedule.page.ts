@@ -193,7 +193,10 @@ export class SchedulePage {
       .sort((a, b) => {
         const aTime = a.timeSlot?.startTime ?? '';
         const bTime = b.timeSlot?.startTime ?? '';
-        return aTime.localeCompare(bTime);
+        return (
+          aTime.localeCompare(bTime) ||
+          (a.timeSlot?.field.name ?? '').localeCompare(b.timeSlot?.field.name ?? '')
+        );
       });
     if (!query) {
       return sorted;

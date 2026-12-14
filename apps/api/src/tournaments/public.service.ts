@@ -347,7 +347,11 @@ export class PublicService {
         ],
       },
       include: MATCH_INCLUDE,
-      orderBy: [{ timeSlot: { startTime: 'asc' } }],
+      orderBy: [
+        { timeSlot: { startTime: 'asc' } },
+        { timeSlot: { field: { name: 'asc' } } },
+        { id: 'asc' },
+      ],
       take: limit,
     });
     return matches.map((match) => toMatchSummary(match));
