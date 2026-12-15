@@ -227,7 +227,7 @@ export class OrganizerStructureService {
     organizationId: string,
     tournamentId: string,
     bracketId: string,
-    payload: { hasRankingMatch: boolean },
+    payload: { hasRankingMatch?: boolean; fullPlacement?: boolean },
   ) {
     return firstValueFrom(
       this.http.patch<KnockoutBracket>(

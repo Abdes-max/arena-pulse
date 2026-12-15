@@ -359,6 +359,7 @@
     "nextRound": "Nächste Runde",
     "finalRankingTab": "Endstand",
     "fullView": "Gesamtansicht",
+    "placementMatches": "Platzierungsspiele",
     "finalRankingEmpty": "Der Endstand ist verfügbar, sobald die Endrunden-Turnierbäume abgeschlossen sind.",
     "table": {
       "team": "Team",
@@ -1273,6 +1274,7 @@
       "typeGroupStage": "Gruppen",
       "typeKnockout": "K.-o.-Runde",
       "rankingMatchLabel": "Spiel um Platz 3",
+      "fullPlacementLabel": "Alle Plätze ausspielen (Platzierungsspiele)",
       "divisionsAsSeparateCompetitions": "Wettbewerbe nach Division trennen",
       "noDivision": "Ohne Division",
       "removeLabel": "Entfernen",

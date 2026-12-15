@@ -461,6 +461,7 @@
     "nextRound": "Next round",
     "finalRankingTab": "Final ranking",
     "fullView": "Full view",
+    "placementMatches": "Placement matches",
     "finalRankingEmpty": "The final ranking will be available once the knockout brackets are completed.",
     "table": {
       "team": "Team",
@@ -1375,6 +1376,7 @@
       "typeGroupStage": "Pools",
       "typeKnockout": "Knockout",
       "rankingMatchLabel": "Third-place match",
+      "fullPlacementLabel": "Rank every place (placement matches)",
       "divisionsAsSeparateCompetitions": "Separate competitions by division",
       "noDivision": "No division",
       "removeLabel": "Remove",

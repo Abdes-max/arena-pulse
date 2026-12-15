@@ -428,3 +428,26 @@
   color: var(--ap-color-muted);
   font-size: 0.85rem;
 }
+
+// Matchs de classement (tableau « toutes les places »), sous l'arbre.
+.standings-page__placement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ap-space-4);
+  margin-top: var(--ap-space-4);
+
+  h3 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ap-color-muted);
+    margin: 0 0 var(--ap-space-2);
+  }
+}
+
+.standings-page__placement-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-2);
+  width: 200px;
+}

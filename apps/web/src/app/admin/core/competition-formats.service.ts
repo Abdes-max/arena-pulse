@@ -46,12 +46,14 @@ export interface CreateKnockoutBracketPayload {
   name: string;
   size: number;
   hasRankingMatch?: boolean;
+  fullPlacement?: boolean;
 }
 
 export interface UpdateKnockoutBracketPayload {
   name?: string;
   size?: number;
   hasRankingMatch?: boolean;
+  fullPlacement?: boolean;
 }
 
 export interface GenerateBracketMatchesPayload {
@@ -104,6 +106,7 @@ export interface StructurePresetTierPayload {
   name: string;
   qualifiersPerPool: number;
   hasRankingMatch?: boolean;
+  fullPlacement?: boolean;
 }
 
 export interface StructurePresetBestOfPositionPayload {
@@ -123,6 +126,7 @@ export interface CreateStructurePresetPayload {
   knockoutName?: string;
   // Only relevant for KNOCKOUT_ONLY -- POOLS_AND_KNOCKOUT sets this per tier instead.
   hasRankingMatch?: boolean;
+  fullPlacement?: boolean;
   bestOfPosition?: StructurePresetBestOfPositionPayload;
   matchDurationMinutes?: number;
   breakDurationMinutes?: number;

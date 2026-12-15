@@ -55,6 +55,7 @@ export class KnockoutBracketsService {
         name: dto.name,
         size: dto.size,
         hasRankingMatch: dto.hasRankingMatch ?? false,
+        fullPlacement: dto.fullPlacement ?? false,
       },
     });
     return this.toSummary(bracket);
@@ -78,6 +79,7 @@ export class KnockoutBracketsService {
         name: dto.name,
         size: dto.size,
         hasRankingMatch: dto.hasRankingMatch,
+        fullPlacement: dto.fullPlacement,
         ...(dto.size !== undefined && { firstRoundOrder: Prisma.DbNull }),
       },
     });
@@ -118,6 +120,7 @@ export class KnockoutBracketsService {
       name: bracket.name,
       size: bracket.size,
       hasRankingMatch: bracket.hasRankingMatch,
+      fullPlacement: bracket.fullPlacement,
     };
   }
 }

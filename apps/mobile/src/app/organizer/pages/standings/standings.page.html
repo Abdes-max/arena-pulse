@@ -245,6 +245,30 @@
                   />
                 </div>
               }
+
+              @if (bracket.placementSections.length > 0) {
+                <div class="standings-page__placement">
+                  @for (
+                    section of bracket.placementSections;
+                    track section.base + '-' + section.round
+                  ) {
+                    <div class="standings-page__placement-section">
+                      <h3>{{ section.label }}</h3>
+                      @for (match of section.matches; track match.id) {
+                        <ap-bracket-match
+                          [homeTeam]="match.homeTeam ?? { name: match.homeSourceLabel ?? '-' }"
+                          [awayTeam]="match.awayTeam ?? { name: match.awaySourceLabel ?? '-' }"
+                          [homeScore]="match.score?.homeScore"
+                          [awayScore]="match.score?.awayScore"
+                          [forfeitedTeamName]="
+                            match.status === 'FORFEITED' ? match.forfeitedTeam?.name : undefined
+                          "
+                        />
+                      }
+                    </div>
+                  }
+                </div>
+              }
             }
           }
         } @else if (selectedPhaseType() === 'final') {

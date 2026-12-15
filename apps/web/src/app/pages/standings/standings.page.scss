@@ -461,6 +461,41 @@
   }
 }
 
+// Matchs de classement (tableau « toutes les places ») : sous l'arbre, une
+// colonne par tour de chaque mini-tableau, meilleures places d'abord.
+.standings-page__placement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ap-space-4);
+  margin-top: var(--ap-space-5);
+  padding-top: var(--ap-space-4);
+  border-top: var(--ap-border-width) solid var(--ap-color-border);
+  transition: opacity 0.2s ease;
+
+  h3 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ap-color-muted);
+    margin: 0 0 var(--ap-space-2);
+  }
+}
+
+.standings-page__placement-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-2);
+  width: 200px;
+}
+
+.standings-page__placement--collapsed {
+  opacity: 0.5;
+
+  ap-bracket-match {
+    display: none;
+  }
+}
+
 // --- Mode accordéon : un tour cliqué dans le fil "Tour" ci-dessus se
 // resserre (ses matchs se rapprochent au lieu d'être étirés sur toute la
 // hauteur de l'arbre) pendant que les autres tours se réduisent à une

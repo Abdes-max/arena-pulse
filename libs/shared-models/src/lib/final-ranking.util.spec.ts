@@ -256,4 +256,53 @@ describe('computeFinalRanking', () => {
     // isn't decided yet (no final generated), so it doesn't appear at all.
     expect(ranking.map((row) => row.teamName)).toEqual(['Beta']);
   });
+  it('ranks every place of an 8-team bracket deciding all places', () => {
+    const won = {
+      homeScore: 1,
+      awayScore: 0,
+      homePenaltyScore: null,
+      awayPenaltyScore: null,
+      sets: null,
+      isValidated: true,
+      validatedAt: null,
+    };
+    const finalMatch = (id: string, base: number, home: string, away: string) =>
+      match({
+        id,
+        round: 3,
+        placementBase: base,
+        isThirdPlaceMatch: base === 3,
+        homeTeam: team(home, home.toUpperCase()),
+        awayTeam: team(away, away.toUpperCase()),
+        score: won,
+      });
+    const matches: Match[] = [
+      match({ id: 'q1', round: 1, homeTeam: team('a', 'A'), awayTeam: team('b', 'B'), score: won }),
+      match({
+        id: 'p1',
+        round: 2,
+        placementBase: 5,
+        homeTeam: team('b', 'B'),
+        awayTeam: team('d', 'D'),
+        score: won,
+      }),
+      finalMatch('f', 1, 'a', 'c'),
+      finalMatch('t', 3, 'e', 'g'),
+      finalMatch('p5', 5, 'b', 'f'),
+      finalMatch('p7', 7, 'd', 'h'),
+    ];
+
+    const ranking = computeFinalRanking([{ phase: phase('ko', 'Tableau', 8), matches }]);
+
+    expect(ranking.map((row) => [row.position, row.teamId, row.stageLabel])).toEqual([
+      [1, 'a', 'Vainqueur'],
+      [2, 'c', 'Finaliste'],
+      [3, 'e', '3e place'],
+      [4, 'g', '4e place'],
+      [5, 'b', '5e place'],
+      [6, 'f', '6e place'],
+      [7, 'd', '7e place'],
+      [8, 'h', '8e place'],
+    ]);
+  });
 });

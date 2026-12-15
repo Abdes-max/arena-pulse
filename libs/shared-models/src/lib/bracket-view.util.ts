@@ -1,5 +1,10 @@
 import { Match } from './models';
-import { RoundLabelLang, roundLabel, roundLabelPlural } from './round-label.util';
+import {
+  RoundLabelLang,
+  placementMatchLabel,
+  roundLabel,
+  roundLabelPlural,
+} from './round-label.util';
 
 export interface BracketRound {
   round: number;
@@ -12,9 +17,20 @@ export interface BracketRound {
   matches: Match[];
 }
 
+/** One round of a placement sub-bracket ("Demi-finale places 5-8", "Pour la 5e place"). */
+export interface PlacementSection {
+  base: number;
+  round: number;
+  label: string;
+  matches: Match[];
+}
+
 export interface BracketView {
   rounds: BracketRound[];
   thirdPlaceMatch: Match | null;
+  // Bracket deciding every place: its placement matches other than the
+  // 3rd-place one, best places first.
+  placementSections: PlacementSection[];
 }
 
 /** Groups a knockout bracket's matches by round, each with its round label (French by default -- see round-label.util.ts's `lang` parameter). */
@@ -25,8 +41,23 @@ export function buildBracketView(
 ): BracketView {
   const thirdPlaceMatch = matches.find((match) => match.isThirdPlaceMatch) ?? null;
   const byRound = new Map<number, Match[]>();
+  const placement = new Map<string, PlacementSection>();
+  const bracketSize = 2 ** totalRounds;
   for (const match of matches) {
     if (match.isThirdPlaceMatch) {
+      continue;
+    }
+    const base = match.placementBase ?? 1;
+    if (base > 1) {
+      const key = `${base}:${match.round}`;
+      const section = placement.get(key) ?? {
+        base,
+        round: match.round,
+        label: placementMatchLabel(bracketSize, match, lang),
+        matches: [],
+      };
+      section.matches.push(match);
+      placement.set(key, section);
       continue;
     }
     const list = byRound.get(match.round) ?? [];
@@ -41,5 +72,11 @@ export function buildBracketView(
       singularLabel: roundLabel(totalRounds - round, lang),
       matches: roundMatches.sort((a, b) => (a.bracketSlot ?? 0) - (b.bracketSlot ?? 0)),
     }));
-  return { rounds, thirdPlaceMatch };
+  const placementSections = [...placement.values()]
+    .sort((a, b) => a.base - b.base || a.round - b.round)
+    .map((section) => ({
+      ...section,
+      matches: section.matches.sort((a, b) => (a.bracketSlot ?? 0) - (b.bracketSlot ?? 0)),
+    }));
+  return { rounds, thirdPlaceMatch, placementSections };
 }

@@ -120,6 +120,14 @@
                 />
                 {{ 'admin.structure.rankingMatchLabel' | transloco }}
               </label>
+              <label class="structure-page__checkbox-label">
+                <input
+                  type="checkbox"
+                  [checked]="!!presetTiers()[0].fullPlacement"
+                  (change)="onPresetTierFullPlacementChange(0, $event)"
+                />
+                {{ 'admin.structure.fullPlacementLabel' | transloco }}
+              </label>
             } @else {
               @for (tier of presetTiers(); track $index) {
                 <div class="structure-page__inline-form">
@@ -146,6 +154,14 @@
                       (change)="onPresetTierRankingMatchChange($index, $event)"
                     />
                     {{ 'admin.structure.rankingMatchLabel' | transloco }}
+                  </label>
+                  <label class="structure-page__checkbox-label">
+                    <input
+                      type="checkbox"
+                      [checked]="!!tier.fullPlacement"
+                      (change)="onPresetTierFullPlacementChange($index, $event)"
+                    />
+                    {{ 'admin.structure.fullPlacementLabel' | transloco }}
                   </label>
                   @if (presetTiers().length > 1) {
                     <ap-button type="button" variant="ghost" (click)="removePresetTier($index)">
@@ -204,6 +220,14 @@
                 (change)="onPresetKnockoutRankingMatchChange($event)"
               />
               {{ 'admin.structure.rankingMatchLabel' | transloco }}
+            </label>
+            <label class="structure-page__checkbox-label">
+              <input
+                type="checkbox"
+                [checked]="presetKnockoutFullPlacement()"
+                (change)="onPresetKnockoutFullPlacementChange($event)"
+              />
+              {{ 'admin.structure.fullPlacementLabel' | transloco }}
             </label>
           }
 
@@ -628,6 +652,14 @@
                           />
                           {{ 'admin.structure.rankingMatchLabel' | transloco }}
                         </label>
+                        <label class="structure-page__checkbox-label">
+                          <input
+                            type="checkbox"
+                            [checked]="bracketFullPlacementFor(bracket)"
+                            (change)="onBracketFullPlacementEditChange(bracket.id, $event)"
+                          />
+                          {{ 'admin.structure.fullPlacementLabel' | transloco }}
+                        </label>
                         <div class="structure-page__inline-form">
                           <ap-button type="button" (click)="saveBracketRankingMatch(phase)">
                             {{ 'admin.structure.saveLabel' | transloco }}
@@ -815,6 +847,14 @@
                             (change)="onBracketRankingMatchChange(phase.id, $event)"
                           />
                           {{ 'admin.structure.rankingMatchLabel' | transloco }}
+                        </label>
+                        <label class="structure-page__checkbox-label">
+                          <input
+                            type="checkbox"
+                            [checked]="bracketFormFor(phase.id).fullPlacement"
+                            (change)="onBracketFullPlacementChange(phase.id, $event)"
+                          />
+                          {{ 'admin.structure.fullPlacementLabel' | transloco }}
                         </label>
                         <ap-button type="button" variant="secondary" (click)="createBracket(phase)">
                           + {{ 'admin.structure.board.bracket' | transloco }}

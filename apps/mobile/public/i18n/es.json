@@ -760,6 +760,7 @@
       "pool": "Grupo",
       "defaultPoolName": "Grupo {{letter}}",
       "rankingMatch": "Partido por el 3.er puesto",
+      "fullPlacement": "Clasificar todos los puestos (partidos de clasificación)",
       "removeBracket": "Eliminar el cuadro",
       "teamsCount": "{{size}} equipos",
       "match": "Partido {{number}}",

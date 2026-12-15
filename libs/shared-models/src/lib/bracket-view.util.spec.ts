@@ -71,4 +71,26 @@ describe('buildBracketView', () => {
 
     expect(view.rounds[0].label).toBe('Huitièmes de finale');
   });
+  it('lists placement matches apart from the main bracket, best places first', () => {
+    const matches: Match[] = [
+      match({ id: 'q1', round: 1, bracketSlot: 0 }),
+      match({ id: 'p7', round: 3, placementBase: 7 }),
+      match({ id: 'p5b', round: 2, placementBase: 5, bracketSlot: 1 }),
+      match({ id: 'p5a', round: 2, placementBase: 5, bracketSlot: 0 }),
+      match({ id: 'p5', round: 3, placementBase: 5 }),
+      match({ id: 'third', round: 3, placementBase: 3, isThirdPlaceMatch: true }),
+    ];
+
+    const view = buildBracketView(matches, 3);
+
+    expect(view.rounds.map((round) => round.matches.map((m) => m.id))).toEqual([['q1']]);
+    expect(view.thirdPlaceMatch?.id).toBe('third');
+    expect(
+      view.placementSections.map((section) => [section.label, section.matches.map((m) => m.id)]),
+    ).toEqual([
+      ['Demi-finale places 5-8', ['p5a', 'p5b']],
+      ['Pour la 5e place', ['p5']],
+      ['Pour la 7e place', ['p7']],
+    ]);
+  });
 });

@@ -632,6 +632,10 @@ model KnockoutBracket {
   name            String
   size            Int
   hasRankingMatch Boolean  @default(false)
+  // Every place decided: each knocked-out team keeps playing in a placement
+  // sub-bracket (5-8, 7-8...) -- see placement-bracket.util.ts. Implies the
+  // 3rd-place match whatever hasRankingMatch says.
+  fullPlacement   Boolean  @default(false)
   // First-round pairing chosen by the organizer: position i of the round
   // (match i/2, home when even) holds qualifier number firstRoundOrder[i]
   // (0-based, in BracketsService.resolveQualificationSlots order). Null =
@@ -745,6 +749,10 @@ model Match {
   knockoutBracketId String?
   bracketSlot       Int?
   isThirdPlaceMatch Boolean     @default(false)
+  // Best place the match's sub-bracket decides: 1 = the main bracket, 3 = the
+  // 3rd-place match (isThirdPlaceMatch too), 5 = places 5-8... -- see
+  // placement-bracket.util.ts.
+  placementBase     Int         @default(1)
   homeTeamId        String?
   awayTeamId        String?
   // Display-only placeholder shown while the real team above is still
