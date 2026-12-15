@@ -26,6 +26,7 @@ import {
   CompetitionScope,
   Match,
   RoundLabelLang,
+  placementMatchLabel,
   roundLabel,
 } from 'shared-models';
 
@@ -727,6 +728,9 @@ export class SchedulePage {
     }
     const bracket = match.phase.knockoutBracket;
     if (match.knockoutBracketId && bracket) {
+      if ((match.placementBase ?? 1) > 1) {
+        return placementMatchLabel(bracket.size, match, lang);
+      }
       return roundLabel(Math.log2(bracket.size) - match.round, lang);
     }
     return this.transloco.translate('home.competition.round', { round: match.round }, lang);

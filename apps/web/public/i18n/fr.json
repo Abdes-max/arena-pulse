@@ -461,6 +461,7 @@
     "nextRound": "Tour suivant",
     "finalRankingTab": "Classement final",
     "fullView": "Vue complète",
+    "placementMatches": "Matchs de classement",
     "finalRankingEmpty": "Le classement final sera disponible une fois les tableaux de phase finale complétés.",
     "table": {
       "team": "Équipe",
@@ -1375,6 +1376,7 @@
       "typeGroupStage": "Poules",
       "typeKnockout": "Élimination directe",
       "rankingMatchLabel": "Petite finale",
+      "fullPlacementLabel": "Classer toutes les places (matchs de classement)",
       "divisionsAsSeparateCompetitions": "Séparer les compétitions par division",
       "noDivision": "Sans division",
       "removeLabel": "Retirer",

@@ -44,6 +44,11 @@ export class StructurePresetTierDto {
   @IsOptional()
   @IsBoolean()
   hasRankingMatch?: boolean;
+
+  // Every place decided (placement sub-brackets), see placement-bracket.util.ts.
+  @IsOptional()
+  @IsBoolean()
+  fullPlacement?: boolean;
 }
 
 // Optional: on top of the direct per-pool qualifiers above, also qualifies
@@ -104,6 +109,11 @@ export class CreateStructurePresetDto {
   @IsOptional()
   @IsBoolean()
   hasRankingMatch?: boolean;
+
+  // Every place decided (placement sub-brackets), see placement-bracket.util.ts.
+  @IsOptional()
+  @IsBoolean()
+  fullPlacement?: boolean;
 
   @IsOptional()
   @ValidateNested()

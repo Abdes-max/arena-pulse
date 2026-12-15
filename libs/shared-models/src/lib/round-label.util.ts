@@ -1,4 +1,5 @@
 import type { CompetitionPhase, Match } from './models';
+import { placementSubBracketOf, subBracketMatchCount } from './placement-bracket.util';
 
 // Knockout-round naming, by distance from the final (fromEnd = 0 is the
 // final itself, 1 = semifinals, 2 = quarterfinals, 3 = round of 16...). The
@@ -27,6 +28,11 @@ interface RoundNames {
   eliminatedSemiFinal: string;
   eliminatedOrdinal: Record<number, string>;
   thirdPlace: string;
+  // Placement matches (bracket deciding every place): the last match of a
+  // placement sub-bracket ("Match pour la 5e place"), and the range an
+  // earlier one plays for ("places 5-8", appended to its round name).
+  placeMatch: (place: number) => string;
+  placesRange: (from: number, to: number) => string;
   groupStage: string;
   round: (n: number) => string;
   // Fallback beyond the named rounds above, given fromEnd itself (not a
@@ -39,6 +45,14 @@ interface RoundNames {
   // languages' named rounds ("Round of 16", "Runde der letzten 64") are
   // read colloquially.
   fraction: (fromEnd: number) => string;
+}
+
+function englishOrdinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) {
+    return `${n}th`;
+  }
+  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
 }
 
 const ROUND_NAMES: Record<RoundLabelLang, RoundNames> = {
@@ -69,6 +83,8 @@ const ROUND_NAMES: Record<RoundLabelLang, RoundNames> = {
       6: 'Soixante-quatrième de finaliste éliminé',
     },
     thirdPlace: 'Pour la 3e place',
+    placeMatch: (place) => `Pour la ${place}e place`,
+    placesRange: (from, to) => `places ${from}-${to}`,
     groupStage: 'Phase de poules',
     round: (n) => `Tour ${n}`,
     fraction: (fromEnd) => `1/${2 ** fromEnd} de finale`,
@@ -100,6 +116,8 @@ const ROUND_NAMES: Record<RoundLabelLang, RoundNames> = {
       6: 'Eliminated in the round of 128',
     },
     thirdPlace: 'Third-place match',
+    placeMatch: (place) => `${englishOrdinal(place)}-place match`,
+    placesRange: (from, to) => `places ${from}-${to}`,
     groupStage: 'Group stage',
     round: (n) => `Round ${n}`,
     fraction: (fromEnd) => `Round of ${2 ** (fromEnd + 1)}`,
@@ -131,6 +149,8 @@ const ROUND_NAMES: Record<RoundLabelLang, RoundNames> = {
       6: 'Eliminado en sesentaicuatroavos',
     },
     thirdPlace: 'Por el 3er puesto',
+    placeMatch: (place) => `Por el ${place}.º puesto`,
+    placesRange: (from, to) => `puestos ${from}-${to}`,
     groupStage: 'Fase de grupos',
     round: (n) => `Jornada ${n}`,
     fraction: (fromEnd) => `1/${2 ** fromEnd} de final`,
@@ -162,6 +182,8 @@ const ROUND_NAMES: Record<RoundLabelLang, RoundNames> = {
       6: 'Im Vierundsechzigstelfinale ausgeschieden',
     },
     thirdPlace: 'Spiel um Platz 3',
+    placeMatch: (place) => `Spiel um Platz ${place}`,
+    placesRange: (from, to) => `Plätze ${from}-${to}`,
     groupStage: 'Gruppenphase',
     round: (n) => `Runde ${n}`,
     fraction: (fromEnd) => `Runde der letzten ${2 ** (fromEnd + 1)}`,
@@ -193,6 +215,8 @@ const ROUND_NAMES: Record<RoundLabelLang, RoundNames> = {
       6: 'Eliminato ai sessantaquattresimi di finale',
     },
     thirdPlace: 'Finale per il 3° posto',
+    placeMatch: (place) => `Finale per il ${place}° posto`,
+    placesRange: (from, to) => `posti ${from}-${to}`,
     groupStage: 'Fase a gironi',
     round: (n) => `Giornata ${n}`,
     fraction: (fromEnd) => `1/${2 ** fromEnd} di finale`,
@@ -224,6 +248,8 @@ const ROUND_NAMES: Record<RoundLabelLang, RoundNames> = {
       6: 'Eliminado nos sessenta e quatro avos de final',
     },
     thirdPlace: 'Jogo pelo 3.º lugar',
+    placeMatch: (place) => `Jogo pelo ${place}.º lugar`,
+    placesRange: (from, to) => `lugares ${from}-${to}`,
     groupStage: 'Fase de grupos',
     round: (n) => `Jornada ${n}`,
     fraction: (fromEnd) => `1/${2 ** fromEnd} de final`,
@@ -278,19 +304,42 @@ export function roundLabelCompact(fromEnd: number, lang: RoundLabelLang = 'fr'):
  */
 export function matchRoundLabel(
   phase: Pick<CompetitionPhase, 'type' | 'knockoutBracket'>,
-  match: Pick<Match, 'round' | 'isThirdPlaceMatch'>,
+  match: Pick<Match, 'round' | 'isThirdPlaceMatch'> & { placementBase?: number },
   style: 'compact' | 'full' = 'full',
   lang: RoundLabelLang = 'fr',
 ): string {
   if (phase.type === 'GROUP_STAGE' || !phase.knockoutBracket) {
     return ROUND_NAMES[lang].round(match.round);
   }
-  if (match.isThirdPlaceMatch) {
-    return ROUND_NAMES[lang].thirdPlace;
+  if (match.isThirdPlaceMatch || (match.placementBase ?? 1) > 1) {
+    return placementMatchLabel(phase.knockoutBracket.size, match, lang);
   }
   const totalRounds = Math.log2(phase.knockoutBracket.size);
   const fromEnd = totalRounds - match.round;
   return style === 'compact' ? roundLabelCompact(fromEnd, lang) : roundLabel(fromEnd, lang);
+}
+
+/**
+ * Name of a placement match (Match.placementBase > 1): "Pour la 3e place",
+ * "Pour la 5e place" for a placement sub-bracket's last match, "Demi-finale
+ * places 5-8" for an earlier one.
+ */
+export function placementMatchLabel(
+  bracketSize: number,
+  match: Pick<Match, 'round' | 'isThirdPlaceMatch'> & { placementBase?: number },
+  lang: RoundLabelLang = 'fr',
+): string {
+  const names = ROUND_NAMES[lang];
+  const base = match.placementBase && match.placementBase > 1 ? match.placementBase : 3;
+  if (base === 3) {
+    return names.thirdPlace;
+  }
+  const sub = placementSubBracketOf(bracketSize, base);
+  const count = sub ? subBracketMatchCount(sub, match.round) : 1;
+  if (!sub || count <= 1) {
+    return names.placeMatch(base);
+  }
+  return `${roundLabel(Math.log2(count), lang)} ${names.placesRange(base, base + sub.size - 1)}`;
 }
 
 // Final-ranking stage labels ("Vainqueur"/"Finaliste"/"3e place"/"4e place")
@@ -302,6 +351,7 @@ export interface FinalRankingStageLabels {
   finalist: string;
   thirdPlace: string;
   fourthPlace: string;
+  place: (n: number) => string;
 }
 
 const FINAL_RANKING_STAGE_LABELS: Record<RoundLabelLang, FinalRankingStageLabels> = {
@@ -310,26 +360,42 @@ const FINAL_RANKING_STAGE_LABELS: Record<RoundLabelLang, FinalRankingStageLabels
     finalist: 'Finaliste',
     thirdPlace: '3e place',
     fourthPlace: '4e place',
+    place: (n) => `${n}e place`,
   },
-  en: { winner: 'Winner', finalist: 'Finalist', thirdPlace: '3rd place', fourthPlace: '4th place' },
+  en: {
+    winner: 'Winner',
+    finalist: 'Finalist',
+    thirdPlace: '3rd place',
+    fourthPlace: '4th place',
+    place: (n) => `${englishOrdinal(n)} place`,
+  },
   es: {
     winner: 'Campeón',
     finalist: 'Finalista',
     thirdPlace: '3er puesto',
     fourthPlace: '4.º puesto',
+    place: (n) => `${n}.º puesto`,
   },
-  de: { winner: 'Sieger', finalist: 'Finalist', thirdPlace: '3. Platz', fourthPlace: '4. Platz' },
+  de: {
+    winner: 'Sieger',
+    finalist: 'Finalist',
+    thirdPlace: '3. Platz',
+    fourthPlace: '4. Platz',
+    place: (n) => `${n}. Platz`,
+  },
   it: {
     winner: 'Vincitore',
     finalist: 'Finalista',
     thirdPlace: '3° posto',
     fourthPlace: '4° posto',
+    place: (n) => `${n}° posto`,
   },
   pt: {
     winner: 'Vencedor',
     finalist: 'Finalista',
     thirdPlace: '3.º lugar',
     fourthPlace: '4.º lugar',
+    place: (n) => `${n}.º lugar`,
   },
 };
 
@@ -361,8 +427,9 @@ export function groupMatchesByPhaseSection(
     return matches.length > 0 ? [{ label: ROUND_NAMES[lang].groupStage, matches }] : [];
   }
 
-  const thirdPlace = matches.filter((match) => match.isThirdPlaceMatch);
-  const regular = matches.filter((match) => !match.isThirdPlaceMatch);
+  const isPlacement = (match: Match) => match.isThirdPlaceMatch || (match.placementBase ?? 1) > 1;
+  const placement = matches.filter(isPlacement);
+  const regular = matches.filter((match) => !isPlacement(match));
 
   const groups = new Map<number, Match[]>();
   for (const match of regular) {
@@ -377,8 +444,24 @@ export function groupMatchesByPhaseSection(
       matches: roundMatches,
     }));
 
-  if (thirdPlace.length > 0) {
-    sections.push({ label: ROUND_NAMES[lang].thirdPlace, matches: thirdPlace });
+  // Placement matches after the main bracket, best places first, one
+  // section per sub-bracket round ("Pour la 3e place", "Demi-finale places
+  // 5-8", "Pour la 5e place"...).
+  const placementSections = new Map<string, { base: number; round: number; matches: Match[] }>();
+  for (const match of placement) {
+    const base = match.placementBase && match.placementBase > 1 ? match.placementBase : 3;
+    const key = `${base}:${match.round}`;
+    const entry = placementSections.get(key) ?? { base, round: match.round, matches: [] };
+    entry.matches.push(match);
+    placementSections.set(key, entry);
+  }
+  for (const entry of [...placementSections.values()].sort(
+    (a, b) => a.base - b.base || a.round - b.round,
+  )) {
+    sections.push({
+      label: placementMatchLabel(phase.knockoutBracket.size, entry.matches[0], lang),
+      matches: entry.matches,
+    });
   }
   return sections;
 }

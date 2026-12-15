@@ -518,6 +518,19 @@ export class StandingsPage {
         cardLabel: this.transloco.translate('home.competition.thirdPlace'),
       });
     }
+    // Placement matches ride along on the page of their round (places 5-8
+    // semifinals with the semifinals...).
+    for (const section of bracket.placementSections) {
+      const index = bracket.rounds.findIndex((round) => round.round === section.round);
+      const page = pages[index >= 0 ? index : pages.length - 1];
+      section.matches.forEach((match, matchIndex) =>
+        page?.cards.push({
+          match,
+          cardLabel:
+            section.matches.length > 1 ? `${section.label} ${matchIndex + 1}` : section.label,
+        }),
+      );
+    }
     return pages;
   }
 

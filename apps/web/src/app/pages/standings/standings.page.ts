@@ -325,6 +325,12 @@ export class StandingsScope {
         label: this.transloco.translate('home.competition.thirdPlace', {}, this.language()),
       });
     }
+    if (bracket.placementSections.length > 0) {
+      options.push({
+        value: 'placement',
+        label: this.transloco.translate('standings.placementMatches', {}, this.language()),
+      });
+    }
     return options;
   });
 
@@ -700,6 +706,19 @@ export class StandingsScope {
         match: bracket.thirdPlaceMatch,
         cardLabel: this.transloco.translate('home.competition.thirdPlace', {}, this.language()),
       });
+    }
+    // Placement matches ride along on the page of their round (places 5-8
+    // semifinals with the semifinals...).
+    for (const section of bracket.placementSections) {
+      const index = bracket.rounds.findIndex((round) => round.round === section.round);
+      const page = pages[index >= 0 ? index : pages.length - 1];
+      section.matches.forEach((match, matchIndex) =>
+        page?.cards.push({
+          match,
+          cardLabel:
+            section.matches.length > 1 ? `${section.label} ${matchIndex + 1}` : section.label,
+        }),
+      );
     }
     return pages;
   }

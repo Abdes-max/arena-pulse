@@ -359,6 +359,7 @@
     "nextRound": "Ronda seguinte",
     "finalRankingTab": "Classificação final",
     "fullView": "Vista completa",
+    "placementMatches": "Jogos de classificação",
     "finalRankingEmpty": "A classificação final estará disponível assim que os quadros da fase final estiverem completos.",
     "table": {
       "team": "Equipa",
@@ -1273,6 +1274,7 @@
       "typeGroupStage": "Grupos",
       "typeKnockout": "Eliminação direta",
       "rankingMatchLabel": "Jogo pelo 3.º lugar",
+      "fullPlacementLabel": "Classificar todos os lugares (jogos de classificação)",
       "divisionsAsSeparateCompetitions": "Separar competições por divisão",
       "noDivision": "Sem divisão",
       "removeLabel": "Remover",

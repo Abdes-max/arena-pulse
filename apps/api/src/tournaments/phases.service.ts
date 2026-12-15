@@ -282,6 +282,7 @@ export class PhasesService {
             name: phase.knockoutBracket.name,
             size: phase.knockoutBracket.size,
             hasRankingMatch: phase.knockoutBracket.hasRankingMatch,
+            fullPlacement: phase.knockoutBracket.fullPlacement,
           }
         : null,
     };

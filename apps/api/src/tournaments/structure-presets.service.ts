@@ -220,6 +220,7 @@ export class StructurePresetsService {
               name: tier.name,
               size: bracketSize,
               hasRankingMatch: tier.hasRankingMatch ?? false,
+              fullPlacement: tier.fullPlacement ?? false,
             },
           });
 
@@ -321,6 +322,7 @@ export class StructurePresetsService {
             name: knockoutName,
             size: dto.teamCount,
             hasRankingMatch: dto.hasRankingMatch ?? false,
+            fullPlacement: dto.fullPlacement ?? false,
           },
         });
         await tx.qualificationRule.create({

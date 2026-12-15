@@ -22,6 +22,7 @@ import {
   Qualification,
   QualificationTierColor,
   RoundLabelLang,
+  placementMatchLabel,
   roundLabel,
   qualificationTierColor,
   Standings,
@@ -219,6 +220,9 @@ export class TeamDetailPage {
       return this.transloco.translate('home.competition.thirdPlace', {}, lang);
     }
     if (match.knockoutBracketId && match.knockoutTotalRounds !== null) {
+      if ((match.placementBase ?? 1) > 1) {
+        return placementMatchLabel(2 ** match.knockoutTotalRounds, match, lang);
+      }
       return roundLabel(match.knockoutTotalRounds - match.round, lang);
     }
     return this.transloco.translate('teamDetail.poolRound', { round: match.round }, lang);

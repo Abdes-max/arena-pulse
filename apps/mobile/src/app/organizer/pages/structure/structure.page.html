@@ -280,11 +280,20 @@
                 <label class="structure-page__checkbox">
                   <input
                     type="checkbox"
-                    [checked]="bracket.hasRankingMatch"
-                    [disabled]="busy()"
+                    [checked]="bracket.hasRankingMatch || !!bracket.fullPlacement"
+                    [disabled]="busy() || !!bracket.fullPlacement"
                     (change)="toggleRankingMatch(phase, $event)"
                   />
                   {{ 'organizer.structure.rankingMatch' | transloco }}
+                </label>
+                <label class="structure-page__checkbox">
+                  <input
+                    type="checkbox"
+                    [checked]="!!bracket.fullPlacement"
+                    [disabled]="busy()"
+                    (change)="toggleFullPlacement(phase, $event)"
+                  />
+                  {{ 'organizer.structure.fullPlacement' | transloco }}
                 </label>
                 <ap-button
                   type="button"

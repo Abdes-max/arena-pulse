@@ -760,6 +760,7 @@
       "pool": "Girone",
       "defaultPoolName": "Girone {{letter}}",
       "rankingMatch": "Finale per il 3º posto",
+      "fullPlacement": "Classificare tutti i posti (partite di piazzamento)",
       "removeBracket": "Elimina il tabellone",
       "teamsCount": "{{size}} squadre",
       "match": "Partita {{number}}",

@@ -289,6 +289,7 @@ describe('StructurePresetsService', () => {
         name: 'Tableau final',
         size: 4,
         hasRankingMatch: false,
+        fullPlacement: false,
       },
     });
     expect(prisma.qualificationRule.create).toHaveBeenCalledTimes(2);
@@ -327,6 +328,7 @@ describe('StructurePresetsService', () => {
         name: 'Ligue des Champions',
         size: 2,
         hasRankingMatch: false,
+        fullPlacement: false,
       },
     });
     expect(prisma.knockoutBracket.create).toHaveBeenNthCalledWith(2, {
@@ -335,6 +337,7 @@ describe('StructurePresetsService', () => {
         name: 'Europa League',
         size: 2,
         hasRankingMatch: false,
+        fullPlacement: false,
       },
     });
 
@@ -377,6 +380,7 @@ describe('StructurePresetsService', () => {
         name: 'Tableau final',
         size: 4,
         hasRankingMatch: true,
+        fullPlacement: false,
       },
     });
   });
@@ -467,6 +471,7 @@ describe('StructurePresetsService', () => {
           name: 'Tableau final',
           size: 8,
           hasRankingMatch: false,
+          fullPlacement: false,
         },
       });
       expect(prisma.qualificationRule.create).toHaveBeenCalledTimes(1);
@@ -490,6 +495,7 @@ describe('StructurePresetsService', () => {
         format: StructurePresetFormat.KNOCKOUT_ONLY,
         teamCount: 8,
         hasRankingMatch: true,
+        fullPlacement: false,
       });
 
       expect(prisma.knockoutBracket.create).toHaveBeenCalledWith({
@@ -498,6 +504,7 @@ describe('StructurePresetsService', () => {
           name: 'Tableau final',
           size: 8,
           hasRankingMatch: true,
+          fullPlacement: false,
         },
       });
     });

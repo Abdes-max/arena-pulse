@@ -760,6 +760,7 @@
       "pool": "Pool",
       "defaultPoolName": "Pool {{letter}}",
       "rankingMatch": "Third-place match",
+      "fullPlacement": "Rank every place (placement matches)",
       "removeBracket": "Delete the bracket",
       "teamsCount": "{{size}} teams",
       "match": "Match {{number}}",

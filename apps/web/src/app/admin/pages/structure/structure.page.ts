@@ -88,7 +88,7 @@ export class StructurePage {
   protected readonly savingPhaseName = signal<string | null>(null);
   protected readonly newGroupNameByPhase = signal<Record<string, string>>({});
   protected readonly newBracketFormByPhase = signal<
-    Record<string, { name: string; size: string; hasRankingMatch: boolean }>
+    Record<string, { name: string; size: string; hasRankingMatch: boolean; fullPlacement: boolean }>
   >({});
 
   // Add-team form is shown for every pool at once now (not just one
@@ -178,6 +178,7 @@ export class StructurePage {
   // Only used in KNOCKOUT_ONLY -- POOLS_AND_KNOCKOUT sets this per tier
   // (presetTiers()[i].hasRankingMatch) instead.
   protected readonly presetKnockoutHasRankingMatch = signal(false);
+  protected readonly presetKnockoutFullPlacement = signal(false);
   protected readonly presetSubmitting = signal(false);
   protected readonly presetError = signal<string | null>(null);
   private readonly presetErrorSnackbar = showErrorsInSnackbar(this.presetError, {
@@ -191,7 +192,7 @@ export class StructurePage {
   // standing positions (tier 1: 1..q1, tier 2: q1+1..q1+q2, ...).
   protected readonly presetMultiTierEnabled = signal(false);
   protected readonly presetTiers = signal<
-    { name: string; qualifiersPerPool: string; hasRankingMatch: boolean }[]
+    { name: string; qualifiersPerPool: string; hasRankingMatch: boolean; fullPlacement?: boolean }[]
   >([{ name: this.defaultTierName(), qualifiersPerPool: '', hasRankingMatch: false }]);
 
   // "Inclure les meilleurs classés à une position" -- best-of-position
@@ -802,6 +803,7 @@ export class StructurePage {
     this.presetPoolCount.set('');
     this.presetKnockoutName.set('');
     this.presetKnockoutHasRankingMatch.set(false);
+    this.presetKnockoutFullPlacement.set(false);
     this.presetMultiTierEnabled.set(false);
     this.presetTiers.set([
       { name: this.defaultTierName(), qualifiersPerPool: '', hasRankingMatch: false },
@@ -1498,6 +1500,7 @@ export class StructurePage {
         name: '',
         size: '4',
         hasRankingMatch: false,
+        fullPlacement: false,
       }
     );
   }
@@ -1519,6 +1522,15 @@ export class StructurePage {
     }));
   }
 
+  protected onBracketFullPlacementChange(phaseId: string, event: Event): void {
+    const current = this.bracketFormFor(phaseId);
+    const checked = (event.target as HTMLInputElement).checked;
+    this.newBracketFormByPhase.update((forms) => ({
+      ...forms,
+      [phaseId]: { ...current, fullPlacement: checked },
+    }));
+  }
+
   protected async createBracket(phase: CompetitionPhase): Promise<void> {
     const organizationId = this.organization()?.id;
     const form = this.bracketFormFor(phase.id);
@@ -1534,6 +1546,7 @@ export class StructurePage {
           name: form.name.trim(),
           size: Number(form.size),
           hasRankingMatch: form.hasRankingMatch,
+          fullPlacement: form.fullPlacement,
         },
       );
       this.phases.update((phases) =>
@@ -1584,6 +1597,19 @@ export class StructurePage {
     this.bracketRankingMatchEditByBracket.update((edits) => ({ ...edits, [bracketId]: checked }));
   }
 
+  // « Classer toutes les places » -- same save flow (and same "next
+  // generation" limitation) as the ranking match above.
+  protected readonly bracketFullPlacementEditByBracket = signal<Record<string, boolean>>({});
+
+  protected bracketFullPlacementFor(bracket: { id: string; fullPlacement?: boolean }): boolean {
+    return this.bracketFullPlacementEditByBracket()[bracket.id] ?? !!bracket.fullPlacement;
+  }
+
+  protected onBracketFullPlacementEditChange(bracketId: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.bracketFullPlacementEditByBracket.update((edits) => ({ ...edits, [bracketId]: checked }));
+  }
+
   protected async saveBracketRankingMatch(phase: CompetitionPhase): Promise<void> {
     const organizationId = this.organization()?.id;
     const bracket = phase.knockoutBracket;
@@ -1591,16 +1617,18 @@ export class StructurePage {
       return;
     }
     const hasRankingMatch = this.bracketRankingMatchFor(bracket);
+    const fullPlacement = this.bracketFullPlacementFor(bracket);
     try {
       const updated = await this.competitionFormatsService.updateKnockoutBracket(
         organizationId,
         this.tournamentId,
         bracket.id,
-        { hasRankingMatch },
+        { hasRankingMatch, fullPlacement },
       );
-      this.bracketRankingMatchEditByBracket.update((edits) =>
-        Object.fromEntries(Object.entries(edits).filter(([id]) => id !== bracket.id)),
-      );
+      const withoutBracket = (edits: Record<string, boolean>) =>
+        Object.fromEntries(Object.entries(edits).filter(([id]) => id !== bracket.id));
+      this.bracketRankingMatchEditByBracket.update(withoutBracket);
+      this.bracketFullPlacementEditByBracket.update(withoutBracket);
       this.phases.update((phases) =>
         phases.map((p) => (p.id === phase.id ? { ...p, knockoutBracket: updated } : p)),
       );
@@ -1621,15 +1649,21 @@ export class StructurePage {
     } else if (value === 'POOLS_ONLY') {
       this.presetKnockoutName.set('');
       this.presetKnockoutHasRankingMatch.set(false);
+      this.presetKnockoutFullPlacement.set(false);
       this.presetBestOfPositionEnabled.set(false);
     } else {
       this.presetKnockoutName.set('');
       this.presetKnockoutHasRankingMatch.set(false);
+      this.presetKnockoutFullPlacement.set(false);
     }
   }
 
   protected onPresetKnockoutRankingMatchChange(event: Event): void {
     this.presetKnockoutHasRankingMatch.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected onPresetKnockoutFullPlacementChange(event: Event): void {
+    this.presetKnockoutFullPlacement.set((event.target as HTMLInputElement).checked);
   }
 
   protected onPresetTeamCountChange(value: string): void {
@@ -1677,6 +1711,13 @@ export class StructurePage {
     const checked = (event.target as HTMLInputElement).checked;
     this.presetTiers.update((tiers) =>
       tiers.map((tier, i) => (i === index ? { ...tier, hasRankingMatch: checked } : tier)),
+    );
+  }
+
+  protected onPresetTierFullPlacementChange(index: number, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.presetTiers.update((tiers) =>
+      tiers.map((tier, i) => (i === index ? { ...tier, fullPlacement: checked } : tier)),
     );
   }
 
@@ -1731,6 +1772,7 @@ export class StructurePage {
           name: tier.name.trim(),
           qualifiersPerPool: Number(tier.qualifiersPerPool),
           hasRankingMatch: tier.hasRankingMatch,
+          fullPlacement: !!tier.fullPlacement,
         })),
         ...(this.presetBestOfPositionEnabled() && {
           bestOfPosition: {
@@ -1744,6 +1786,7 @@ export class StructurePage {
           knockoutName: this.presetKnockoutName().trim(),
         }),
         hasRankingMatch: this.presetKnockoutHasRankingMatch(),
+        fullPlacement: this.presetKnockoutFullPlacement(),
       }),
     };
   }

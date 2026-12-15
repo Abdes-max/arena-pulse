@@ -6,6 +6,7 @@ export * from './lib/models';
 export * from './lib/competition-scopes';
 export * from './lib/asset-url.util';
 export * from './lib/round-label.util';
+export * from './lib/placement-bracket.util';
 export * from './lib/bracket-view.util';
 export * from './lib/final-ranking.util';
 export * from './lib/qualification-tier-color.util';

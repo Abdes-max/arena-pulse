@@ -273,6 +273,7 @@ export interface KnockoutBracket {
   name: string;
   size: number;
   hasRankingMatch: boolean;
+  fullPlacement?: boolean;
 }
 
 export interface CompetitionGroup {
@@ -347,6 +348,9 @@ export interface Match {
   knockoutBracketId: string | null;
   bracketSlot: number | null;
   isThirdPlaceMatch: boolean;
+  // Best place the match's sub-bracket decides (1 = main bracket, 3 = the
+  // 3rd-place match, 5 = places 5-8...). Optional: older cached payloads.
+  placementBase?: number;
   round: number;
   status: MatchStatus;
   homeTeam: { id: string; name: string; logoUrl: string | null } | null;

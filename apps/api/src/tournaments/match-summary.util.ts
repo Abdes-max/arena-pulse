@@ -60,6 +60,7 @@ export function toMatchSummary(match: MatchWithRelations) {
     knockoutBracketId: match.knockoutBracketId,
     bracketSlot: match.bracketSlot,
     isThirdPlaceMatch: match.isThirdPlaceMatch,
+    placementBase: match.placementBase,
     round: match.round,
     status: match.status,
     homeTeam: match.homeTeam,

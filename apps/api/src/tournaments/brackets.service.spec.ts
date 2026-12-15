@@ -89,6 +89,7 @@ function bracketFixture(overrides: Partial<Record<string, unknown>> = {}) {
     name: 'Champions League',
     size: 4,
     hasRankingMatch: false,
+    fullPlacement: false,
     phase: { category: { tournamentId: TOURNAMENT_ID } },
     ...overrides,
   };
@@ -274,6 +275,7 @@ describe('BracketsService', () => {
           round: 1,
           bracketSlot: 0,
           isThirdPlaceMatch: false,
+          placementBase: 1,
           homeTeamId: 'a1',
           awayTeamId: 'b2',
           homeSourceLabel: null,
@@ -287,6 +289,7 @@ describe('BracketsService', () => {
           round: 1,
           bracketSlot: 1,
           isThirdPlaceMatch: false,
+          placementBase: 1,
           homeTeamId: 'b1',
           awayTeamId: 'a2',
           homeSourceLabel: null,
@@ -305,6 +308,7 @@ describe('BracketsService', () => {
           round: 2,
           bracketSlot: 0,
           isThirdPlaceMatch: false,
+          placementBase: 1,
           homeTeamId: null,
           awayTeamId: null,
           homeSourceLabel: 'Vainqueur Demi-finale 1',
@@ -351,6 +355,7 @@ describe('BracketsService', () => {
           round: 1,
           bracketSlot: 0,
           isThirdPlaceMatch: false,
+          placementBase: 1,
           homeTeamId: null,
           awayTeamId: null,
           homeSourceLabel: '1er Poule A',
@@ -393,6 +398,7 @@ describe('BracketsService', () => {
           round: 1,
           bracketSlot: 0,
           isThirdPlaceMatch: false,
+          placementBase: 1,
           homeTeamId: 'a1',
           awayTeamId: 'x3',
           homeSourceLabel: null,
@@ -406,6 +412,7 @@ describe('BracketsService', () => {
           round: 1,
           bracketSlot: 1,
           isThirdPlaceMatch: false,
+          placementBase: 1,
           homeTeamId: 'x1',
           awayTeamId: 'x2',
           homeSourceLabel: null,
@@ -451,6 +458,7 @@ describe('BracketsService', () => {
           round: 1,
           bracketSlot: 0,
           isThirdPlaceMatch: false,
+          placementBase: 1,
           homeTeamId: null,
           awayTeamId: null,
           homeSourceLabel: '1er Poule A',
@@ -464,6 +472,7 @@ describe('BracketsService', () => {
           round: 1,
           bracketSlot: 1,
           isThirdPlaceMatch: false,
+          placementBase: 1,
           homeTeamId: null,
           awayTeamId: null,
           homeSourceLabel: '1er Poule B',
@@ -967,6 +976,120 @@ describe('BracketsService', () => {
     });
   });
 
+  describe('full placement', () => {
+    const decided = (id: string, slot: number, home: string, away: string) => ({
+      id,
+      bracketSlot: slot,
+      placementBase: 1,
+      homeTeamId: home,
+      awayTeamId: away,
+      forfeitedTeamId: null,
+      status: 'COMPLETED',
+      score: {
+        homeScore: 2,
+        awayScore: 0,
+        homePenaltyScore: null,
+        awayPenaltyScore: null,
+        isValidated: true,
+      },
+    });
+
+    it('generates a match for every place of an 8-team bracket', async () => {
+      prisma.knockoutBracket.findUnique.mockResolvedValue(
+        bracketFixture({ size: 8, fullPlacement: true }),
+      );
+      prisma.qualificationRule.findMany.mockResolvedValue([
+        {
+          groupId: 'group-a',
+          fromPosition: 1,
+          toPosition: 8,
+          group: { name: 'Poule A', phase: VALIDATED_POOL_PHASE },
+        },
+      ]);
+      standingsService.getStandings.mockResolvedValue(
+        standingsFixture(['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8']),
+      );
+
+      await service.generateMatches('org-1', TOURNAMENT_ID, 'bracket-1');
+
+      const created = prisma.match.create.mock.calls.map(
+        ([args]: [{ data: Record<string, unknown> }]) => args.data,
+      );
+      expect(created).toHaveLength(12);
+      expect(created).toContainEqual(
+        expect.objectContaining({
+          round: 2,
+          placementBase: 5,
+          bracketSlot: 0,
+          isThirdPlaceMatch: false,
+          homeSourceLabel: 'Perdant Quart de finale 1',
+          awaySourceLabel: 'Perdant Quart de finale 2',
+        }),
+      );
+      expect(created).toContainEqual(
+        expect.objectContaining({
+          round: 3,
+          placementBase: 7,
+          homeSourceLabel: 'Perdant Demi-finale places 5-8 1',
+          awaySourceLabel: 'Perdant Demi-finale places 5-8 2',
+        }),
+      );
+      expect(created).toContainEqual(
+        expect.objectContaining({
+          round: 3,
+          placementBase: 3,
+          isThirdPlaceMatch: true,
+          homeSourceLabel: 'Perdant Demi-finale 1',
+        }),
+      );
+    });
+
+    it('sends quarterfinal losers to the places 5-8 semifinals', async () => {
+      prisma.knockoutBracket.findUnique.mockResolvedValue(
+        bracketFixture({ size: 8, fullPlacement: true }),
+      );
+      const empty = (id: string, base: number, slot: number) => ({
+        id,
+        placementBase: base,
+        bracketSlot: slot,
+        homeTeamId: null,
+        awayTeamId: null,
+      });
+      prisma.match.findMany.mockImplementation(
+        (args: { where: { round: number } }) =>
+          Promise.resolve(
+            args.where.round === 1
+              ? [
+                  decided('q1', 0, 'a', 'b'),
+                  decided('q2', 1, 'c', 'd'),
+                  decided('q3', 2, 'e', 'f'),
+                  decided('q4', 3, 'g', 'h'),
+                ]
+              : [
+                  empty('sf1', 1, 0),
+                  empty('sf2', 1, 1),
+                  empty('p1', 5, 0),
+                  empty('p2', 5, 1),
+                ],
+          ),
+      );
+
+      await service.tryAdvanceRound('bracket-1', 1);
+
+      const updates = prisma.match.update.mock.calls.map(
+        ([args]: [
+          { where: { id: string }; data: Record<string, unknown> },
+        ]) => [args.where.id, args.data.homeTeamId, args.data.awayTeamId],
+      );
+      expect(updates).toEqual([
+        ['sf1', 'a', 'c'],
+        ['p1', 'b', 'd'],
+        ['sf2', 'e', 'g'],
+        ['p2', 'f', 'h'],
+      ]);
+    });
+  });
+
   describe('tryAdvanceRound', () => {
     it('does nothing when the round is already the final', async () => {
       prisma.knockoutBracket.findUnique.mockResolvedValue({
@@ -989,6 +1112,7 @@ describe('BracketsService', () => {
           homeTeamId: 'a',
           awayTeamId: 'b',
           forfeitedTeamId: null,
+          placementBase: 1,
           status: 'COMPLETED',
           score: {
             homeScore: 1,
@@ -1002,6 +1126,7 @@ describe('BracketsService', () => {
           homeTeamId: 'c',
           awayTeamId: 'd',
           forfeitedTeamId: null,
+          placementBase: 1,
           status: 'SCHEDULED',
           score: null,
         },
@@ -1021,14 +1146,15 @@ describe('BracketsService', () => {
       // decided; round 2's placeholder was already filled in by a previous
       // call -- both teams are non-null, so this must be a no-op.
       prisma.match.findMany.mockImplementation(
-        (args: { where: { round: number; isThirdPlaceMatch?: boolean } }) =>
+        (args: { where: { round: number } }) =>
           Promise.resolve(
-            args.where.isThirdPlaceMatch === false
+            args.where.round === 1
               ? [
                   {
                     homeTeamId: 'a',
                     awayTeamId: 'b',
                     forfeitedTeamId: null,
+                    placementBase: 1,
                     status: 'COMPLETED',
                     score: {
                       homeScore: 1,
@@ -1042,6 +1168,7 @@ describe('BracketsService', () => {
                     homeTeamId: 'c',
                     awayTeamId: 'd',
                     forfeitedTeamId: null,
+                    placementBase: 1,
                     status: 'COMPLETED',
                     score: {
                       homeScore: 2,
@@ -1057,6 +1184,7 @@ describe('BracketsService', () => {
                     id: 'final-match',
                     bracketSlot: 0,
                     isThirdPlaceMatch: false,
+                    placementBase: 1,
                     homeTeamId: 'a',
                     awayTeamId: 'c',
                   },
@@ -1076,14 +1204,15 @@ describe('BracketsService', () => {
         phase: { category: { tournamentId: TOURNAMENT_ID } },
       });
       prisma.match.findMany.mockImplementation(
-        (args: { where: { round: number; isThirdPlaceMatch?: boolean } }) =>
+        (args: { where: { round: number } }) =>
           Promise.resolve(
-            args.where.isThirdPlaceMatch === false
+            args.where.round === 1
               ? [
                   {
                     homeTeamId: 'a',
                     awayTeamId: 'b',
                     forfeitedTeamId: null,
+                    placementBase: 1,
                     status: 'COMPLETED',
                     score: {
                       homeScore: 1,
@@ -1097,6 +1226,7 @@ describe('BracketsService', () => {
                     homeTeamId: 'c',
                     awayTeamId: 'd',
                     forfeitedTeamId: null,
+                    placementBase: 1,
                     status: 'COMPLETED',
                     score: {
                       homeScore: 2,
@@ -1113,6 +1243,7 @@ describe('BracketsService', () => {
                     id: 'final-match',
                     bracketSlot: 0,
                     isThirdPlaceMatch: false,
+                    placementBase: 1,
                     homeTeamId: null,
                     awayTeamId: null,
                   },
@@ -1141,14 +1272,15 @@ describe('BracketsService', () => {
         phase: { category: { tournamentId: TOURNAMENT_ID } },
       });
       prisma.match.findMany.mockImplementation(
-        (args: { where: { round: number; isThirdPlaceMatch?: boolean } }) =>
+        (args: { where: { round: number } }) =>
           Promise.resolve(
-            args.where.isThirdPlaceMatch === false
+            args.where.round === 1
               ? [
                   {
                     homeTeamId: 'a',
                     awayTeamId: 'b',
                     forfeitedTeamId: null,
+                    placementBase: 1,
                     status: 'COMPLETED',
                     score: {
                       homeScore: 1,
@@ -1162,6 +1294,7 @@ describe('BracketsService', () => {
                     homeTeamId: 'c',
                     awayTeamId: 'd',
                     forfeitedTeamId: null,
+                    placementBase: 1,
                     status: 'COMPLETED',
                     score: {
                       homeScore: 2,
@@ -1177,6 +1310,7 @@ describe('BracketsService', () => {
                     id: 'final-match',
                     bracketSlot: 0,
                     isThirdPlaceMatch: false,
+                    placementBase: 1,
                     homeTeamId: null,
                     awayTeamId: null,
                   },
@@ -1184,6 +1318,7 @@ describe('BracketsService', () => {
                     id: 'third-place-match',
                     bracketSlot: 0,
                     isThirdPlaceMatch: true,
+                    placementBase: 3,
                     homeTeamId: null,
                     awayTeamId: null,
                   },
@@ -1221,14 +1356,15 @@ describe('BracketsService', () => {
         phase: { category: { tournamentId: TOURNAMENT_ID } },
       });
       prisma.match.findMany.mockImplementation(
-        (args: { where: { round: number; isThirdPlaceMatch?: boolean } }) =>
+        (args: { where: { round: number } }) =>
           Promise.resolve(
-            args.where.isThirdPlaceMatch === false
+            args.where.round === 1
               ? [
                   {
                     homeTeamId: 'a',
                     awayTeamId: 'b',
                     forfeitedTeamId: 'a',
+                    placementBase: 1,
                     status: 'FORFEITED',
                     score: null,
                   },
@@ -1236,6 +1372,7 @@ describe('BracketsService', () => {
                     homeTeamId: 'c',
                     awayTeamId: 'd',
                     forfeitedTeamId: null,
+                    placementBase: 1,
                     status: 'COMPLETED',
                     score: {
                       homeScore: 2,
@@ -1251,6 +1388,7 @@ describe('BracketsService', () => {
                     id: 'final-match',
                     bracketSlot: 0,
                     isThirdPlaceMatch: false,
+                    placementBase: 1,
                     homeTeamId: null,
                     awayTeamId: null,
                   },

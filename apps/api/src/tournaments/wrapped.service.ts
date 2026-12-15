@@ -132,7 +132,7 @@ export class WrappedService {
         select: {
           id: true,
           round: true,
-          isThirdPlaceMatch: true,
+          placementBase: true,
           knockoutBracketId: true,
           homeTeamId: true,
           awayTeamId: true,
@@ -223,7 +223,7 @@ export class WrappedService {
             (match) =>
               match.knockoutBracketId === knockoutPhase.knockoutBracket!.id &&
               match.round === totalRounds &&
-              !match.isThirdPlaceMatch,
+              match.placementBase === 1,
           );
           const winnerId = final ? getWinnerTeamId(final) : null;
           const winnerName =

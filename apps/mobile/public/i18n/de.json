@@ -760,6 +760,7 @@
       "pool": "Gruppe",
       "defaultPoolName": "Gruppe {{letter}}",
       "rankingMatch": "Spiel um Platz 3",
+      "fullPlacement": "Alle Plätze ausspielen (Platzierungsspiele)",
       "removeBracket": "K.-o.-Runde löschen",
       "teamsCount": "{{size}} Mannschaften",
       "match": "Spiel {{number}}",

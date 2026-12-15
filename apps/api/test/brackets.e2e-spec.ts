@@ -15,6 +15,7 @@ interface MatchResponseBody {
   round: number;
   bracketSlot: number | null;
   isThirdPlaceMatch: boolean;
+  placementBase: number;
   homeTeam: { id: string; name: string } | null;
   awayTeam: { id: string; name: string } | null;
   timeSlot: {
@@ -359,6 +360,165 @@ describe('Knockout bracket generation and advancement (e2e)', () => {
       ),
     ).expect(200);
     expect(matchesRes.body as MatchResponseBody[]).toHaveLength(4);
+  });
+
+  it('decides every place of an 8-team bracket through placement matches', async () => {
+    const { accessToken, organizationId } = await registerOrganizer(app);
+    const sportId = await firstSportId(app, accessToken);
+    const auth = (req: request.Test) =>
+      req.set('Authorization', `Bearer ${accessToken}`);
+    const base = `/api/v1/organizations/${organizationId}/tournaments`;
+    const post = (path: string, body: object = {}) =>
+      auth(request(app.getHttpServer()).post(`${base}${path}`)).send(body);
+
+    const tournamentId = (
+      (await post('', { name: 'Coupe', sportId }).expect(201)).body as {
+        id: string;
+      }
+    ).id;
+    const categoryId = (
+      (await post(`/${tournamentId}/categories`, { name: 'U12' }).expect(201))
+        .body as { id: string }
+    ).id;
+    const poolPhaseId = (
+      (
+        await post(`/${tournamentId}/categories/${categoryId}/phases`, {
+          name: 'Poules',
+          type: 'GROUP_STAGE',
+        }).expect(201)
+      ).body as { id: string }
+    ).id;
+    const bracketPhaseId = (
+      (
+        await post(`/${tournamentId}/categories/${categoryId}/phases`, {
+          name: 'Tableau',
+          type: 'KNOCKOUT',
+        }).expect(201)
+      ).body as { id: string }
+    ).id;
+    const bracketId = (
+      (
+        await post(
+          `/${tournamentId}/phases/${bracketPhaseId}/knockout-bracket`,
+          {
+            name: 'Tableau',
+            size: 8,
+            fullPlacement: true,
+          },
+        ).expect(201)
+      ).body as { id: string }
+    ).id;
+    const groupId = (
+      (
+        await post(`/${tournamentId}/phases/${poolPhaseId}/groups`, {
+          name: 'Poule A',
+        }).expect(201)
+      ).body as { id: string }
+    ).id;
+
+    // T1 beats everyone, T2 everyone but T1... => pool order T1..T8.
+    const names = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'];
+    for (const name of names) {
+      const teamId = (
+        (await post(`/${tournamentId}/teams`, { name, categoryId }).expect(201))
+          .body as { id: string }
+      ).id;
+      await auth(
+        request(app.getHttpServer()).patch(
+          `${base}/${tournamentId}/teams/${teamId}/group`,
+        ),
+      )
+        .send({ groupId })
+        .expect(200);
+    }
+    await post(`/${tournamentId}/groups/${groupId}/qualification-rules`, {
+      fromPosition: 1,
+      toPosition: 8,
+      targetPhaseId: bracketPhaseId,
+    }).expect(201);
+    const venueId = (
+      (await post(`/${tournamentId}/venues`, { name: 'Stade' }).expect(201))
+        .body as { id: string }
+    ).id;
+    const fieldId = (
+      (
+        await post(`/${tournamentId}/venues/${venueId}/fields`, {
+          name: 'Terrain 1',
+        }).expect(201)
+      ).body as { id: string }
+    ).id;
+
+    // The home team wins every match it is given, unless told otherwise.
+    const play = async (match: MatchResponseBody, homeWins: boolean) => {
+      await auth(
+        request(app.getHttpServer()).put(
+          `${base}/${tournamentId}/matches/${match.id}/score`,
+        ),
+      )
+        .send(
+          homeWins
+            ? { homeScore: 1, awayScore: 0 }
+            : { homeScore: 0, awayScore: 1 },
+        )
+        .expect(200);
+      await post(`/${tournamentId}/matches/${match.id}/score/validate`).expect(
+        201,
+      );
+    };
+    const strength = (team: { name: string } | null) =>
+      names.indexOf(team?.name ?? '');
+
+    const poolMatches = (
+      await post(`/${tournamentId}/phases/${poolPhaseId}/generate-schedule`, {
+        fieldIds: [fieldId],
+        startDateTime: '2026-08-01T09:00:00.000Z',
+      }).expect(201)
+    ).body as MatchResponseBody[];
+    for (const match of poolMatches) {
+      await play(match, strength(match.homeTeam) < strength(match.awayTeam));
+    }
+    await post(`/${tournamentId}/phases/${poolPhaseId}/scores/validate`).expect(
+      201,
+    );
+
+    const generated = (
+      await post(
+        `/${tournamentId}/knockout-brackets/${bracketId}/generate-matches`,
+      ).expect(201)
+    ).body as MatchResponseBody[];
+    // 4 quarterfinals, then 4 matches a round: every team plays 3 times.
+    expect(generated).toHaveLength(12);
+
+    const listMatches = async () =>
+      (
+        await auth(
+          request(app.getHttpServer()).get(
+            `${base}/${tournamentId}/knockout-brackets/${bracketId}/matches`,
+          ),
+        ).expect(200)
+      ).body as MatchResponseBody[];
+
+    // The better seed wins every match, round after round.
+    for (const round of [1, 2, 3]) {
+      const roundMatches = (await listMatches()).filter(
+        (m) => m.round === round,
+      );
+      expect(roundMatches).toHaveLength(4);
+      for (const match of roundMatches) {
+        expect(match.homeTeam && match.awayTeam).toBeTruthy();
+        await play(match, strength(match.homeTeam) < strength(match.awayTeam));
+      }
+    }
+
+    const finals = (await listMatches()).filter((m) => m.round === 3);
+    const pairOf = (base: number) => {
+      const match = finals.find((m) => m.placementBase === base)!;
+      return [match.homeTeam?.name, match.awayTeam?.name].sort();
+    };
+    expect(pairOf(1)).toEqual(['T1', 'T2']);
+    expect(pairOf(3)).toEqual(['T3', 'T4']);
+    expect(pairOf(5)).toEqual(['T5', 'T6']);
+    expect(pairOf(7)).toEqual(['T7', 'T8']);
   });
 
   it('schedules every round onto chosen fields up front, so the semifinal and final land pre-scheduled the moment they exist', async () => {

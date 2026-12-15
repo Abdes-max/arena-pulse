@@ -760,6 +760,7 @@
       "pool": "Poule",
       "defaultPoolName": "Poule {{letter}}",
       "rankingMatch": "Match pour la 3e place",
+      "fullPlacement": "Classer toutes les places (matchs de classement)",
       "removeBracket": "Supprimer le tableau",
       "teamsCount": "{{size}} équipes",
       "match": "Match {{number}}",

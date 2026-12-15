@@ -30,7 +30,14 @@ import {
   MatchWithRelations,
   toMatchSummary,
 } from './match-summary.util';
-import { ordinal, roundLabel } from './ordinal.util';
+import { ordinal } from './ordinal.util';
+import {
+  PlacementSubBracket,
+  placementMatchLabel,
+  placementSubBrackets,
+  placementTargets,
+  subBracketMatchCount,
+} from './placement-bracket.util';
 import { RealtimeService } from './realtime.service';
 import { StandingsService } from './standings.service';
 import { TournamentsService } from './tournaments.service';
@@ -62,6 +69,7 @@ export interface SlotDef {
   round: number;
   bracketSlot: number;
   isThirdPlaceMatch: boolean;
+  placementBase: number;
   homeTeamId: string | null;
   awayTeamId: string | null;
   homeSourceLabel: string | null;
@@ -386,18 +394,18 @@ export class BracketsService {
   /**
    * Builds the slot definitions for one round of one bracket -- round 1
    * seeded with real opponents where known, placeholder-labeled slots
-   * otherwise; later rounds always placeholder-labeled ("Vainqueur ..."),
-   * plus a trailing 3rd-place slot when this round is the final and the
-   * bracket has a ranking match. Pure (no DB access) so it can be called
-   * per-round, letting the caller interleave rounds across several
-   * brackets instead of finishing one bracket before starting the next.
+   * otherwise; later rounds always placeholder-labeled ("Vainqueur ...",
+   * "Perdant ..." for placement matches: the 3rd-place match, or every
+   * placement sub-bracket when the bracket decides all places). Pure (no DB
+   * access) so it can be called per-round, letting the caller interleave
+   * rounds across several brackets instead of finishing one bracket before
+   * starting the next.
    */
   private buildRoundSlotDefs(
     bracket: BracketWithPhase,
     slots: QualificationSlot[],
     round: number,
   ): SlotDef[] {
-    const totalRounds = Math.log2(bracket.size);
     if (round === 1) {
       const order = firstRoundPairing(bracket);
       return Array.from({ length: order.length / 2 }, (_, slot) => {
@@ -407,6 +415,7 @@ export class BracketsService {
           round: 1,
           bracketSlot: slot,
           isThirdPlaceMatch: false,
+          placementBase: 1,
           homeTeamId: home.teamId,
           awayTeamId: away.teamId,
           homeSourceLabel: home.teamId ? null : home.label,
@@ -415,33 +424,51 @@ export class BracketsService {
       });
     }
 
-    const matchesInRound = bracket.size / 2 ** round;
-    const previousRoundLabel = roundLabel(totalRounds - (round - 1));
+    const subBrackets = this.subBrackets(bracket);
     const slotDefs: SlotDef[] = [];
-    for (let slot = 0; slot < matchesInRound; slot++) {
-      slotDefs.push({
-        round,
-        bracketSlot: slot,
-        isThirdPlaceMatch: false,
-        homeTeamId: null,
-        awayTeamId: null,
-        homeSourceLabel: `Vainqueur ${previousRoundLabel} ${2 * slot + 1}`,
-        awaySourceLabel: `Vainqueur ${previousRoundLabel} ${2 * slot + 2}`,
-      });
-    }
-    if (round === totalRounds && bracket.hasRankingMatch) {
-      const semifinalLabel = roundLabel(1);
-      slotDefs.push({
-        round,
-        bracketSlot: 0,
-        isThirdPlaceMatch: true,
-        homeTeamId: null,
-        awayTeamId: null,
-        homeSourceLabel: `Perdant ${semifinalLabel} 1`,
-        awaySourceLabel: `Perdant ${semifinalLabel} 2`,
-      });
+    for (const sub of subBrackets) {
+      const count = subBracketMatchCount(sub, round);
+      if (count === 0) {
+        continue;
+      }
+      // Fed by its own winners, or -- on its first round -- by the losers
+      // of the sub-bracket right above.
+      const source =
+        sub.startRound === round
+          ? subBrackets.find(
+              (candidate) =>
+                placementTargets(subBrackets, candidate.base, round - 1)
+                  .loserBase === sub.base,
+            )
+          : sub;
+      if (!source) {
+        continue;
+      }
+      const prefix = sub.startRound === round ? 'Perdant' : 'Vainqueur';
+      const sourceLabel = placementMatchLabel(source, round - 1);
+      for (let slot = 0; slot < count; slot++) {
+        slotDefs.push({
+          round,
+          bracketSlot: slot,
+          isThirdPlaceMatch: sub.base === 3,
+          placementBase: sub.base,
+          homeTeamId: null,
+          awayTeamId: null,
+          homeSourceLabel: `${prefix} ${sourceLabel} ${2 * slot + 1}`,
+          awaySourceLabel: `${prefix} ${sourceLabel} ${2 * slot + 2}`,
+        });
+      }
     }
     return slotDefs;
+  }
+
+  private subBrackets(
+    bracket: Pick<
+      KnockoutBracket,
+      'size' | 'hasRankingMatch' | 'fullPlacement'
+    >,
+  ): PlacementSubBracket[] {
+    return placementSubBrackets(bracket.size, bracket);
   }
 
   /**
@@ -473,6 +500,7 @@ export class BracketsService {
           round: slotDef.round,
           bracketSlot: slotDef.bracketSlot,
           isThirdPlaceMatch: slotDef.isThirdPlaceMatch,
+          placementBase: slotDef.placementBase,
           homeTeamId: slotDef.homeTeamId,
           awayTeamId: slotDef.awayTeamId,
           homeSourceLabel: slotDef.homeSourceLabel,
@@ -519,10 +547,12 @@ export class BracketsService {
 
   /**
    * Called after a knockout match's score is validated or it's forfeited.
-   * Once every match in a round has a decided winner, seeds the next round
-   * (and the 3rd-place match, if the bracket has one) from those winners —
-   * a no-op if the round isn't finished yet, is already the final, or the
-   * next round already exists (safe to call more than once per match).
+   * Once every match of a sub-bracket in this round has a decided winner,
+   * sends its winners to its next round and its losers to the placement
+   * sub-bracket below (the 3rd-place match, or places 5-8... when the bracket
+   * decides every place) -- a no-op while the round isn't finished, on the
+   * final round, or when the target matches already have their teams (safe
+   * to call more than once per match).
    */
   async tryAdvanceRound(bracketId: string, round: number): Promise<void> {
     const bracket = await this.prisma.knockoutBracket.findUnique({
@@ -537,79 +567,74 @@ export class BracketsService {
       return;
     }
 
-    const roundMatches = await this.prisma.match.findMany({
-      where: { knockoutBracketId: bracketId, round, isThirdPlaceMatch: false },
-      include: { score: true },
-      orderBy: { bracketSlot: 'asc' },
-    });
-    if (roundMatches.length === 0) {
-      return;
-    }
-    const outcomes = roundMatches.map((match) => ({
-      match,
-      winnerTeamId: getWinnerTeamId(match),
-    }));
-    if (outcomes.some((outcome) => outcome.winnerTeamId === null)) {
-      return;
-    }
-
-    const nextRound = round + 1;
-
-    // generateMatches now creates every round up front, including this one,
-    // as null-team placeholders -- so "does it exist" no longer means
-    // "already advanced". What does: any of them already has a team
-    // assigned (this function is safe to call more than once per match, and
-    // must be a no-op on repeat calls once it's already filled these in).
-    const nextRoundMatches = await this.prisma.match.findMany({
-      where: { knockoutBracketId: bracketId, round: nextRound },
-      orderBy: { bracketSlot: 'asc' },
-    });
-    if (
-      nextRoundMatches.length === 0 ||
-      nextRoundMatches.some(
-        (match) => match.homeTeamId !== null || match.awayTeamId !== null,
-      )
-    ) {
-      return;
-    }
-
-    const isSemifinalRound = nextRound === totalRounds;
+    const [roundMatches, nextRoundMatches] = await Promise.all([
+      this.prisma.match.findMany({
+        where: { knockoutBracketId: bracketId, round },
+        include: { score: true },
+        orderBy: { bracketSlot: 'asc' },
+      }),
+      // generateMatches creates every round up front as null-team
+      // placeholders -- "already advanced" means the target already has a
+      // team, not that it exists.
+      this.prisma.match.findMany({
+        where: { knockoutBracketId: bracketId, round: round + 1 },
+        orderBy: { bracketSlot: 'asc' },
+      }),
+    ]);
+    const subBrackets = this.subBrackets(bracket);
     const updated: string[] = [];
-    for (let i = 0; i < outcomes.length; i += 2) {
-      const home = outcomes[i];
-      const away = outcomes[i + 1];
-      const slot = i / 2;
 
-      const match = nextRoundMatches.find(
-        (m) => m.bracketSlot === slot && !m.isThirdPlaceMatch,
+    for (const sub of subBrackets) {
+      const subMatches = roundMatches.filter(
+        (match) => match.placementBase === sub.base,
       );
-      if (match) {
-        await this.prisma.match.update({
-          where: { id: match.id },
-          data: {
-            homeTeamId: home.winnerTeamId,
-            awayTeamId: away.winnerTeamId,
-            homeSourceLabel: null,
-            awaySourceLabel: null,
-          },
-        });
-        updated.push(match.id);
+      if (subMatches.length === 0) {
+        continue;
       }
-      if (isSemifinalRound && bracket.hasRankingMatch) {
-        const rankingMatch = nextRoundMatches.find(
-          (m) => m.bracketSlot === slot && m.isThirdPlaceMatch,
-        );
-        if (rankingMatch) {
+      const outcomes = subMatches.map((match) => ({
+        match,
+        winnerTeamId: getWinnerTeamId(match),
+      }));
+      if (outcomes.some((outcome) => outcome.winnerTeamId === null)) {
+        continue;
+      }
+      const { winnerBase, loserBase } = placementTargets(
+        subBrackets,
+        sub.base,
+        round,
+      );
+      for (let i = 0; i + 1 < outcomes.length; i += 2) {
+        const home = outcomes[i];
+        const away = outcomes[i + 1];
+        const slot = Math.floor((home.match.bracketSlot ?? i) / 2);
+        const targets: [number | null, string | null, string | null][] = [
+          [winnerBase, home.winnerTeamId, away.winnerTeamId],
+          [loserBase, getLoserTeamId(home.match), getLoserTeamId(away.match)],
+        ];
+        for (const [base, homeTeamId, awayTeamId] of targets) {
+          if (base === null) {
+            continue;
+          }
+          const target = nextRoundMatches.find(
+            (m) => m.placementBase === base && m.bracketSlot === slot,
+          );
+          if (
+            !target ||
+            target.homeTeamId !== null ||
+            target.awayTeamId !== null
+          ) {
+            continue;
+          }
           await this.prisma.match.update({
-            where: { id: rankingMatch.id },
+            where: { id: target.id },
             data: {
-              homeTeamId: getLoserTeamId(home.match),
-              awayTeamId: getLoserTeamId(away.match),
+              homeTeamId,
+              awayTeamId,
               homeSourceLabel: null,
               awaySourceLabel: null,
             },
           });
-          updated.push(rankingMatch.id);
+          updated.push(target.id);
         }
       }
     }
@@ -697,7 +722,7 @@ export class BracketsService {
         where: {
           knockoutBracketId: bracketId,
           round: 1,
-          isThirdPlaceMatch: false,
+          placementBase: 1,
         },
         select: { id: true, bracketSlot: true },
       });
@@ -761,7 +786,7 @@ export class BracketsService {
         id: true,
         round: true,
         bracketSlot: true,
-        isThirdPlaceMatch: true,
+        placementBase: true,
       },
     });
 
@@ -793,7 +818,7 @@ export class BracketsService {
           (candidate) =>
             candidate.round === match.round &&
             candidate.bracketSlot === match.bracketSlot &&
-            candidate.isThirdPlaceMatch === match.isThirdPlaceMatch,
+            candidate.placementBase === match.placementBase,
         );
         return this.prisma.match.update({
           where: { id: match.id },
@@ -874,6 +899,7 @@ export class BracketsService {
         where: {
           knockoutBracketId: bracket.id,
           round: 1,
+          placementBase: 1,
           OR: [{ homeTeamId: null }, { awayTeamId: null }],
         },
         orderBy: { bracketSlot: 'asc' },

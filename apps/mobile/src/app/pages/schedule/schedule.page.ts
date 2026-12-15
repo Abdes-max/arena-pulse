@@ -18,6 +18,7 @@ import {
   CompetitionScope,
   Match,
   RoundLabelLang,
+  placementMatchLabel,
   roundLabel,
 } from 'shared-models';
 import { TournamentContextService } from '../../core/tournament-context.service';
@@ -547,6 +548,9 @@ export class SchedulePage {
       ? this.roundsByBracket().get(match.knockoutBracketId)
       : undefined;
     if (totalRounds !== undefined) {
+      if ((match.placementBase ?? 1) > 1) {
+        return prefix + placementMatchLabel(2 ** totalRounds, match, lang);
+      }
       return prefix + roundLabel(totalRounds - match.round, lang);
     }
     return (

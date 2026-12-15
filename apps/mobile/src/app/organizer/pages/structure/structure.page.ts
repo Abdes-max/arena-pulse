@@ -540,6 +540,16 @@ export class OrganizerStructurePage {
     }
   }
 
+  protected async toggleFullPlacement(phase: CompetitionPhase, event: Event): Promise<void> {
+    const bracket = phase.knockoutBracket;
+    const fullPlacement = (event.target as HTMLInputElement).checked;
+    if (bracket) {
+      await this.run((org) =>
+        this.api.updateBracket(org, this.tournamentId, bracket.id, { fullPlacement }),
+      );
+    }
+  }
+
   protected async removeBracket(phase: CompetitionPhase): Promise<void> {
     const bracket = phase.knockoutBracket;
     if (bracket) {

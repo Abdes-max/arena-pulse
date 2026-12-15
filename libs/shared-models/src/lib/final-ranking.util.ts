@@ -58,7 +58,14 @@ export function computeFinalRanking(
 }
 
 function rankBracket(matches: Match[], totalRounds: number, lang: RoundLabelLang): StageEntry[] {
-  const mainMatches = matches.filter((match) => !match.isThirdPlaceMatch);
+  // A bracket deciding every place: each team's place is the one its last
+  // match decides (placementBase for the winner, the next one for the loser).
+  if (matches.some((match) => (match.placementBase ?? 1) > 3)) {
+    return rankFullPlacement(matches, totalRounds, lang);
+  }
+  const mainMatches = matches.filter(
+    (match) => !match.isThirdPlaceMatch && (match.placementBase ?? 1) === 1,
+  );
   const thirdPlaceMatch = matches.find((match) => match.isThirdPlaceMatch);
   if (mainMatches.length === 0) {
     return [];
@@ -106,6 +113,40 @@ function rankBracket(matches: Match[], totalRounds: number, lang: RoundLabelLang
     entries.push(teamEntry(match, loserId, stageRank, eliminatedAtLabel(fromEnd, lang)));
   }
 
+  return entries;
+}
+
+function rankFullPlacement(
+  matches: Match[],
+  totalRounds: number,
+  lang: RoundLabelLang,
+): StageEntry[] {
+  const stageLabels = finalRankingStageLabels(lang);
+  const labelFor = (place: number) =>
+    place === 1
+      ? stageLabels.winner
+      : place === 2
+        ? stageLabels.finalist
+        : place === 3
+          ? stageLabels.thirdPlace
+          : place === 4
+            ? stageLabels.fourthPlace
+            : stageLabels.place(place);
+  const entries: StageEntry[] = [];
+  for (const match of matches) {
+    if (match.round !== totalRounds) {
+      continue;
+    }
+    const base = match.placementBase ?? (match.isThirdPlaceMatch ? 3 : 1);
+    const winnerId = getWinnerTeamId(match);
+    const loserId = getLoserTeamId(match);
+    if (winnerId) {
+      entries.push(teamEntry(match, winnerId, base - 1, labelFor(base)));
+    }
+    if (loserId) {
+      entries.push(teamEntry(match, loserId, base, labelFor(base + 1)));
+    }
+  }
   return entries;
 }
 

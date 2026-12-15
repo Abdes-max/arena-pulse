@@ -23,4 +23,10 @@ export class UpdateKnockoutBracketDto {
   @IsOptional()
   @IsBoolean()
   hasRankingMatch?: boolean;
+
+  // Every place decided through placement sub-brackets (implies the
+  // 3rd-place match) -- see placement-bracket.util.ts.
+  @IsOptional()
+  @IsBoolean()
+  fullPlacement?: boolean;
 }
