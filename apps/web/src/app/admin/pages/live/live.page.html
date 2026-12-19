@@ -13,6 +13,8 @@
           class="live-page__rotation"
           [class.live-page__rotation--focus]="isFocus(rotation)"
           [class.live-page__rotation--done]="isDone(rotation)"
+          [class.live-page__rotation--now]="isFocus(rotation) && focusIsCurrent(rotation)"
+          [class.live-page__rotation--next]="isFocus(rotation) && !focusIsCurrent(rotation)"
         >
           <button
             type="button"
@@ -37,9 +39,14 @@
                 'admin.live.done' | transloco
               }}</span>
             } @else if (isFocus(rotation)) {
-              <span class="live-page__badge">{{
-                (focusIsCurrent(rotation) ? 'admin.live.now' : 'admin.live.next') | transloco
-              }}</span>
+              <span
+                class="live-page__badge"
+                [class.live-page__badge--now]="focusIsCurrent(rotation)"
+                [class.live-page__badge--next]="!focusIsCurrent(rotation)"
+                >{{
+                  (focusIsCurrent(rotation) ? 'admin.live.now' : 'admin.live.next') | transloco
+                }}</span
+              >
             }
           </button>
 
