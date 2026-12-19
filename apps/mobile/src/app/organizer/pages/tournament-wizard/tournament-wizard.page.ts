@@ -228,7 +228,7 @@ function describeError(error: unknown): string {
     .slice(0, 200);
 }
 
-import { gameFormatLabel } from 'shared-models';
+import { gameFormatLabel, scheduleRotationGapMs } from 'shared-models';
 /** Play Store package (capacitor.config.ts appId), for Play's subscription-management link. */
 const ANDROID_PACKAGE_NAME = 'com.arenapulse.mobile';
 
@@ -1132,6 +1132,8 @@ export class OrganizerTournamentWizardPage {
       return null;
     }
     const lengthMs = new Date(dragged.endTime).getTime() - new Date(dragged.startTime).getTime();
+    // A whole slot (match + pause), like the API: fields stay on the same times.
+    const step = lengthMs + scheduleRotationGapMs(this.boardSlots().values(), lengthMs);
     const draggedStart = new Date(dragged.startTime).getTime();
     const column = (this.boardSlots().get(target.fieldId) ?? [])
       .filter((slot) => slot.id !== dragged.id)
@@ -1139,8 +1141,8 @@ export class OrganizerTournamentWizardPage {
         const start = new Date(slot.startTime).getTime();
         const moved = item.fieldId === target.fieldId && start >= draggedStart;
         return {
-          start: start - (moved ? lengthMs : 0),
-          end: new Date(slot.endTime).getTime() - (moved ? lengthMs : 0),
+          start: start - (moved ? step : 0),
+          end: new Date(slot.endTime).getTime() - (moved ? step : 0),
         };
       });
     const index =
@@ -1152,7 +1154,7 @@ export class OrganizerTournamentWizardPage {
         ? draggedStart
         : index < column.length
           ? column[index].start
-          : column[column.length - 1].end;
+          : column[column.length - 1].end + step - lengthMs;
     return this.boardClock(new Date(start).toISOString());
   });
 

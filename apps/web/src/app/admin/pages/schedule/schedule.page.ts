@@ -42,6 +42,7 @@ import {
   CompetitionScope,
   matchRoundLabel,
   RoundLabelLang,
+  scheduleRotationGapMs,
 } from 'shared-models';
 import { showErrorsInSnackbar } from '../../../core/error-snackbar';
 
@@ -1082,6 +1083,8 @@ export class SchedulePage {
     const lengthMs = dragged
       ? new Date(dragged.slot.endTime).getTime() - new Date(dragged.slot.startTime).getTime()
       : 0;
+    // A whole slot (match + pause), like the API: fields stay on the same times.
+    const step = lengthMs + scheduleRotationGapMs(this.timeSlotsByField().values(), lengthMs);
     const column = (this.timeSlotsByField().get(target.fieldId) ?? [])
       .filter((slot) => slot.id !== dragged?.slot.id)
       .map((slot) => {
@@ -1091,8 +1094,8 @@ export class SchedulePage {
           dragged?.fieldId === target.fieldId &&
           start >= new Date(dragged.slot.startTime).getTime();
         return {
-          start: start - (moved ? lengthMs : 0),
-          end: new Date(slot.endTime).getTime() - (moved ? lengthMs : 0),
+          start: start - (moved ? step : 0),
+          end: new Date(slot.endTime).getTime() - (moved ? step : 0),
         };
       });
     const index = this.dropIndex(target);
@@ -1103,7 +1106,7 @@ export class SchedulePage {
           : null
         : index < column.length
           ? column[index].start
-          : column[column.length - 1].end;
+          : column[column.length - 1].end + step - lengthMs;
     return start === null ? null : this.formatClock(new Date(start).toISOString());
   });
 
