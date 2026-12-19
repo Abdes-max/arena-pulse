@@ -8,6 +8,7 @@ import {
 import { PasswordService } from '../auth/password.service';
 import { TokenService } from '../auth/token.service';
 import { MailService } from '../mail/mail.service';
+import { PermissionsService } from '../permissions/permissions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { InvitationsService } from './invitations.service';
 
@@ -20,7 +21,7 @@ type PrismaMock = {
     update: jest.Mock;
   };
   organization: { findUniqueOrThrow: jest.Mock };
-  user: { findUnique: jest.Mock; create: jest.Mock };
+  user: { findUnique: jest.Mock; findFirst: jest.Mock; create: jest.Mock };
   refreshToken: { create: jest.Mock };
   $transaction: jest.Mock;
 };
@@ -35,7 +36,15 @@ function createPrismaMock(): PrismaMock {
       update: jest.fn(),
     },
     organization: { findUniqueOrThrow: jest.fn() },
-    user: { findUnique: jest.fn(), create: jest.fn() },
+    user: {
+      findUnique: jest.fn(),
+      // The service looks users up case-insensitively (findFirst): tests
+      // keep mocking findUnique.
+      findFirst: jest.fn((args: unknown): unknown =>
+        prisma.user.findUnique(args),
+      ),
+      create: jest.fn(),
+    },
     refreshToken: { create: jest.fn() },
     $transaction: jest.fn(async (arg: unknown) => {
       if (typeof arg === 'function') {
@@ -70,6 +79,9 @@ describe('InvitationsService', () => {
       new PasswordService(),
       tokenService,
       new ConfigService({ ADMIN_WEB_URL: 'http://localhost:4300' }),
+      {
+        resolveKeysToIds: jest.fn().mockResolvedValue([]),
+      } as unknown as PermissionsService,
     );
   });
 

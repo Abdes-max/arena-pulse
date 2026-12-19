@@ -41,12 +41,20 @@ export interface OrganizationMember {
   joinedAt: string;
 }
 
+/** A tournament a collaborator works on, with the rights they hold there. */
+export interface TournamentGrant {
+  tournamentId: string;
+  permissionKeys: string[];
+}
+
 export interface PendingInvitation {
   id: string;
   email: string;
   role: OrganizationRole;
   status: string;
   expiresAt: string;
+  // Applied when the collaborator accepts (empty for an administrator).
+  tournamentGrants?: TournamentGrant[];
 }
 
 export interface InvitationLookup {
@@ -148,6 +156,9 @@ export interface Tournament {
   scoreFormat: 'GOALS' | 'SETS';
   defaultSetsToWin: number | null;
   startDate: string | null;
+  // The caller's rights here: null = every right (organization admin),
+  // otherwise the permission keys of a collaborator (MANAGE_SCORES...).
+  myPermissions?: string[] | null;
   endDate: string | null;
   isOnline: boolean;
   theme: PublicTheme;

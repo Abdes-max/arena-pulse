@@ -18,6 +18,7 @@ import { DivisionsController } from './divisions.controller';
 import { DivisionsService } from './divisions.service';
 import { TournamentPermissionGuard } from './guards/tournament-permission.guard';
 import { TournamentAdministratorsController } from './tournament-administrators.controller';
+import { MemberTournamentAccessController } from './member-tournament-access.controller';
 import { TournamentAdministratorsService } from './tournament-administrators.service';
 import { FieldsController } from './fields.controller';
 import { FieldsService } from './fields.service';
@@ -77,6 +78,7 @@ import { WrappedService } from './wrapped.service';
     CategoriesController,
     DivisionsController,
     TournamentAdministratorsController,
+    MemberTournamentAccessController,
     TeamsController,
     PlayersController,
     VenuesController,

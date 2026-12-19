@@ -207,6 +207,10 @@ model Invitation {
   // valid for its recipient even if the person who sent it deletes their
   // account; only the "invited by" attribution is lost.
   invitedById    String?
+  // Collaborator (ORG_MEMBER) invitations: tournaments and permission keys
+  // granted on acceptance -- [{ tournamentId, permissionKeys }]. Null for an
+  // ORG_ADMIN invitation (full access) or one sent before this existed.
+  tournamentGrants Json?
   createdAt      DateTime         @default(now())
   expiresAt      DateTime
   acceptedAt     DateTime?

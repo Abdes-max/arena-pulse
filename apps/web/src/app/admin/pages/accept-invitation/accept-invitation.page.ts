@@ -8,7 +8,14 @@ import { InvitationsService } from '../../core/invitations.service';
 import { InvitationLookup } from '../../core/models';
 import { showErrorsInSnackbar } from '../../../core/error-snackbar';
 
-type PageState = 'loading' | 'error' | 'new-account' | 'log-in-required' | 'ready-to-accept';
+type PageState =
+  | 'loading'
+  | 'error'
+  | 'new-account'
+  | 'log-in-required'
+  // Signed in, but with another account than the invited one.
+  | 'wrong-account'
+  | 'ready-to-accept';
 
 @Component({
   selector: 'app-accept-invitation-page',
@@ -49,8 +56,10 @@ export class AcceptInvitationPage {
       this.invitation.set(invitation);
       if (invitation.requiresNewAccount) {
         this.state.set('new-account');
-      } else if (this.authService.currentUser()?.email === invitation.email) {
+      } else if (sameEmail(this.authService.currentUser()?.email, invitation.email)) {
         this.state.set('ready-to-accept');
+      } else if (this.authService.isAuthenticated()) {
+        this.state.set('wrong-account');
       } else {
         this.state.set('log-in-required');
       }
@@ -67,6 +76,7 @@ export class AcceptInvitationPage {
     this.errorMessage.set(null);
     try {
       const response = await this.invitationsService.accept(this.token, this.form.getRawValue());
+      this.authService.setActiveOrganization(response.organization.id);
       if (response.accessToken) {
         await this.authService.applyAccessToken(response.accessToken);
       }
@@ -82,7 +92,9 @@ export class AcceptInvitationPage {
     this.submitting.set(true);
     this.errorMessage.set(null);
     try {
-      await this.invitationsService.accept(this.token, {});
+      const response = await this.invitationsService.accept(this.token, {});
+      // Lands on the organization just joined, not the account's own one.
+      this.authService.setActiveOrganization(response.organization.id);
       await this.authService.loadProfile();
       await this.router.navigateByUrl('/admin/tournaments');
     } catch {
@@ -94,7 +106,28 @@ export class AcceptInvitationPage {
 
   protected goToLogin(): void {
     void this.router.navigate(['/login'], {
-      queryParams: { returnUrl: `/accept-invitation/${this.token}` },
+      queryParams: {
+        returnUrl: `/accept-invitation/${this.token}`,
+        email: this.invitation()?.email ?? null,
+      },
     });
   }
+
+  /**
+   * The login page sends an already signed-in visitor straight back here:
+   * sign out first, then log in with the invited account.
+   */
+  protected async switchAccount(): Promise<void> {
+    this.submitting.set(true);
+    try {
+      await this.authService.logout();
+    } finally {
+      this.submitting.set(false);
+    }
+    this.goToLogin();
+  }
+}
+
+function sameEmail(a: string | undefined, b: string): boolean {
+  return !!a && a.toLowerCase() === b.toLowerCase();
 }

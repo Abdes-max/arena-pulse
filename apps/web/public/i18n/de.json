@@ -441,7 +441,8 @@
       "backToTournaments": "Zurück zu den Turnieren",
       "settings": "Einstellungen",
       "theme": "Design",
-      "language": "Sprache"
+      "language": "Sprache",
+      "organization": "Organisation"
     },
     "submenu": {
       "live": "Match day",
@@ -530,7 +531,9 @@
         "loginRequiredBody": "Melden Sie sich mit dem Konto {{email}} an, um diese Einladung anzunehmen.",
         "login": "Anmelden",
         "readyBody": "Sie sind angemeldet als {{email}}.",
-        "errorGeneric": "Ein Fehler ist aufgetreten, bitte versuchen Sie es erneut."
+        "errorGeneric": "Ein Fehler ist aufgetreten, bitte versuchen Sie es erneut.",
+        "wrongAccountBody": "Sie sind als {{current}} angemeldet, diese Einladung ist aber für {{email}}.",
+        "switchAccount": "Abmelden und als {{email}} anmelden"
       },
       "forgotPassword": {
         "title": "Passwort vergessen",
@@ -588,18 +591,28 @@
       "errorRoleGeneric": "Diese Rolle konnte nicht geändert werden, bitte versuchen Sie es erneut.",
       "errorRemoveLastAdmin": "Dieser Mitarbeiter kann nicht entfernt werden: Dies ist der letzte Administrator der Organisation.",
       "errorRemoveGeneric": "Dieser Mitarbeiter konnte nicht entfernt werden, bitte versuchen Sie es erneut.",
-      "tournamentAdmins": {
-        "title": "Turnieradministratoren",
-        "tournamentLabel": "Turnier",
-        "remove": "Entfernen",
-        "emailLabel": "E-Mail des Mitarbeiters",
-        "presetFull": "Vollständiger Administrator",
-        "presetReferee": "Schiedsrichter (nur Ergebnisse)",
-        "add": "Als Administrator hinzufügen",
-        "errorLoad": "Die Administratoren dieses Turniers konnten nicht geladen werden.",
-        "errorAddNotMember": "Diese Person muss zuerst Mitglied der Organisation sein.",
-        "errorAddGeneric": "Dieser Administrator konnte nicht hinzugefügt werden.",
-        "errorRemove": "Dieser Administrator konnte nicht entfernt werden."
+      "access": {
+        "noTournaments": "Noch keine Turniere.",
+        "archived": "(archiviert)",
+        "presetFull": "Volle Verwaltung",
+        "presetScores": "Nur Ergebnisse",
+        "edit": "Rechte",
+        "editIntro": "Turniere für {{name}} und was diese Person dort tun darf:",
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "saved": "Rechte gespeichert.",
+        "inviteLegend": "Zugewiesene Turniere",
+        "inviteHint": "Wählen Sie die Turniere aus, an denen diese Person arbeitet. Sie sieht nur diese. Die Rechte können Sie jederzeit über die Schaltfläche « Rechte » ändern.",
+        "adminHint": "Ein Administrator hat Zugriff auf alle Turniere, die Mitarbeitenden und das Abonnement.",
+        "errorLoad": "Die Rechte der Mitarbeitenden konnten nicht geladen werden.",
+        "errorSave": "Diese Rechte konnten nicht gespeichert werden, bitte erneut versuchen."
+      },
+      "permission": {
+        "MANAGE_GENERAL": "Kategorien, Spielorte und Partner",
+        "MANAGE_PARTICIPANTS": "Teams, Spieler, Schiedsrichter und Anmeldungen",
+        "MANAGE_PHASES": "Struktur (Gruppen und Finalrunden)",
+        "MANAGE_SCHEDULE": "Spielplan und Plätze",
+        "MANAGE_SCORES": "Ergebniseingabe"
       }
     },
     "account": {
@@ -787,6 +800,7 @@
         "actions": "Aktionen"
       },
       "edit": "Bearbeiten",
+      "open": "Öffnen",
       "duplicate": "Duplizieren",
       "publicLink": "Öffentlicher Link",
       "archive": "Archivieren",
@@ -798,7 +812,8 @@
         "past": "Vergangene"
       },
       "share": "Teilen",
-      "slideshow": "Diashow (TV-Bildschirm)"
+      "slideshow": "Diashow (TV-Bildschirm)",
+      "emptyCollaborator": "Ihnen wurde in dieser Organisation noch kein Turnier zugewiesen."
     },
     "setupGuide": {
       "title": "Einrichtungsleitfaden",

@@ -22,7 +22,11 @@ export class LoginPage {
   private readonly route = inject(ActivatedRoute);
 
   protected readonly form = this.formBuilder.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    // Prefilled from an invitation link (the invited address).
+    email: [
+      this.route.snapshot.queryParamMap.get('email') ?? '',
+      [Validators.required, Validators.email],
+    ],
     password: ['', Validators.required],
     // Checked by default: same persistent session as before this option existed.
     rememberMe: [true],

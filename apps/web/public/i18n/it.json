@@ -441,7 +441,8 @@
       "backToTournaments": "Torna ai tornei",
       "settings": "Impostazioni",
       "theme": "Tema",
-      "language": "Lingua"
+      "language": "Lingua",
+      "organization": "Organizzazione"
     },
     "submenu": {
       "live": "Match day",
@@ -530,7 +531,9 @@
         "loginRequiredBody": "Accedi con l'account {{email}} per accettare questo invito.",
         "login": "Accedi",
         "readyBody": "Hai effettuato l'accesso come {{email}}.",
-        "errorGeneric": "Si è verificato un errore, riprova."
+        "errorGeneric": "Si è verificato un errore, riprova.",
+        "wrongAccountBody": "Hai effettuato l'accesso come {{current}}, ma questo invito è per {{email}}.",
+        "switchAccount": "Esci e accedi come {{email}}"
       },
       "forgotPassword": {
         "title": "Password dimenticata",
@@ -588,18 +591,28 @@
       "errorRoleGeneric": "Impossibile modificare questo ruolo, riprova.",
       "errorRemoveLastAdmin": "Impossibile rimuovere questo collaboratore: è l'ultimo amministratore dell'organizzazione.",
       "errorRemoveGeneric": "Impossibile rimuovere questo collaboratore, riprova.",
-      "tournamentAdmins": {
-        "title": "Amministratori del torneo",
-        "tournamentLabel": "Torneo",
-        "remove": "Rimuovi",
-        "emailLabel": "Email del collaboratore",
-        "presetFull": "Amministratore completo",
-        "presetReferee": "Arbitro (solo risultati)",
-        "add": "Aggiungi come amministratore",
-        "errorLoad": "Impossibile caricare gli amministratori di questo torneo.",
-        "errorAddNotMember": "Questa persona deve prima essere membro dell'organizzazione.",
-        "errorAddGeneric": "Impossibile aggiungere questo amministratore.",
-        "errorRemove": "Impossibile rimuovere questo amministratore."
+      "access": {
+        "noTournaments": "Ancora nessun torneo.",
+        "archived": "(archiviato)",
+        "presetFull": "Gestione completa",
+        "presetScores": "Solo punteggi",
+        "edit": "Permessi",
+        "editIntro": "Tornei affidati a {{name}} e cosa può fare:",
+        "save": "Salva",
+        "cancel": "Annulla",
+        "saved": "Permessi salvati.",
+        "inviteLegend": "Tornei affidati",
+        "inviteHint": "Seleziona i tornei su cui lavorerà questa persona. Vedrà solo quelli. Potrai modificare i suoi permessi in qualsiasi momento con il pulsante « Permessi ».",
+        "adminHint": "Un amministratore ha accesso a tutti i tornei, ai collaboratori e all'abbonamento.",
+        "errorLoad": "Impossibile caricare i permessi dei collaboratori.",
+        "errorSave": "Impossibile salvare questi permessi, riprova."
+      },
+      "permission": {
+        "MANAGE_GENERAL": "Categorie, impianti e partner",
+        "MANAGE_PARTICIPANTS": "Squadre, giocatori, arbitri e iscrizioni",
+        "MANAGE_PHASES": "Struttura (gironi e fasi finali)",
+        "MANAGE_SCHEDULE": "Calendario e campi",
+        "MANAGE_SCORES": "Inserimento punteggi"
       }
     },
     "account": {
@@ -787,6 +800,7 @@
         "actions": "Azioni"
       },
       "edit": "Modifica",
+      "open": "Apri",
       "duplicate": "Duplica",
       "publicLink": "Link pubblico",
       "archive": "Archivia",
@@ -798,7 +812,8 @@
         "past": "Passati"
       },
       "share": "Condividi",
-      "slideshow": "Presentazione (schermo TV)"
+      "slideshow": "Presentazione (schermo TV)",
+      "emptyCollaborator": "Non ti è stato ancora affidato alcun torneo in questa organizzazione."
     },
     "setupGuide": {
       "title": "Guida di configurazione",

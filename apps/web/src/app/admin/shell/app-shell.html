@@ -36,16 +36,18 @@
           <a routerLink="/admin/tournaments" routerLinkActive="app-shell__link--active">{{
             'admin.shell.nav.tournaments' | transloco
           }}</a>
-          @if (!authService.simpleMode()) {
-            <a routerLink="/admin/collaborators" routerLinkActive="app-shell__link--active">{{
-              'admin.shell.nav.collaborators' | transloco
-            }}</a>
+          @if (authService.isOrgAdmin()) {
+            @if (!authService.simpleMode()) {
+              <a routerLink="/admin/collaborators" routerLinkActive="app-shell__link--active">{{
+                'admin.shell.nav.collaborators' | transloco
+              }}</a>
+            }
+            <a
+              routerLink="/admin/organization/subscription"
+              routerLinkActive="app-shell__link--active"
+              >{{ 'admin.shell.nav.subscription' | transloco }}</a
+            >
           }
-          <a
-            routerLink="/admin/organization/subscription"
-            routerLinkActive="app-shell__link--active"
-            >{{ 'admin.shell.nav.subscription' | transloco }}</a
-          >
           <a routerLink="/admin/account" routerLinkActive="app-shell__link--active">{{
             'admin.shell.nav.account' | transloco
           }}</a>
@@ -56,6 +58,18 @@
         </nav>
       </div>
       <div class="app-shell__nav-end">
+        @if (authService.organizations().length > 1) {
+          <select
+            class="app-shell__organization-select"
+            [attr.aria-label]="'admin.shell.organization' | transloco"
+            [value]="authService.organizations()[0].id"
+            (change)="switchOrganization($event)"
+          >
+            @for (organization of authService.organizations(); track organization.id) {
+              <option [value]="organization.id">{{ organization.name }}</option>
+            }
+          </select>
+        }
         <!-- Simple/Complet, light/dark, language and sign-out behind the gear. -->
         <app-settings-menu
           #settings
@@ -94,22 +108,24 @@
           (click)="closeMobileMenu()"
           >{{ 'admin.shell.nav.tournaments' | transloco }}</a
         >
-        @if (!authService.simpleMode()) {
+        @if (authService.isOrgAdmin()) {
+          @if (!authService.simpleMode()) {
+            <a
+              class="app-shell__mobile-menu-link"
+              routerLink="/admin/collaborators"
+              routerLinkActive="app-shell__mobile-menu-link--current"
+              (click)="closeMobileMenu()"
+              >{{ 'admin.shell.nav.collaborators' | transloco }}</a
+            >
+          }
           <a
             class="app-shell__mobile-menu-link"
-            routerLink="/admin/collaborators"
+            routerLink="/admin/organization/subscription"
             routerLinkActive="app-shell__mobile-menu-link--current"
             (click)="closeMobileMenu()"
-            >{{ 'admin.shell.nav.collaborators' | transloco }}</a
+            >{{ 'admin.shell.nav.subscription' | transloco }}</a
           >
         }
-        <a
-          class="app-shell__mobile-menu-link"
-          routerLink="/admin/organization/subscription"
-          routerLinkActive="app-shell__mobile-menu-link--current"
-          (click)="closeMobileMenu()"
-          >{{ 'admin.shell.nav.subscription' | transloco }}</a
-        >
         <a
           class="app-shell__mobile-menu-link"
           routerLink="/admin/account"
@@ -135,6 +151,7 @@
         [published]="tournamentPublished()"
         [name]="tournamentName()"
         [logoUrl]="tournamentLogoUrl()"
+        [permissions]="tournamentPermissions()"
         back="/admin/tournaments"
       />
     }

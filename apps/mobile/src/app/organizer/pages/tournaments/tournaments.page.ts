@@ -82,6 +82,19 @@ export class OrganizerTournamentsPage {
 
   protected readonly user = this.auth.currentUser;
   protected readonly organizations = this.auth.organizations;
+  protected readonly isOrgAdmin = this.auth.isOrgAdmin;
+
+  /** A collaborator only gets the actions of the rights they hold there. */
+  protected can(tournament: OrganizerTournament, ...keys: string[]): boolean {
+    const permissions = tournament.myPermissions;
+    return !permissions || keys.some((key) => permissions.includes(key));
+  }
+
+  protected switchOrganization(organizationId: string): void {
+    this.menuOpen.set(false);
+    this.auth.setActiveOrganization(organizationId);
+    void this.load();
+  }
   protected readonly tournaments = signal<OrganizerTournament[]>([]);
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
@@ -278,7 +291,18 @@ export class OrganizerTournamentsPage {
    * app just to rename a tournament or add a team.
    */
   protected async openTournament(tournament: OrganizerTournament): Promise<void> {
-    await this.router.navigateByUrl(`/organizer/tournaments/${tournament.id}/edit`);
+    // The tournament's settings are for organization admins: a collaborator
+    // lands on the first screen of their rights (scores for a referee).
+    const target = this.isOrgAdmin()
+      ? 'edit'
+      : this.can(tournament, 'MANAGE_SCORES')
+        ? 'scores'
+        : this.can(tournament, 'MANAGE_PHASES', 'MANAGE_GENERAL')
+          ? 'structure'
+          : this.can(tournament, 'MANAGE_PARTICIPANTS')
+            ? 'registrations'
+            : 'standings';
+    await this.router.navigateByUrl(`/organizer/tournaments/${tournament.id}/${target}`);
   }
 
   /** PR 4 -- card action, stops propagation so it doesn't also trigger openTournament() above. */

@@ -79,44 +79,48 @@
         class="tournament-list-page__hero-quick"
         [attr.aria-label]="'admin.tournamentList.hero.quickActions' | transloco"
       >
-        <button type="button" (click)="openScores(f)">
-          <i
-            ><svg
-              viewBox="0 0 24 24"
-              width="24"
-              height="24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path
-                d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
-              /></svg></i
-          >{{ 'admin.tournamentList.hero.scores' | transloco }}
-        </button>
-        <button type="button" (click)="openStructure(f)">
-          <i
-            ><svg
-              viewBox="0 0 24 24"
-              width="24"
-              height="24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="16" y="16" width="6" height="6" rx="1" />
-              <rect x="2" y="16" width="6" height="6" rx="1" />
-              <rect x="9" y="2" width="6" height="6" rx="1" />
-              <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" />
-              <path d="M12 12V8" /></svg></i
-          >{{ 'admin.tournamentList.hero.structure' | transloco }}
-        </button>
+        @if (can(f, 'MANAGE_SCORES')) {
+          <button type="button" (click)="openScores(f)">
+            <i
+              ><svg
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
+                /></svg></i
+            >{{ 'admin.tournamentList.hero.scores' | transloco }}
+          </button>
+        }
+        @if (can(f, 'MANAGE_PHASES', 'MANAGE_GENERAL')) {
+          <button type="button" (click)="openStructure(f)">
+            <i
+              ><svg
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="16" y="16" width="6" height="6" rx="1" />
+                <rect x="2" y="16" width="6" height="6" rx="1" />
+                <rect x="9" y="2" width="6" height="6" rx="1" />
+                <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" />
+                <path d="M12 12V8" /></svg></i
+            >{{ 'admin.tournamentList.hero.structure' | transloco }}
+          </button>
+        }
         <button type="button" (click)="openStandings(f)">
           <i
             ><svg
@@ -138,53 +142,64 @@
               <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></svg></i
           >{{ 'admin.tournamentList.hero.standings' | transloco }}
         </button>
-        <button type="button" (click)="openRegistrations(f)">
-          <i
-            ><svg
-              viewBox="0 0 24 24"
-              width="24"
-              height="24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect width="8" height="4" x="8" y="2" rx="1" />
-              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-              <path d="M12 11h4" />
-              <path d="M12 16h4" />
-              <path d="M8 11h.01" />
-              <path d="M8 16h.01" /></svg></i
-          >{{ 'admin.tournamentList.hero.registrations' | transloco }}
-        </button>
+        @if (can(f, 'MANAGE_PARTICIPANTS')) {
+          <button type="button" (click)="openRegistrations(f)">
+            <i
+              ><svg
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect width="8" height="4" x="8" y="2" rx="1" />
+                <path
+                  d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+                />
+                <path d="M12 11h4" />
+                <path d="M12 16h4" />
+                <path d="M8 11h.01" />
+                <path d="M8 16h.01" /></svg></i
+            >{{ 'admin.tournamentList.hero.registrations' | transloco }}
+          </button>
+        }
       </nav>
     </section>
   }
 
-  <div class="tournament-list-page__header">
-    <div class="tournament-list-page__create">
-      <ap-button type="button" (click)="goToCreatePlateau()">{{
-        'admin.tournamentList.createPlateau' | transloco
-      }}</ap-button>
-      @if (!simpleMode()) {
-        <ap-button type="button" (click)="goToCreate()">{{
-          'admin.tournamentList.create' | transloco
+  @if (isOrgAdmin()) {
+    <div class="tournament-list-page__header">
+      <div class="tournament-list-page__create">
+        <ap-button type="button" (click)="goToCreatePlateau()">{{
+          'admin.tournamentList.createPlateau' | transloco
         }}</ap-button>
-      }
+        @if (!simpleMode()) {
+          <ap-button type="button" (click)="goToCreate()">{{
+            'admin.tournamentList.create' | transloco
+          }}</ap-button>
+        }
+      </div>
     </div>
-  </div>
+  }
 
   @if (loading()) {
     <p>{{ 'admin.tournamentList.loading' | transloco }}</p>
   } @else {
-    @if (tournaments().length > 0 && organization(); as org) {
+    @if (isOrgAdmin() && tournaments().length > 0 && organization(); as org) {
       <app-organization-dashboard [organizationId]="org.id" />
     }
 
     @if (tournaments().length === 0) {
-      <p>{{ 'admin.tournamentList.empty' | transloco }}</p>
+      <p>
+        {{
+          (isOrgAdmin() ? 'admin.tournamentList.empty' : 'admin.tournamentList.emptyCollaborator')
+            | transloco
+        }}
+      </p>
     } @else {
       <section class="tournament-list-page__panel">
         <div class="tournament-list-page__selects-row">
@@ -290,9 +305,12 @@
                         size="sm"
                         (click)="editTournament(tournament)"
                       >
-                        {{ 'admin.tournamentList.edit' | transloco }}
+                        {{
+                          (isOrgAdmin() ? 'admin.tournamentList.edit' : 'admin.tournamentList.open')
+                            | transloco
+                        }}
                       </ap-button>
-                      @if (!simpleMode()) {
+                      @if (!simpleMode() && isOrgAdmin()) {
                         <ap-button
                           type="button"
                           variant="ghost"
@@ -514,19 +532,21 @@
                           </div>
                         }
                       </div>
-                      <ap-button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        (click)="toggleArchive(tournament)"
-                      >
-                        {{
-                          (tournament.status === 'ARCHIVED'
-                            ? 'admin.tournamentList.unarchive'
-                            : 'admin.tournamentList.archive'
-                          ) | transloco
-                        }}
-                      </ap-button>
+                      @if (isOrgAdmin()) {
+                        <ap-button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          (click)="toggleArchive(tournament)"
+                        >
+                          {{
+                            (tournament.status === 'ARCHIVED'
+                              ? 'admin.tournamentList.unarchive'
+                              : 'admin.tournamentList.archive'
+                            ) | transloco
+                          }}
+                        </ap-button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -544,7 +564,7 @@
       (closed)="closeQr()"
     />
   }
-  @if (!loading() && organization(); as org) {
+  @if (!loading() && isOrgAdmin() && organization(); as org) {
     <app-setup-guide
       [organizationId]="org.id"
       [tournaments]="tournaments()"

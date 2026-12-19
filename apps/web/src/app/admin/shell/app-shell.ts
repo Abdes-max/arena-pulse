@@ -78,6 +78,9 @@ export class AppShell {
   // theme below (null hides it, same lifecycle as tournamentSlug).
   protected readonly tournamentName = signal<string | null>(null);
   protected readonly tournamentLogoUrl = signal<string | null>(null);
+  // A collaborator's rights on this tournament (null = all): the submenu
+  // hides the tabs they can't use.
+  protected readonly tournamentPermissions = signal<string[] | null>(null);
 
   // tournamentId lives on whichever leaf route is currently active (teams,
   // referees, schedule…), not on AppShell's own route -- re-read from the
@@ -157,6 +160,7 @@ export class AppShell {
       this.tournamentPublished.set(tournament.status === 'PUBLISHED');
       this.tournamentName.set(tournament.name);
       this.tournamentLogoUrl.set(this.assetUrl.resolve(tournament.logoUrl));
+      this.tournamentPermissions.set(tournament.myPermissions ?? null);
       this.themeService.setAdminTheme(document.documentElement, THEME_MAP[tournament.theme]);
     } catch {
       this.tournamentSlug.set(null);
@@ -164,6 +168,16 @@ export class AppShell {
       this.tournamentName.set(null);
       this.tournamentLogoUrl.set(null);
     }
+  }
+
+  // Several organizations (e.g. admin of one's own, collaborator in
+  // another): a selector switches which one the pages work on.
+  protected switchOrganization(event: Event): void {
+    const organizationId = (event.target as HTMLSelectElement).value;
+    this.authService.setActiveOrganization(organizationId);
+    // Full reload: the admin pages read their organization once, when they
+    // open, and the current one may be a tournament of the other organization.
+    window.location.assign('/admin/tournaments');
   }
 
   protected toggleMobileMenu(): void {

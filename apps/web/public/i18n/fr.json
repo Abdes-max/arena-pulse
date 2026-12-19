@@ -543,7 +543,8 @@
       "backToTournaments": "Retour aux tournois",
       "settings": "Paramètres",
       "theme": "Thème",
-      "language": "Langue"
+      "language": "Langue",
+      "organization": "Organisation"
     },
     "submenu": {
       "live": "Jour J",
@@ -632,7 +633,9 @@
         "loginRequiredBody": "Connectez-vous avec le compte {{email}} pour accepter cette invitation.",
         "login": "Se connecter",
         "readyBody": "Vous êtes connecté·e en tant que {{email}}.",
-        "errorGeneric": "Une erreur est survenue, réessayez."
+        "errorGeneric": "Une erreur est survenue, réessayez.",
+        "wrongAccountBody": "Vous êtes connecté avec {{current}}, mais cette invitation est destinée à {{email}}.",
+        "switchAccount": "Me déconnecter et me connecter avec {{email}}"
       },
       "forgotPassword": {
         "title": "Mot de passe oublié",
@@ -690,18 +693,28 @@
       "errorRoleGeneric": "Impossible de modifier ce rôle, réessayez.",
       "errorRemoveLastAdmin": "Impossible de retirer ce collaborateur : c'est le dernier administrateur de l'organisation.",
       "errorRemoveGeneric": "Impossible de retirer ce collaborateur, réessayez.",
-      "tournamentAdmins": {
-        "title": "Administrateurs de tournoi",
-        "tournamentLabel": "Tournoi",
-        "remove": "Retirer",
-        "emailLabel": "Email du collaborateur",
-        "presetFull": "Administrateur complet",
-        "presetReferee": "Arbitre (scores uniquement)",
-        "add": "Ajouter comme administrateur",
-        "errorLoad": "Impossible de charger les administrateurs de ce tournoi.",
-        "errorAddNotMember": "Cette personne doit d'abord être membre de l'organisation.",
-        "errorAddGeneric": "Impossible d'ajouter cet administrateur.",
-        "errorRemove": "Impossible de retirer cet administrateur."
+      "access": {
+        "noTournaments": "Aucun tournoi pour l'instant.",
+        "archived": "(archivé)",
+        "presetFull": "Gestion complète",
+        "presetScores": "Scores uniquement",
+        "edit": "Droits",
+        "editIntro": "Tournois confiés à {{name}} et ce qu'il ou elle peut y faire :",
+        "save": "Enregistrer",
+        "cancel": "Annuler",
+        "saved": "Droits enregistrés.",
+        "inviteLegend": "Tournois confiés",
+        "inviteHint": "Cochez les tournois sur lesquels cette personne travaillera. Elle ne verra que ceux-là. Vous pourrez modifier ses droits à tout moment avec le bouton « Droits ».",
+        "adminHint": "Un administrateur a accès à tous les tournois, aux collaborateurs et à l'abonnement.",
+        "errorLoad": "Impossible de charger les droits des collaborateurs.",
+        "errorSave": "Impossible d'enregistrer ces droits, réessayez."
+      },
+      "permission": {
+        "MANAGE_GENERAL": "Catégories, lieux et partenaires",
+        "MANAGE_PARTICIPANTS": "Équipes, joueurs, arbitres et inscriptions",
+        "MANAGE_PHASES": "Structure (poules et phases finales)",
+        "MANAGE_SCHEDULE": "Calendrier et terrains",
+        "MANAGE_SCORES": "Saisie des scores"
       }
     },
     "account": {
@@ -889,6 +902,7 @@
         "actions": "Actions"
       },
       "edit": "Modifier",
+      "open": "Ouvrir",
       "duplicate": "Dupliquer",
       "publicLink": "Lien public",
       "archive": "Archiver",
@@ -900,7 +914,8 @@
         "past": "Passés"
       },
       "share": "Partager",
-      "slideshow": "Diaporama (écran TV)"
+      "slideshow": "Diaporama (écran TV)",
+      "emptyCollaborator": "Aucun tournoi ne vous a encore été confié dans cette organisation."
     },
     "setupGuide": {
       "title": "Guide de configuration",

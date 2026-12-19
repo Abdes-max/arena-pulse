@@ -62,6 +62,16 @@ function writeStored(key: string, value: string | null): void {
   }
 }
 
+const ACTIVE_ORGANIZATION_STORAGE_KEY = 'tournarena.activeOrganization';
+
+function readActiveOrganizationId(): string | null {
+  try {
+    return localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class OrganizerAuthService {
   private readonly http = inject(HttpClient);
@@ -75,7 +85,10 @@ export class OrganizerAuthService {
   readonly isAuthenticated = computed(() => this.accessToken() !== null);
   readonly currentUser = this.currentUserSignal.asReadonly();
   readonly simpleMode = computed(() => this.currentUserSignal()?.adminUiMode !== 'FULL');
+  /** The organization the screens work on comes first (see setActiveOrganization). */
   readonly organizations = this.organizationsSignal.asReadonly();
+  /** Creation, archiving and the organization's figures are for its admins only. */
+  readonly isOrgAdmin = computed(() => this.organizationsSignal()[0]?.role === 'ORG_ADMIN');
   /**
    * One account for organizers and team managers: where it lands by default
    * -- the organizer area with an organization, the manager's space otherwise.
@@ -250,6 +263,20 @@ export class OrganizerAuthService {
     }
   }
 
+  /** Switches the organization the screens work on (remembered on this device). */
+  setActiveOrganization(organizationId: string): void {
+    try {
+      localStorage.setItem(ACTIVE_ORGANIZATION_STORAGE_KEY, organizationId);
+    } catch {
+      // storage unavailable: only this session switches
+    }
+    this.organizationsSignal.update((organizations) =>
+      [...organizations].sort(
+        (a, b) => Number(b.id === organizationId) - Number(a.id === organizationId),
+      ),
+    );
+  }
+
   async loadProfile(): Promise<void> {
     const me = await firstValueFrom(
       this.http.get<MeResponse>(`${environment.apiUrl}/auth/me`, { withCredentials: true }),
@@ -261,7 +288,16 @@ export class OrganizerAuthService {
       lastName: me.lastName,
       adminUiMode: me.adminUiMode,
     });
-    this.organizationsSignal.set(me.organizations);
+    // An account can be admin of its own organization and collaborator in
+    // another: the one last chosen comes first.
+    const activeId = readActiveOrganizationId();
+    this.organizationsSignal.set(
+      activeId
+        ? [...me.organizations].sort(
+            (a, b) => Number(b.id === activeId) - Number(a.id === activeId),
+          )
+        : me.organizations,
+    );
     // Best-effort, never blocks auth on an IAP concern (IapService.configureForUser
     // already swallows its own errors) -- me.id becomes RevenueCat's
     // app_user_id, must match what the backend passes to

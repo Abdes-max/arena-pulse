@@ -150,6 +150,22 @@
   gap: var(--ap-space-3);
 }
 
+// Only for an account in several organizations.
+.app-shell__organization-select {
+  max-width: 12rem;
+  padding: var(--ap-space-1) var(--ap-space-2);
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: var(--ap-radius-md, 8px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+
+  option {
+    color: #0b1220;
+  }
+}
+
 // Hidden by default (desktop) -- shown only under the mobile breakpoint
 // below, top-right of the topbar. Same pattern as the landing page's own
 // hamburger toggle (landing.page.scss's .landing-page__nav-toggle).

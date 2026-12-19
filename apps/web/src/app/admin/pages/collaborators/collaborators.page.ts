@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,6 +11,7 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Button, Select, SelectOption, TextField } from 'design-system';
+import { TournamentAccessEditor } from './tournament-access-editor';
 import { DEFAULT_THEME, LanguageService, ThemeService } from 'design-tokens';
 import { AuthService } from '../../core/auth.service';
 import {
@@ -18,7 +20,7 @@ import {
   PendingInvitation,
   Permission,
   Tournament,
-  TournamentAdministrator,
+  TournamentGrant,
 } from '../../core/models';
 import { OrganizationsService } from '../../core/organizations.service';
 import { PermissionsService } from '../../core/permissions.service';
@@ -27,7 +29,7 @@ import { showErrorsInSnackbar } from '../../../core/error-snackbar';
 
 @Component({
   selector: 'app-collaborators-page',
-  imports: [ReactiveFormsModule, Button, Select, TextField, TranslocoPipe],
+  imports: [ReactiveFormsModule, Button, Select, TextField, TranslocoPipe, TournamentAccessEditor],
   templateUrl: './collaborators.page.html',
   styleUrl: './collaborators.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,27 +78,30 @@ export class CollaboratorsPage {
     role: ['ORG_MEMBER' as OrganizationRole, Validators.required],
   });
 
-  // Tournament administrators (moved here from each tournament's own Général
-  // tab -- adding one requires the email to already be an org member/
-  // collaborator, see addAdministrator's 404 handling below, so this is a
-  // more natural home than the per-tournament form). Distinct from the org
-  // membership above: a person can be an org collaborator without being an
-  // administrator of any given tournament, and vice versa isn't possible
-  // (see addAdministrator).
+  // Collaborators (ORG_MEMBER) only work on the tournaments they're given,
+  // with the rights chosen per tournament -- at invitation time (applied on
+  // acceptance) or later from the member's « Droits » button.
   protected readonly tournaments = signal<Tournament[]>([]);
-  protected readonly selectedTournamentId = signal('');
-  protected readonly tournamentOptions = computed<SelectOption[]>(() =>
-    this.tournaments().map((tournament) => ({ value: tournament.id, label: tournament.name })),
-  );
   protected readonly permissions = signal<Permission[]>([]);
-  protected readonly administrators = signal<TournamentAdministrator[]>([]);
-  protected readonly administratorsLoading = signal(false);
-  protected readonly newAdministratorEmail = signal('');
-  protected readonly newAdministratorPermissionKeys = signal<string[]>([]);
+  protected readonly inviteGrants = signal<TournamentGrant[]>([]);
+  protected readonly inviteRole = signal<OrganizationRole>('ORG_MEMBER');
+  /** The member whose rights are open for editing, and the draft being edited. */
+  protected readonly editingMemberId = signal<string | null>(null);
+  protected readonly editingGrants = signal<TournamentGrant[]>([]);
+  protected readonly accessLoading = signal(false);
+  protected readonly savingAccess = signal(false);
+  protected readonly savedMemberId = signal<string | null>(null);
+
+  protected tournamentName(tournamentId: string): string {
+    return this.tournaments().find((tournament) => tournament.id === tournamentId)?.name ?? '';
+  }
 
   constructor() {
     void this.load();
     void this.loadTournaments();
+    this.inviteForm.controls.role.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((role) => this.inviteRole.set(role));
 
     // Collaborators isn't tied to any one tournament, so it stays on the
     // fixed product identity regardless of the last tournament theme picked
@@ -141,9 +146,15 @@ export class CollaboratorsPage {
     this.errorMessage.set(null);
     try {
       const { email, role } = this.inviteForm.getRawValue();
-      const invitation = await this.organizationsService.invite(organizationId, email, role);
+      const invitation = await this.organizationsService.invite(
+        organizationId,
+        email,
+        role,
+        role === 'ORG_MEMBER' ? this.inviteGrants() : [],
+      );
       this.pendingInvitations.update((invitations) => [invitation, ...invitations]);
       this.inviteForm.reset({ email: '', role: 'ORG_MEMBER' });
+      this.inviteGrants.set([]);
     } catch (error) {
       this.errorMessage.set(
         error instanceof HttpErrorResponse && error.status === 409
@@ -208,7 +219,7 @@ export class CollaboratorsPage {
 
   private async loadTournaments(): Promise<void> {
     const organizationId = this.organization()?.id;
-    if (!organizationId) {
+    if (!organizationId || !this.isAdmin()) {
       return;
     }
     try {
@@ -218,102 +229,53 @@ export class CollaboratorsPage {
       ]);
       this.tournaments.set(tournaments);
       this.permissions.set(permissions);
-      if (tournaments.length > 0) {
-        this.selectedTournamentId.set(tournaments[0].id);
-        await this.loadAdministrators();
-      }
     } catch {
-      this.errorMessage.set('admin.collaborators.tournamentAdmins.errorLoad');
+      this.errorMessage.set('admin.collaborators.access.errorLoad');
     }
   }
 
-  protected async onTournamentChange(tournamentId: string): Promise<void> {
-    this.selectedTournamentId.set(tournamentId);
-    this.newAdministratorEmail.set('');
-    this.newAdministratorPermissionKeys.set([]);
-    await this.loadAdministrators();
-  }
-
-  private async loadAdministrators(): Promise<void> {
+  protected async openAccess(member: OrganizationMember): Promise<void> {
     const organizationId = this.organization()?.id;
-    const tournamentId = this.selectedTournamentId();
-    if (!organizationId || !tournamentId) {
+    if (!organizationId) {
       return;
     }
-    this.administratorsLoading.set(true);
+    if (this.editingMemberId() === member.id) {
+      this.editingMemberId.set(null);
+      return;
+    }
+    this.editingMemberId.set(member.id);
+    this.savedMemberId.set(null);
+    this.accessLoading.set(true);
     try {
-      this.administrators.set(
-        await this.tournamentsService.listAdministrators(organizationId, tournamentId),
+      this.editingGrants.set(
+        await this.organizationsService.getTournamentAccess(organizationId, member.userId),
       );
     } catch {
-      this.errorMessage.set('admin.collaborators.tournamentAdmins.errorLoad');
+      this.editingMemberId.set(null);
+      this.errorMessage.set('admin.collaborators.access.errorLoad');
     } finally {
-      this.administratorsLoading.set(false);
+      this.accessLoading.set(false);
     }
   }
 
-  protected onNewAdministratorEmailChange(value: string): void {
-    this.newAdministratorEmail.set(value);
-  }
-
-  protected togglePermission(key: string, event: Event): void {
-    const checked = (event.target as HTMLInputElement).checked;
-    this.newAdministratorPermissionKeys.update((keys) =>
-      checked ? [...keys, key] : keys.filter((k) => k !== key),
-    );
-  }
-
-  protected applyPresetFull(): void {
-    this.newAdministratorPermissionKeys.set(this.permissions().map((permission) => permission.key));
-  }
-
-  protected applyPresetReferee(): void {
-    this.newAdministratorPermissionKeys.set(['MANAGE_SCORES']);
-  }
-
-  protected async addAdministrator(): Promise<void> {
+  protected async saveAccess(member: OrganizationMember): Promise<void> {
     const organizationId = this.organization()?.id;
-    const tournamentId = this.selectedTournamentId();
-    const email = this.newAdministratorEmail().trim();
-    if (!organizationId || !tournamentId || !email) {
+    if (!organizationId || this.savingAccess()) {
       return;
     }
+    this.savingAccess.set(true);
     try {
-      const administrator = await this.tournamentsService.addAdministrator(
+      await this.organizationsService.setTournamentAccess(
         organizationId,
-        tournamentId,
-        email,
-        this.newAdministratorPermissionKeys(),
+        member.userId,
+        this.editingGrants(),
       );
-      this.administrators.update((administrators) => [...administrators, administrator]);
-      this.newAdministratorEmail.set('');
-      this.newAdministratorPermissionKeys.set([]);
-    } catch (error) {
-      this.errorMessage.set(
-        error instanceof HttpErrorResponse && error.status === 404
-          ? 'admin.collaborators.tournamentAdmins.errorAddNotMember'
-          : 'admin.collaborators.tournamentAdmins.errorAddGeneric',
-      );
-    }
-  }
-
-  protected async removeAdministrator(administrator: TournamentAdministrator): Promise<void> {
-    const organizationId = this.organization()?.id;
-    const tournamentId = this.selectedTournamentId();
-    if (!organizationId || !tournamentId) {
-      return;
-    }
-    try {
-      await this.tournamentsService.removeAdministrator(
-        organizationId,
-        tournamentId,
-        administrator.id,
-      );
-      this.administrators.update((administrators) =>
-        administrators.filter((a) => a.id !== administrator.id),
-      );
+      this.editingMemberId.set(null);
+      this.savedMemberId.set(member.id);
     } catch {
-      this.errorMessage.set('admin.collaborators.tournamentAdmins.errorRemove');
+      this.errorMessage.set('admin.collaborators.access.errorSave');
+    } finally {
+      this.savingAccess.set(false);
     }
   }
 }

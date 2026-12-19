@@ -441,7 +441,8 @@
       "backToTournaments": "Voltar aos torneios",
       "settings": "Definições",
       "theme": "Tema",
-      "language": "Idioma"
+      "language": "Idioma",
+      "organization": "Organização"
     },
     "submenu": {
       "live": "Match day",
@@ -530,7 +531,9 @@
         "loginRequiredBody": "Inicie sessão com a conta {{email}} para aceitar este convite.",
         "login": "Iniciar sessão",
         "readyBody": "Sessão iniciada como {{email}}.",
-        "errorGeneric": "Ocorreu um erro, tente novamente."
+        "errorGeneric": "Ocorreu um erro, tente novamente.",
+        "wrongAccountBody": "Tem sessão iniciada como {{current}}, mas este convite é para {{email}}.",
+        "switchAccount": "Terminar sessão e entrar como {{email}}"
       },
       "forgotPassword": {
         "title": "Palavra-passe esquecida",
@@ -588,18 +591,28 @@
       "errorRoleGeneric": "Não foi possível alterar esta função, tente novamente.",
       "errorRemoveLastAdmin": "Não é possível remover este colaborador: é o último administrador da organização.",
       "errorRemoveGeneric": "Não foi possível remover este colaborador, tente novamente.",
-      "tournamentAdmins": {
-        "title": "Administradores do torneio",
-        "tournamentLabel": "Torneio",
-        "remove": "Remover",
-        "emailLabel": "Email do colaborador",
-        "presetFull": "Administrador completo",
-        "presetReferee": "Árbitro (apenas resultados)",
-        "add": "Adicionar como administrador",
-        "errorLoad": "Não foi possível carregar os administradores deste torneio.",
-        "errorAddNotMember": "Esta pessoa deve primeiro ser membro da organização.",
-        "errorAddGeneric": "Não foi possível adicionar este administrador.",
-        "errorRemove": "Não foi possível remover este administrador."
+      "access": {
+        "noTournaments": "Ainda não há torneios.",
+        "archived": "(arquivado)",
+        "presetFull": "Gestão completa",
+        "presetScores": "Só resultados",
+        "edit": "Permissões",
+        "editIntro": "Torneios confiados a {{name}} e o que pode fazer neles:",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "saved": "Permissões guardadas.",
+        "inviteLegend": "Torneios confiados",
+        "inviteHint": "Selecione os torneios em que esta pessoa vai trabalhar. Só verá esses. Pode alterar as permissões a qualquer momento com o botão « Permissões ».",
+        "adminHint": "Um administrador tem acesso a todos os torneios, aos colaboradores e à assinatura.",
+        "errorLoad": "Não foi possível carregar as permissões dos colaboradores.",
+        "errorSave": "Não foi possível guardar estas permissões, tente novamente."
+      },
+      "permission": {
+        "MANAGE_GENERAL": "Categorias, recintos e parceiros",
+        "MANAGE_PARTICIPANTS": "Equipas, jogadores, árbitros e inscrições",
+        "MANAGE_PHASES": "Estrutura (grupos e fases finais)",
+        "MANAGE_SCHEDULE": "Calendário e campos",
+        "MANAGE_SCORES": "Registo de resultados"
       }
     },
     "account": {
@@ -787,6 +800,7 @@
         "actions": "Ações"
       },
       "edit": "Editar",
+      "open": "Abrir",
       "duplicate": "Duplicar",
       "publicLink": "Link público",
       "archive": "Arquivar",
@@ -798,7 +812,8 @@
         "past": "Passados"
       },
       "share": "Partilhar",
-      "slideshow": "Apresentação (ecrã TV)"
+      "slideshow": "Apresentação (ecrã TV)",
+      "emptyCollaborator": "Ainda não lhe foi confiado nenhum torneio nesta organização."
     },
     "setupGuide": {
       "title": "Guia de configuração",

@@ -169,7 +169,8 @@
         "managerSpace": "Il mio spazio responsabile",
         "menu": {
           "profile": "Il mio profilo"
-        }
+        },
+        "emptyCollaborator": "Non ti è stato ancora affidato alcun torneo in questa organizzazione."
       }
     },
     "account": {

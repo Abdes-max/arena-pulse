@@ -3,6 +3,7 @@ import { AuthModule } from '../auth/auth.module';
 import { MailModule } from '../mail/mail.module';
 import { SuperAdminNotificationsModule } from '../super-admin/notifications/super-admin-notifications.module';
 import { PaymentsModule } from '../payments/payments.module';
+import { PermissionsModule } from '../permissions/permissions.module';
 import { InvitationsController } from './invitations.controller';
 import { InvitationsService } from './invitations.service';
 import { OrganizationInvitationsController } from './organization-invitations.controller';
@@ -18,6 +19,7 @@ import { MyOrganizationController } from './my-organization.controller';
     AuthModule,
     MailModule,
     PaymentsModule,
+    PermissionsModule,
     SuperAdminNotificationsModule,
   ],
   controllers: [

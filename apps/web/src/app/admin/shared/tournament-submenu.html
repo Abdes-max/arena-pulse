@@ -15,42 +15,53 @@
 }
 <div class="tournament-submenu-row">
   <nav class="tournament-submenu" #nav>
-    <a
-      [routerLink]="['/admin/tournaments', tournamentId()]"
-      [routerLinkActiveOptions]="{ exact: true }"
-      routerLinkActive="tournament-submenu__link--active"
-      (click)="centerTab($event)"
-    >
-      {{ 'admin.submenu.general' | transloco }}
-    </a>
-    <a
-      [routerLink]="['/admin/tournaments', tournamentId(), 'teams']"
-      routerLinkActive="tournament-submenu__link--active"
-      (click)="centerTab($event)"
-    >
-      {{ 'admin.submenu.teams' | transloco }}
-    </a>
-    <a
-      [routerLink]="['/admin/tournaments', tournamentId(), 'structure']"
-      routerLinkActive="tournament-submenu__link--active"
-      (click)="centerTab($event)"
-    >
-      {{ 'admin.submenu.structure' | transloco }}
-    </a>
-    <a
-      [routerLink]="['/admin/tournaments', tournamentId(), 'schedule']"
-      routerLinkActive="tournament-submenu__link--active"
-      (click)="centerTab($event)"
-    >
-      {{ 'admin.submenu.schedule' | transloco }}
-    </a>
-    <a
-      [routerLink]="['/admin/tournaments', tournamentId(), 'scores']"
-      routerLinkActive="tournament-submenu__link--active"
-      (click)="centerTab($event)"
-    >
-      {{ 'admin.submenu.scores' | transloco }}
-    </a>
+    <!-- The tournament's settings: organization admins only. -->
+    @if (permissions() === null) {
+      <a
+        [routerLink]="['/admin/tournaments', tournamentId()]"
+        [routerLinkActiveOptions]="{ exact: true }"
+        routerLinkActive="tournament-submenu__link--active"
+        (click)="centerTab($event)"
+      >
+        {{ 'admin.submenu.general' | transloco }}
+      </a>
+    }
+    @if (can('MANAGE_PARTICIPANTS')) {
+      <a
+        [routerLink]="['/admin/tournaments', tournamentId(), 'teams']"
+        routerLinkActive="tournament-submenu__link--active"
+        (click)="centerTab($event)"
+      >
+        {{ 'admin.submenu.teams' | transloco }}
+      </a>
+    }
+    @if (can('MANAGE_PHASES', 'MANAGE_GENERAL')) {
+      <a
+        [routerLink]="['/admin/tournaments', tournamentId(), 'structure']"
+        routerLinkActive="tournament-submenu__link--active"
+        (click)="centerTab($event)"
+      >
+        {{ 'admin.submenu.structure' | transloco }}
+      </a>
+    }
+    @if (can('MANAGE_SCHEDULE')) {
+      <a
+        [routerLink]="['/admin/tournaments', tournamentId(), 'schedule']"
+        routerLinkActive="tournament-submenu__link--active"
+        (click)="centerTab($event)"
+      >
+        {{ 'admin.submenu.schedule' | transloco }}
+      </a>
+    }
+    @if (can('MANAGE_SCORES')) {
+      <a
+        [routerLink]="['/admin/tournaments', tournamentId(), 'scores']"
+        routerLinkActive="tournament-submenu__link--active"
+        (click)="centerTab($event)"
+      >
+        {{ 'admin.submenu.scores' | transloco }}
+      </a>
+    }
     <a
       [routerLink]="['/admin/tournaments', tournamentId(), 'standings']"
       routerLinkActive="tournament-submenu__link--active"
