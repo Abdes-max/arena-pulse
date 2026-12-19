@@ -169,7 +169,8 @@
         "managerSpace": "Mon espace responsable",
         "menu": {
           "profile": "Mon profil"
-        }
+        },
+        "emptyCollaborator": "Aucun tournoi ne vous a encore été confié dans cette organisation."
       }
     },
     "account": {

@@ -4,12 +4,13 @@ import { OrganizationRole } from '../../generated/prisma/client';
 import { RequireOrgRole } from '../organizations/decorators/require-org-role.decorator';
 import { OrganizationRoleGuard } from '../organizations/guards/organization-role.guard';
 import { DashboardStatsService } from './dashboard-stats.service';
+import { TournamentPermissionGuard } from './guards/tournament-permission.guard';
 
 // Own path segments (dashboard-stats / :tournamentId/stats) rather than
 // tournaments/stats, which TournamentsController's GET :tournamentId would
 // otherwise swallow as a tournament id.
 @ApiTags('tournaments')
-@UseGuards(OrganizationRoleGuard)
+@UseGuards(OrganizationRoleGuard, TournamentPermissionGuard)
 @Controller('organizations/:organizationId')
 export class DashboardStatsController {
   constructor(private readonly dashboardStatsService: DashboardStatsService) {}

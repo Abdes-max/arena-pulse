@@ -69,6 +69,9 @@ export interface OrganizerTournament {
   categoryNames?: string[];
   level?: string | null;
   createdAt: string;
+  // The caller's rights here: null = every right (organization admin),
+  // otherwise a collaborator's permission keys (MANAGE_SCORES...).
+  myPermissions?: string[] | null;
 }
 
 export interface CreateTournamentPayload {

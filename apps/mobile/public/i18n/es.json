@@ -169,7 +169,8 @@
         "managerSpace": "Mi espacio de responsable",
         "menu": {
           "profile": "Mi perfil"
-        }
+        },
+        "emptyCollaborator": "Todavía no se le ha confiado ningún torneo en esta organización."
       }
     },
     "account": {

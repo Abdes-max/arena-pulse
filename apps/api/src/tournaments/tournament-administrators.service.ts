@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  OrganizationRole,
   Permission,
   TournamentAdministrator,
   TournamentAdministratorPermission,
@@ -11,6 +12,7 @@ import {
 } from '../../generated/prisma/client';
 import { PermissionsService } from '../permissions/permissions.service';
 import { PrismaService } from '../prisma/prisma.service';
+import type { TournamentGrantDto } from '../organizations/dto/tournament-grant.dto';
 import { AddTournamentAdministratorDto } from './dto/add-tournament-administrator.dto';
 import { UpdateTournamentAdministratorPermissionsDto } from './dto/update-tournament-administrator-permissions.dto';
 import { TournamentsService } from './tournaments.service';
@@ -21,6 +23,14 @@ type AdministratorWithRelations = TournamentAdministrator & {
     permission: Permission;
   })[];
 };
+
+/**
+ * What the caller may do in an organization's tournaments: `all` for an
+ * ORG_ADMIN, otherwise the permission keys per tournament they administer
+ * (a tournament missing from the map is not theirs at all).
+ */
+export type TournamentAccess =
+  { all: true } | { all: false; byTournament: Map<string, string[]> };
 
 const ADMINISTRATOR_INCLUDE = {
   user: true,
@@ -59,7 +69,10 @@ export class TournamentAdministratorsService {
     );
 
     const membership = await this.prisma.organizationMember.findFirst({
-      where: { organizationId, user: { email: dto.email } },
+      where: {
+        organizationId,
+        user: { email: { equals: dto.email.trim(), mode: 'insensitive' } },
+      },
     });
     if (!membership) {
       throw new NotFoundException(
@@ -143,6 +156,112 @@ export class TournamentAdministratorsService {
     await this.prisma.tournamentAdministrator.delete({
       where: { id: administratorId },
     });
+  }
+
+  async accessFor(
+    organizationId: string,
+    userId: string,
+  ): Promise<TournamentAccess> {
+    const membership = await this.prisma.organizationMember.findUnique({
+      where: { organizationId_userId: { organizationId, userId } },
+    });
+    if (membership?.role === OrganizationRole.ORG_ADMIN) {
+      return { all: true };
+    }
+    const administrators = await this.prisma.tournamentAdministrator.findMany({
+      where: { userId, tournament: { organizationId } },
+      include: { permissions: { include: { permission: true } } },
+    });
+    return {
+      all: false,
+      byTournament: new Map(
+        administrators.map((administrator) => [
+          administrator.tournamentId,
+          administrator.permissions.map((grant) => grant.permission.key),
+        ]),
+      ),
+    };
+  }
+
+  /** A collaborator's tournaments and permissions, for the Collaborateurs page. */
+  async listForMember(
+    organizationId: string,
+    userId: string,
+  ): Promise<TournamentGrantDto[]> {
+    await this.getMemberOrThrow(organizationId, userId);
+    const administrators = await this.prisma.tournamentAdministrator.findMany({
+      where: { userId, tournament: { organizationId } },
+      include: { permissions: { include: { permission: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    return administrators.map((administrator) => ({
+      tournamentId: administrator.tournamentId,
+      permissionKeys: administrator.permissions.map(
+        (grant) => grant.permission.key,
+      ),
+    }));
+  }
+
+  /**
+   * Replaces all of a collaborator's tournament access at once: grants with
+   * permissions are created or updated, every other tournament of the
+   * organization is taken away.
+   */
+  async setForMember(
+    organizationId: string,
+    userId: string,
+    grants: TournamentGrantDto[],
+  ): Promise<TournamentGrantDto[]> {
+    await this.getMemberOrThrow(organizationId, userId);
+    const kept = grants.filter((grant) => grant.permissionKeys.length > 0);
+    const tournamentIds = [...new Set(kept.map((grant) => grant.tournamentId))];
+    const found = await this.prisma.tournament.count({
+      where: { organizationId, id: { in: tournamentIds } },
+    });
+    if (found !== tournamentIds.length) {
+      throw new NotFoundException('Tournoi introuvable.');
+    }
+    const resolved = await Promise.all(
+      kept.map(async (grant) => ({
+        tournamentId: grant.tournamentId,
+        permissionIds: await this.permissionsService.resolveKeysToIds([
+          ...new Set(grant.permissionKeys),
+        ]),
+      })),
+    );
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.tournamentAdministrator.deleteMany({
+        where: {
+          userId,
+          tournament: { organizationId },
+          tournamentId: { notIn: tournamentIds },
+        },
+      });
+      for (const grant of resolved) {
+        const permissions = {
+          create: grant.permissionIds.map((permissionId) => ({ permissionId })),
+        };
+        await tx.tournamentAdministrator.upsert({
+          where: {
+            tournamentId_userId: { tournamentId: grant.tournamentId, userId },
+          },
+          create: { tournamentId: grant.tournamentId, userId, permissions },
+          update: { permissions: { deleteMany: {}, ...permissions } },
+        });
+      }
+    });
+    return this.listForMember(organizationId, userId);
+  }
+
+  private async getMemberOrThrow(organizationId: string, userId: string) {
+    const membership = await this.prisma.organizationMember.findUnique({
+      where: { organizationId_userId: { organizationId, userId } },
+    });
+    if (!membership) {
+      throw new NotFoundException('Membre introuvable.');
+    }
+    return membership;
   }
 
   private async getOrThrow(

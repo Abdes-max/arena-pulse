@@ -169,7 +169,8 @@
         "managerSpace": "Mein Teamverantwortlichen-Bereich",
         "menu": {
           "profile": "Mein Profil"
-        }
+        },
+        "emptyCollaborator": "Ihnen wurde in dieser Organisation noch kein Turnier zugewiesen."
       }
     },
     "account": {

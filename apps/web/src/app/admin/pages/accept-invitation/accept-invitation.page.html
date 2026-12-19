@@ -62,6 +62,27 @@
           'admin.auth.acceptInvitation.login' | transloco
         }}</ap-button>
       }
+      @case ('wrong-account') {
+        <h1>
+          {{
+            'admin.auth.acceptInvitation.join'
+              | transloco: { organization: invitation()?.organizationName }
+          }}
+        </h1>
+        <p class="accept-invitation-page__notice" role="status">
+          {{
+            'admin.auth.acceptInvitation.wrongAccountBody'
+              | transloco
+                : {
+                    current: authService.currentUser()?.email,
+                    email: invitation()?.email,
+                  }
+          }}
+        </p>
+        <ap-button type="button" [disabled]="submitting()" (click)="switchAccount()">{{
+          'admin.auth.acceptInvitation.switchAccount' | transloco: { email: invitation()?.email }
+        }}</ap-button>
+      }
       @case ('ready-to-accept') {
         <h1>
           {{

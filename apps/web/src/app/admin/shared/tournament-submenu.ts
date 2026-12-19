@@ -56,6 +56,15 @@ export class TournamentSubmenu {
   readonly logoUrl = input<string | null>(null);
   // "← Retour" left of the name, like the other admin pages' title line.
   readonly back = input<string | null>(null);
+  // A collaborator's rights here (null = organization admin, every tab).
+  // Général (the tournament's settings) is for admins only; Classement and
+  // Statistiques stay readable by every collaborator.
+  readonly permissions = input<string[] | null>(null);
+
+  protected can(...keys: string[]): boolean {
+    const permissions = this.permissions();
+    return permissions === null || keys.some((key) => permissions.includes(key));
+  }
 
   protected readonly publicUrl = computed(() => {
     const slug = this.slug();

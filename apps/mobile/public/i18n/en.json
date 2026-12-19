@@ -169,7 +169,8 @@
         "managerSpace": "My team manager space",
         "menu": {
           "profile": "My profile"
-        }
+        },
+        "emptyCollaborator": "No tournament has been given to you in this organization yet."
       }
     },
     "account": {

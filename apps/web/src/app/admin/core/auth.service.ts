@@ -36,6 +36,16 @@ interface TokenResponse {
   expiresIn: number;
 }
 
+const ACTIVE_ORGANIZATION_STORAGE_KEY = 'tournarena.activeOrganization';
+
+function readActiveOrganizationId(): string | null {
+  try {
+    return localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -58,7 +68,10 @@ export class AuthService {
     expiresAt: number;
   } | null>(null);
   readonly currentUser = this.currentUserSignal.asReadonly();
+  /** The organization the pages work on comes first (see setActiveOrganization). */
   readonly organizations = this.organizationsSignal.asReadonly();
+  /** Collaborateurs, Abonnement and tournament creation are for organization admins only. */
+  readonly isOrgAdmin = computed(() => this.organizationsSignal()[0]?.role === 'ORG_ADMIN');
   /**
    * One account for organizers and team managers: where it lands by default
    * -- the admin with an organization, the manager's space otherwise.
@@ -272,15 +285,28 @@ export class AuthService {
       lastName: me.lastName,
       adminUiMode: me.adminUiMode,
     });
-    // Assistance: the tournament's organization first (pages use organizations()[0]).
-    const support = this.supportSession();
+    // Pages use organizations()[0]: the assistance session's organization,
+    // else the one the user last chose (an account can be admin of its own
+    // organization and collaborator in another).
+    const firstId = this.supportSession()?.organizationId ?? readActiveOrganizationId();
     this.organizationsSignal.set(
-      support
-        ? [...me.organizations].sort(
-            (a, b) =>
-              Number(b.id === support.organizationId) - Number(a.id === support.organizationId),
-          )
+      firstId
+        ? [...me.organizations].sort((a, b) => Number(b.id === firstId) - Number(a.id === firstId))
         : me.organizations,
+    );
+  }
+
+  /** Switches the organization the admin pages work on (remembered on this device). */
+  setActiveOrganization(organizationId: string): void {
+    try {
+      localStorage.setItem(ACTIVE_ORGANIZATION_STORAGE_KEY, organizationId);
+    } catch {
+      // private browsing: only this session switches
+    }
+    this.organizationsSignal.update((organizations) =>
+      [...organizations].sort(
+        (a, b) => Number(b.id === organizationId) - Number(a.id === organizationId),
+      ),
     );
   }
 

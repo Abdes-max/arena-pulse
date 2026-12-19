@@ -33,13 +33,18 @@ import { PayForTournamentTierDto } from './dto/pay-for-tournament-tier.dto';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
 import { DuplicateTournamentDto } from './dto/duplicate-tournament.dto';
 import { UpdateTournamentDto } from './dto/update-tournament.dto';
+import { TournamentPermissionGuard } from './guards/tournament-permission.guard';
+import { TournamentAdministratorsService } from './tournament-administrators.service';
 import { TournamentsService } from './tournaments.service';
 
 @ApiTags('tournaments')
-@UseGuards(OrganizationRoleGuard)
+@UseGuards(OrganizationRoleGuard, TournamentPermissionGuard)
 @Controller('organizations/:organizationId/tournaments')
 export class TournamentsController {
-  constructor(private readonly tournamentsService: TournamentsService) {}
+  constructor(
+    private readonly tournamentsService: TournamentsService,
+    private readonly tournamentAdministratorsService: TournamentAdministratorsService,
+  ) {}
 
   @RequireOrgRole(OrganizationRole.ORG_ADMIN)
   @Post()
@@ -50,22 +55,51 @@ export class TournamentsController {
     return this.tournamentsService.create(organizationId, dto);
   }
 
+  // myPermissions: null = every right (ORG_ADMIN), otherwise the keys the
+  // collaborator holds there -- the apps hide what they can't use. A
+  // collaborator only gets the tournaments they administer.
   @RequireOrgRole(OrganizationRole.ORG_MEMBER)
   @Get()
-  list(
+  async list(
     @Param('organizationId') organizationId: string,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('status') status?: string,
   ) {
-    return this.tournamentsService.list(organizationId, status);
+    const [tournaments, access] = await Promise.all([
+      this.tournamentsService.list(organizationId, status),
+      this.tournamentAdministratorsService.accessFor(organizationId, user.id),
+    ]);
+    if (access.all) {
+      return tournaments.map((tournament) => ({
+        ...tournament,
+        myPermissions: null,
+      }));
+    }
+    return tournaments
+      .filter((tournament) => access.byTournament.has(tournament.id))
+      .map((tournament) => ({
+        ...tournament,
+        myPermissions: access.byTournament.get(tournament.id) ?? [],
+      }));
   }
 
   @RequireOrgRole(OrganizationRole.ORG_MEMBER)
   @Get(':tournamentId')
-  getOne(
+  async getOne(
     @Param('organizationId') organizationId: string,
     @Param('tournamentId') tournamentId: string,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.tournamentsService.getDetail(organizationId, tournamentId);
+    const [detail, access] = await Promise.all([
+      this.tournamentsService.getDetail(organizationId, tournamentId),
+      this.tournamentAdministratorsService.accessFor(organizationId, user.id),
+    ]);
+    return {
+      ...detail,
+      myPermissions: access.all
+        ? null
+        : (access.byTournament.get(tournamentId) ?? []),
+    };
   }
 
   @RequireOrgRole(OrganizationRole.ORG_ADMIN)

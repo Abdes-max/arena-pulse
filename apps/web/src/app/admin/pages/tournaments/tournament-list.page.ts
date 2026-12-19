@@ -244,6 +244,15 @@ export class TournamentListPage {
     });
   }
 
+  /** Organization admins: creation, duplication and archiving. */
+  protected readonly isOrgAdmin = this.authService.isOrgAdmin;
+
+  /** A collaborator only gets the shortcuts of the rights they hold here. */
+  protected can(tournament: Tournament, ...keys: string[]): boolean {
+    const permissions = tournament.myPermissions;
+    return !permissions || keys.some((key) => permissions.includes(key));
+  }
+
   protected goToCreate(): void {
     void this.router.navigateByUrl('/admin/tournaments/new');
   }
@@ -281,7 +290,34 @@ export class TournamentListPage {
   }
 
   protected editTournament(tournament: Tournament): void {
-    void this.router.navigate(['/admin/tournaments', tournament.id]);
+    void this.router.navigate([
+      '/admin/tournaments',
+      tournament.id,
+      ...this.landingTab(tournament),
+    ]);
+  }
+
+  /**
+   * The tournament's settings (Général) are for organization admins: a
+   * collaborator lands on the first tab of their rights (scores for a referee).
+   */
+  private landingTab(tournament: Tournament): string[] {
+    if (!tournament.myPermissions) {
+      return [];
+    }
+    if (this.can(tournament, 'MANAGE_SCORES')) {
+      return ['scores'];
+    }
+    if (this.can(tournament, 'MANAGE_PHASES', 'MANAGE_GENERAL')) {
+      return ['structure'];
+    }
+    if (this.can(tournament, 'MANAGE_SCHEDULE')) {
+      return ['schedule'];
+    }
+    if (this.can(tournament, 'MANAGE_PARTICIPANTS')) {
+      return ['teams'];
+    }
+    return ['standings'];
   }
 
   protected logoUrl(url: string | null): string | null {

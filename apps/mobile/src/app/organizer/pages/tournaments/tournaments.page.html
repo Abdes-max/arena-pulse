@@ -37,6 +37,22 @@
         <strong>{{ u.firstName }} {{ u.lastName }}</strong>
         <span>{{ u.email }}</span>
       </p>
+      <!-- Several organizations (admin of one's own, collaborator in
+           another): pick the one the screens work on. -->
+      @if (organizations().length > 1) {
+        @for (organization of organizations(); track organization.id) {
+          <button
+            role="menuitemradio"
+            type="button"
+            class="organizer-tournaments-page__menu-item"
+            [attr.aria-checked]="$first"
+            (click)="switchOrganization(organization.id)"
+          >
+            <span aria-hidden="true">{{ $first ? '●' : '○' }}</span>
+            {{ organization.name }}
+          </button>
+        }
+      }
       <a
         role="menuitem"
         class="organizer-tournaments-page__menu-item"
@@ -144,44 +160,48 @@
           </div>
         }
         <div class="home-hero__quick">
-          <button type="button" (click)="openScores($event, f)">
-            <i
-              ><svg
-                viewBox="0 0 24 24"
-                width="24"
-                height="24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
-                /></svg></i
-            >{{ 'organizer.tournaments.list.scoresAction' | transloco }}
-          </button>
-          <button type="button" (click)="openStructure($event, f)">
-            <i
-              ><svg
-                viewBox="0 0 24 24"
-                width="24"
-                height="24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="16" y="16" width="6" height="6" rx="1" />
-                <rect x="2" y="16" width="6" height="6" rx="1" />
-                <rect x="9" y="2" width="6" height="6" rx="1" />
-                <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" />
-                <path d="M12 12V8" /></svg></i
-            >{{ 'organizer.tournaments.list.structureAction' | transloco }}
-          </button>
+          @if (can(f, 'MANAGE_SCORES')) {
+            <button type="button" (click)="openScores($event, f)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="24"
+                  height="24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
+                  /></svg></i
+              >{{ 'organizer.tournaments.list.scoresAction' | transloco }}
+            </button>
+          }
+          @if (can(f, 'MANAGE_PHASES', 'MANAGE_GENERAL')) {
+            <button type="button" (click)="openStructure($event, f)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="24"
+                  height="24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="16" y="16" width="6" height="6" rx="1" />
+                  <rect x="2" y="16" width="6" height="6" rx="1" />
+                  <rect x="9" y="2" width="6" height="6" rx="1" />
+                  <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" />
+                  <path d="M12 12V8" /></svg></i
+              >{{ 'organizer.tournaments.list.structureAction' | transloco }}
+            </button>
+          }
           <button type="button" (click)="openStandings($event, f)">
             <i
               ><svg
@@ -203,29 +223,31 @@
                 <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></svg></i
             >{{ 'organizer.tournaments.list.standingsAction' | transloco }}
           </button>
-          <button type="button" (click)="openRegistrations($event, f)">
-            <i
-              ><svg
-                viewBox="0 0 24 24"
-                width="24"
-                height="24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <rect width="8" height="4" x="8" y="2" rx="1" />
-                <path
-                  d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
-                />
-                <path d="M12 11h4" />
-                <path d="M12 16h4" />
-                <path d="M8 11h.01" />
-                <path d="M8 16h.01" /></svg></i
-            >{{ 'organizer.tournaments.list.registrationsAction' | transloco }}
-          </button>
+          @if (can(f, 'MANAGE_PARTICIPANTS')) {
+            <button type="button" (click)="openRegistrations($event, f)">
+              <i
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="24"
+                  height="24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="8" height="4" x="8" y="2" rx="1" />
+                  <path
+                    d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+                  />
+                  <path d="M12 11h4" />
+                  <path d="M12 16h4" />
+                  <path d="M8 11h.01" />
+                  <path d="M8 16h.01" /></svg></i
+              >{{ 'organizer.tournaments.list.registrationsAction' | transloco }}
+            </button>
+          }
         </div>
       </section>
     }
@@ -263,24 +285,26 @@
           </button>
         </div>
       }
-      <div class="organizer-tournaments-page__create">
-        <button
-          class="organizer-tournaments-page__create-btn"
-          type="button"
-          routerLink="/organizer/tournaments/new-plateau"
-        >
-          + {{ 'organizer.tournaments.list.newPlateau' | transloco }}
-        </button>
-        @if (!simpleMode()) {
+      @if (isOrgAdmin()) {
+        <div class="organizer-tournaments-page__create">
           <button
-            class="organizer-tournaments-page__create-btn organizer-tournaments-page__create-btn--secondary"
+            class="organizer-tournaments-page__create-btn"
             type="button"
-            routerLink="/organizer/tournaments/new"
+            routerLink="/organizer/tournaments/new-plateau"
           >
-            + {{ 'organizer.tournaments.list.newTournament' | transloco }}
+            + {{ 'organizer.tournaments.list.newPlateau' | transloco }}
           </button>
-        }
-      </div>
+          @if (!simpleMode()) {
+            <button
+              class="organizer-tournaments-page__create-btn organizer-tournaments-page__create-btn--secondary"
+              type="button"
+              routerLink="/organizer/tournaments/new"
+            >
+              + {{ 'organizer.tournaments.list.newTournament' | transloco }}
+            </button>
+          }
+        </div>
+      }
     </div>
     @if (loading()) {
       <p class="organizer-tournaments-page__hint">
@@ -290,10 +314,15 @@
       <p class="organizer-tournaments-page__error" role="alert">{{ message | transloco }}</p>
     } @else if (tournaments().length === 0) {
       <p class="organizer-tournaments-page__hint">
-        {{ 'organizer.tournaments.list.empty' | transloco }}
+        {{
+          (isOrgAdmin()
+            ? 'organizer.tournaments.list.empty'
+            : 'organizer.tournaments.list.emptyCollaborator'
+          ) | transloco
+        }}
       </p>
     } @else {
-      @if (organizations()[0]; as org) {
+      @if (isOrgAdmin() && organizations()[0]; as org) {
         <app-organizer-dashboard [organizationId]="org.id" />
       }
       <div class="organizer-tournaments-page__filters">
@@ -370,32 +399,38 @@
             </div>
           }
           <div class="tcard__actions">
-            <button type="button" class="tcard__action" (click)="openScores($event, t)">
-              {{ 'organizer.tournaments.list.scoresAction' | transloco }}
-            </button>
+            @if (can(t, 'MANAGE_SCORES')) {
+              <button type="button" class="tcard__action" (click)="openScores($event, t)">
+                {{ 'organizer.tournaments.list.scoresAction' | transloco }}
+              </button>
+            }
             <!-- Dark while teams can pre-register (same as the public tag). -->
-            <button
-              type="button"
-              class="tcard__action"
-              [class.tcard__action--open]="registrationsPossible(t)"
-              (click)="openRegistrations($event, t)"
-            >
-              {{ 'organizer.tournaments.list.registrationsAction' | transloco }}
-              <!-- Requests waiting for a decision: a badge so they're not missed. -->
-              @if (t.pendingRegistrations) {
-                <span
-                  class="tcard__count"
-                  [attr.aria-label]="
-                    'organizer.pendingRegistrations.badgeAria'
-                      | transloco: { count: t.pendingRegistrations }
-                  "
-                  >{{ t.pendingRegistrations }}</span
-                >
-              }
-            </button>
-            <button type="button" class="tcard__action" (click)="openStructure($event, t)">
-              {{ 'organizer.tournaments.list.structureAction' | transloco }}
-            </button>
+            @if (can(t, 'MANAGE_PARTICIPANTS')) {
+              <button
+                type="button"
+                class="tcard__action"
+                [class.tcard__action--open]="registrationsPossible(t)"
+                (click)="openRegistrations($event, t)"
+              >
+                {{ 'organizer.tournaments.list.registrationsAction' | transloco }}
+                <!-- Requests waiting for a decision: a badge so they're not missed. -->
+                @if (t.pendingRegistrations) {
+                  <span
+                    class="tcard__count"
+                    [attr.aria-label]="
+                      'organizer.pendingRegistrations.badgeAria'
+                        | transloco: { count: t.pendingRegistrations }
+                    "
+                    >{{ t.pendingRegistrations }}</span
+                  >
+                }
+              </button>
+            }
+            @if (can(t, 'MANAGE_PHASES', 'MANAGE_GENERAL')) {
+              <button type="button" class="tcard__action" (click)="openStructure($event, t)">
+                {{ 'organizer.tournaments.list.structureAction' | transloco }}
+              </button>
+            }
             @if (!simpleMode()) {
               <button type="button" class="tcard__action" (click)="openStandings($event, t)">
                 {{ 'organizer.tournaments.list.standingsAction' | transloco }}
@@ -410,7 +445,7 @@
     }
   </div>
   <div class="organizer-tournaments-page__guide">
-    @if (organizations()[0]; as org) {
+    @if (isOrgAdmin() && organizations()[0]; as org) {
       <app-organizer-setup-guide
         [organizationId]="org.id"
         [tournaments]="tournaments()"

@@ -10,6 +10,7 @@ import {
   SubscribeResult,
   SubscriptionHistoryEntry,
   LaunchPromoStatus,
+  TournamentGrant,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -43,6 +44,29 @@ export class OrganizationsService {
     );
   }
 
+  /** A collaborator's tournaments and rights (organization admins only). */
+  getTournamentAccess(organizationId: string, userId: string): Promise<TournamentGrant[]> {
+    return firstValueFrom(
+      this.http.get<TournamentGrant[]>(
+        `${environment.apiUrl}/organizations/${organizationId}/members/${userId}/tournament-access`,
+      ),
+    );
+  }
+
+  /** Replaces all of a collaborator's tournament access at once. */
+  setTournamentAccess(
+    organizationId: string,
+    userId: string,
+    grants: TournamentGrant[],
+  ): Promise<TournamentGrant[]> {
+    return firstValueFrom(
+      this.http.put<TournamentGrant[]>(
+        `${environment.apiUrl}/organizations/${organizationId}/members/${userId}/tournament-access`,
+        { grants },
+      ),
+    );
+  }
+
   listPendingInvitations(organizationId: string): Promise<PendingInvitation[]> {
     return firstValueFrom(
       this.http.get<PendingInvitation[]>(
@@ -55,6 +79,7 @@ export class OrganizationsService {
     organizationId: string,
     email: string,
     role: OrganizationRole,
+    tournamentGrants: TournamentGrant[] = [],
   ): Promise<PendingInvitation> {
     return firstValueFrom(
       this.http.post<PendingInvitation>(
@@ -62,6 +87,7 @@ export class OrganizationsService {
         {
           email,
           role,
+          tournamentGrants,
         },
       ),
     );

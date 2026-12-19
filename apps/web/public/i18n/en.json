@@ -543,7 +543,8 @@
       "backToTournaments": "Back to tournaments",
       "settings": "Settings",
       "theme": "Theme",
-      "language": "Language"
+      "language": "Language",
+      "organization": "Organization"
     },
     "submenu": {
       "live": "Match day",
@@ -632,7 +633,9 @@
         "loginRequiredBody": "Sign in with the account {{email}} to accept this invitation.",
         "login": "Sign in",
         "readyBody": "You are signed in as {{email}}.",
-        "errorGeneric": "Something went wrong, please try again."
+        "errorGeneric": "Something went wrong, please try again.",
+        "wrongAccountBody": "You are signed in as {{current}}, but this invitation is for {{email}}.",
+        "switchAccount": "Sign out and sign in as {{email}}"
       },
       "forgotPassword": {
         "title": "Forgot password",
@@ -690,18 +693,28 @@
       "errorRoleGeneric": "Unable to change this role, please try again.",
       "errorRemoveLastAdmin": "Unable to remove this collaborator: this is the organization's last administrator.",
       "errorRemoveGeneric": "Unable to remove this collaborator, please try again.",
-      "tournamentAdmins": {
-        "title": "Tournament administrators",
-        "tournamentLabel": "Tournament",
-        "remove": "Remove",
-        "emailLabel": "Collaborator's email",
-        "presetFull": "Full administrator",
-        "presetReferee": "Referee (scores only)",
-        "add": "Add as administrator",
-        "errorLoad": "Unable to load this tournament's administrators.",
-        "errorAddNotMember": "This person must first be a member of the organization.",
-        "errorAddGeneric": "Unable to add this administrator.",
-        "errorRemove": "Unable to remove this administrator."
+      "access": {
+        "noTournaments": "No tournaments yet.",
+        "archived": "(archived)",
+        "presetFull": "Full management",
+        "presetScores": "Scores only",
+        "edit": "Rights",
+        "editIntro": "Tournaments given to {{name}} and what they can do there:",
+        "save": "Save",
+        "cancel": "Cancel",
+        "saved": "Rights saved.",
+        "inviteLegend": "Tournaments given",
+        "inviteHint": "Tick the tournaments this person will work on. They will only see those. You can change their rights at any time with the « Rights » button.",
+        "adminHint": "An administrator has access to every tournament, the collaborators and the subscription.",
+        "errorLoad": "Could not load the collaborators' rights.",
+        "errorSave": "Could not save these rights, please try again."
+      },
+      "permission": {
+        "MANAGE_GENERAL": "Categories, venues and partners",
+        "MANAGE_PARTICIPANTS": "Teams, players, referees and registrations",
+        "MANAGE_PHASES": "Structure (groups and knockout stages)",
+        "MANAGE_SCHEDULE": "Schedule and fields",
+        "MANAGE_SCORES": "Score entry"
       }
     },
     "account": {
@@ -889,6 +902,7 @@
         "actions": "Actions"
       },
       "edit": "Edit",
+      "open": "Open",
       "duplicate": "Duplicate",
       "publicLink": "Public link",
       "archive": "Archive",
@@ -900,7 +914,8 @@
         "past": "Past"
       },
       "share": "Share",
-      "slideshow": "Slideshow (TV screen)"
+      "slideshow": "Slideshow (TV screen)",
+      "emptyCollaborator": "No tournament has been given to you in this organization yet."
     },
     "setupGuide": {
       "title": "Setup guide",

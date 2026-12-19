@@ -108,6 +108,135 @@ describe('Organizations (e2e)', () => {
     await app.close();
   });
 
+  it('gives an invited collaborator only the tournaments and rights chosen in the invitation', async () => {
+    const { accessToken, organizationId } = await registerOrganizer(app);
+    const server = app.getHttpServer();
+    const admin = (req: request.Test) =>
+      req.set('Authorization', `Bearer ${accessToken}`);
+    const sportsRes = await admin(request(server).get('/api/v1/sports')).expect(
+      200,
+    );
+    const sportId = (
+      sportsRes.body as { id: string; scoreFormat: string }[]
+    ).find((sport) => sport.scoreFormat === 'GOALS')!.id;
+    const createTournament = async (name: string) =>
+      (
+        (
+          await admin(
+            request(server).post(
+              `/api/v1/organizations/${organizationId}/tournaments`,
+            ),
+          )
+            .send({ name, sportId })
+            .expect(201)
+        ).body as { id: string }
+      ).id;
+    const scoresOnly = await createTournament('Coupe des scores');
+    const hidden = await createTournament('Coupe cachée');
+
+    // Mixed case on purpose: the email is matched case-insensitively.
+    const inviteRes = await admin(
+      request(server).post(
+        `/api/v1/organizations/${organizationId}/invitations`,
+      ),
+    )
+      .send({
+        email: 'Referee@Example.com',
+        role: 'ORG_MEMBER',
+        tournamentGrants: [
+          { tournamentId: scoresOnly, permissionKeys: ['MANAGE_SCORES'] },
+        ],
+      })
+      .expect(201);
+    expect(inviteRes.body).toMatchObject({
+      email: 'referee@example.com',
+      tournamentGrants: [
+        { tournamentId: scoresOnly, permissionKeys: ['MANAGE_SCORES'] },
+      ],
+    });
+
+    const acceptRes = await request(server)
+      .post(`/api/v1/invitations/${getSentInviteToken()}/accept`)
+      .send({
+        password: 'another-strong-password',
+        firstName: 'Rui',
+        lastName: 'Referee',
+      })
+      .expect(201);
+    const collaboratorToken = (acceptRes.body as AuthResponseBody).accessToken;
+    const collaborator = (req: request.Test) =>
+      req.set('Authorization', `Bearer ${collaboratorToken}`);
+    const base = `/api/v1/organizations/${organizationId}/tournaments`;
+
+    const listRes = await collaborator(request(server).get(base)).expect(200);
+    expect(
+      (listRes.body as { id: string; myPermissions: string[] | null }[]).map(
+        (tournament) => [tournament.id, tournament.myPermissions],
+      ),
+    ).toEqual([[scoresOnly, ['MANAGE_SCORES']]]);
+    const detailRes = await collaborator(
+      request(server).get(`${base}/${scoresOnly}`),
+    ).expect(200);
+    expect(
+      (detailRes.body as { myPermissions: string[] }).myPermissions,
+    ).toEqual(['MANAGE_SCORES']);
+
+    // Neither reads nor writes on a tournament they were not given.
+    await collaborator(request(server).get(`${base}/${hidden}`)).expect(403);
+    await collaborator(request(server).get(`${base}/${hidden}/teams`)).expect(
+      403,
+    );
+    // No MANAGE_PARTICIPANTS on their own tournament: can read, not write.
+    await collaborator(
+      request(server).get(`${base}/${scoresOnly}/teams`),
+    ).expect(200);
+    await collaborator(request(server).post(`${base}/${scoresOnly}/teams`))
+      .send({ name: 'Les Lions' })
+      .expect(403);
+
+    // The admin then edits every right of the collaborator at once.
+    const membersRes = await admin(
+      request(server).get(`/api/v1/organizations/${organizationId}/members`),
+    ).expect(200);
+    const collaboratorUserId = (membersRes.body as MemberResponseBody[]).find(
+      (member) => member.email === 'referee@example.com',
+    )!.userId;
+    const accessUrl = `/api/v1/organizations/${organizationId}/members/${collaboratorUserId}/tournament-access`;
+    await collaborator(request(server).get(accessUrl)).expect(403);
+    const setRes = await admin(request(server).put(accessUrl))
+      .send({
+        grants: [
+          {
+            tournamentId: hidden,
+            permissionKeys: ['MANAGE_PARTICIPANTS', 'MANAGE_SCORES'],
+          },
+        ],
+      })
+      .expect(200);
+    expect(setRes.body).toEqual([
+      {
+        tournamentId: hidden,
+        permissionKeys: expect.arrayContaining([
+          'MANAGE_PARTICIPANTS',
+          'MANAGE_SCORES',
+        ]) as unknown,
+      },
+    ]);
+    const afterRes = await collaborator(request(server).get(base)).expect(200);
+    expect(
+      (afterRes.body as { id: string }[]).map((tournament) => tournament.id),
+    ).toEqual([hidden]);
+    await collaborator(request(server).get(`${base}/${scoresOnly}`)).expect(
+      403,
+    );
+    // Past the permission check now (the incomplete body is then refused by
+    // validation, which runs after the guards).
+    const createTeamRes = await collaborator(
+      request(server).post(`${base}/${hidden}/teams`),
+    ).send({ name: 'Les Lions' });
+    expect(createTeamRes.status).not.toBe(403);
+  });
+
   it('invites a collaborator, who can then look up and accept as a new account', async () => {
     const { accessToken, organizationId } = await registerOrganizer(app);
 
