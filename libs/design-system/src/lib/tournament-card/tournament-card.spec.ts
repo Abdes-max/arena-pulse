@@ -132,12 +132,12 @@ describe('TournamentCard', () => {
     expect(fixture.nativeElement.querySelector('.ap-tournament-card__organizer')).toBeNull();
   });
 
-  it('shows « Vainqueur » with the winner logo, or its name without one', () => {
+  it('shows the winner logo alone (« Vainqueur » for screen readers), or its name without one', () => {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.winners = [{ teamName: 'Lions', logoUrl: '/logo.png' }];
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.ap-tournament-card__winners-label')?.textContent?.trim()).toBe(
+    expect(el.querySelector('.ap-tournament-card__winners')?.getAttribute('aria-label')).toBe(
       'Vainqueur',
     );
     expect(el.querySelector('.ap-tournament-card__winner-logo')?.getAttribute('alt')).toBe('Lions');
@@ -154,8 +154,8 @@ describe('TournamentCard', () => {
     expect(names).toEqual(['Lions', 'Ours']);
     expect(
       (noLogo.nativeElement as HTMLElement)
-        .querySelector('.ap-tournament-card__winners-label')
-        ?.textContent?.trim(),
+        .querySelector('.ap-tournament-card__winners')
+        ?.getAttribute('aria-label'),
     ).toBe('Vainqueurs');
   });
 });

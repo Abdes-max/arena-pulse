@@ -41,8 +41,11 @@
             >
           }
           @if (t.winners?.length) {
-            <span class="ap-tournament-marquee__winners">
-              {{ winnersLabel(t) }}
+            <span
+              class="ap-tournament-marquee__winners"
+              role="img"
+              [attr.aria-label]="winnersLabel(t)"
+            >
               @for (winner of t.winners; track $index) {
                 @if (winner.logoUrl) {
                   <img

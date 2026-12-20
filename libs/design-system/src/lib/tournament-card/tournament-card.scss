@@ -204,34 +204,72 @@
   gap: var(--ap-space-2);
 }
 
-.ap-tournament-card__winners {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--ap-space-2);
-  margin-left: auto;
+.ap-tournament-card__body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ap-space-3);
 }
 
-.ap-tournament-card__winners-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ap-color-warning);
-  white-space: nowrap;
+.ap-tournament-card__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-2);
+}
+
+// The winner on the right: a round frame holding its logo alone (its
+// name when it has none), about as tall as the four lines beside it
+// (sport, name, dates, organizer) and centered on them.
+.ap-tournament-card__winners {
+  flex: none;
+  align-self: center;
+  display: flex;
+  gap: var(--ap-space-1);
+}
+
+.ap-tournament-card__winner-frame {
+  box-sizing: border-box;
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ap-color-fg) 8%, var(--ap-color-surface));
+  border: 2px solid var(--ap-color-warning);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ap-color-warning) 18%, transparent);
+  overflow: hidden;
+}
+
+.ap-tournament-card__winner-frames {
+  display: flex;
+  gap: var(--ap-space-1);
+}
+
+// Several winners (one per competition): smaller frames side by side.
+.ap-tournament-card__winner-frames:has(> :nth-child(2)) .ap-tournament-card__winner-frame {
+  width: 64px;
+  height: 64px;
+  padding: 8px;
 }
 
 .ap-tournament-card__winner-logo {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ap-radius-sm);
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  flex: none;
 }
 
 .ap-tournament-card__winner-name {
-  font-size: 0.85rem;
+  font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
   color: var(--ap-color-fg);
+  hyphens: auto;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }

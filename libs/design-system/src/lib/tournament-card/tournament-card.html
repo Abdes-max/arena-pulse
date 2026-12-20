@@ -1,38 +1,64 @@
 <article class="ap-tournament-card">
-  <div class="ap-tournament-card__meta">
-    <span class="ap-tournament-card__sport">{{ sportName() }}</span>
-    @if (locationLabel(); as location) {
-      <span class="ap-tournament-card__location">{{ location }}</span>
-    }
-  </div>
+  <div class="ap-tournament-card__body">
+    <div class="ap-tournament-card__main">
+      <div class="ap-tournament-card__meta">
+        <span class="ap-tournament-card__sport">{{ sportName() }}</span>
+        @if (locationLabel(); as location) {
+          <span class="ap-tournament-card__location">{{ location }}</span>
+        }
+      </div>
 
-  <div class="ap-tournament-card__name-row">
-    @if (logoUrl(); as logo) {
-      <img class="ap-tournament-card__logo" [src]="logo" alt="" />
-    }
-    <h3 class="ap-tournament-card__name">{{ name() }}</h3>
-  </div>
+      <div class="ap-tournament-card__name-row">
+        @if (logoUrl(); as logo) {
+          <img class="ap-tournament-card__logo" [src]="logo" alt="" />
+        }
+        <h3 class="ap-tournament-card__name">{{ name() }}</h3>
+      </div>
 
-  @if (dateRangeLabel(); as dates) {
-    <div class="ap-tournament-card__dates-row">
-      <span class="ap-tournament-card__dates">{{ dates }}</span>
-      <ap-timing-pill
-        class="ap-tournament-card__timing"
-        [startDate]="startDate()"
-        [endDate]="endDate()"
-        [lastMatchDate]="lastMatchDate()"
-      />
+      @if (dateRangeLabel(); as dates) {
+        <div class="ap-tournament-card__dates-row">
+          <span class="ap-tournament-card__dates">{{ dates }}</span>
+          <ap-timing-pill
+            class="ap-tournament-card__timing"
+            [startDate]="startDate()"
+            [endDate]="endDate()"
+            [lastMatchDate]="lastMatchDate()"
+          />
+        </div>
+      }
+
+      @if (organizerName(); as organizer) {
+        <span class="ap-tournament-card__organizer">{{ organizer }}</span>
+      }
     </div>
-  }
-
-  @if (organizerName(); as organizer) {
-    <span class="ap-tournament-card__organizer">{{ organizer }}</span>
-  }
+    <!-- The winner, big, in a round frame on the right, as tall as the four
+         lines beside it (sport, name, dates, organizer): its logo alone (its
+         name when it has none). One per competition. -->
+    @if (winners().length) {
+      <div class="ap-tournament-card__winners" [attr.aria-label]="winnersLabel()" role="img">
+        <div class="ap-tournament-card__winner-frames">
+          @for (winner of winners(); track $index) {
+            <span class="ap-tournament-card__winner-frame" [title]="winner.teamName">
+              @if (winner.logoUrl) {
+                <img
+                  class="ap-tournament-card__winner-logo"
+                  [src]="winner.logoUrl"
+                  [alt]="winner.teamName"
+                />
+              } @else {
+                <span class="ap-tournament-card__winner-name">{{ winner.teamName }}</span>
+              }
+            </span>
+          }
+        </div>
+      </div>
+    }
+  </div>
 
   <!-- Chips on the left (wrapping if needed), the tag -- or the
        registration label, with its price -- always at the right end of the
        same line: the same place on every card. -->
-  @if (categories().length || format() || tag() || registrationLabel() || winners().length) {
+  @if (categories().length || format() || tag() || registrationLabel()) {
     <div class="ap-tournament-card__foot">
       <div class="ap-tournament-card__chips">
         @for (category of categories(); track category) {
@@ -51,25 +77,6 @@
           >{{ t }}
           @if (!tag() && priceLabel(); as price) {
             · <strong>{{ price }}</strong>
-          }
-        </span>
-      }
-      <!-- « Vainqueur » + the winner's logo (its name when it has none), as
-           soon as there is one -- one per competition. -->
-      @if (winners().length) {
-        <span class="ap-tournament-card__winners">
-          <span class="ap-tournament-card__winners-label">{{ winnersLabel() }}</span>
-          @for (winner of winners(); track $index) {
-            @if (winner.logoUrl) {
-              <img
-                class="ap-tournament-card__winner-logo"
-                [src]="winner.logoUrl"
-                [alt]="winner.teamName"
-                [title]="winner.teamName"
-              />
-            } @else {
-              <span class="ap-tournament-card__winner-name">{{ winner.teamName }}</span>
-            }
           }
         </span>
       }
