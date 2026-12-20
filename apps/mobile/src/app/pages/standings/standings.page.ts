@@ -13,14 +13,12 @@ import { AssetUrlService, PublicApiService } from 'api-client';
 import {
   IonButton,
   IonContent,
-  IonItem,
   IonLabel,
-  IonList,
   IonSegment,
   IonSegmentButton,
 } from '@ionic/angular/standalone';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Badge, MatchCard, MatchCardTeam, MatchCardVariant } from 'design-system';
+import { Badge, MatchCard, MatchCardTeam, MatchCardVariant, Sparkles } from 'design-system';
 import { LanguageService } from 'design-tokens';
 import {
   BracketView,
@@ -114,16 +112,15 @@ interface StandingsPageSnapshot {
 @Component({
   selector: 'app-standings-page',
   imports: [
-    TranslocoPipe,
+    Badge,
+    IonButton,
     IonContent,
+    IonLabel,
     IonSegment,
     IonSegmentButton,
-    IonList,
-    IonItem,
-    IonLabel,
-    Badge,
     MatchCard,
-    IonButton,
+    Sparkles,
+    TranslocoPipe,
   ],
   templateUrl: './standings.page.html',
   styleUrl: './standings.page.scss',

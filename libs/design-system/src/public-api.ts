@@ -22,3 +22,4 @@ export * from './lib/stats-charts/stats-charts';
 export * from './lib/sets-input/sets-input';
 export * from './lib/time-filter/time-filter';
 export * from './lib/fill-bar/fill-bar';
+export * from './lib/sparkles/sparkles';
