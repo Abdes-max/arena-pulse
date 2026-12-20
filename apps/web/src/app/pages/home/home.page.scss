@@ -317,39 +317,12 @@
   }
 }
 
-.home-page__result-team {
-  flex: 1;
-  min-width: 0;
-  font-weight: 700;
-  text-align: right;
-  line-height: 1.25;
-  // Up to two lines: a truncated name made the result unreadable on a phone.
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-
-.home-page__result-team--away {
-  text-align: left;
-}
-
-.home-page__result-score {
-  padding: 4px 12px;
-  border-radius: 10px;
-  background: var(--ap-color-signal-soft);
-  font-family: var(--ap-font-heading);
-  font-size: 1.15rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-
-  small {
-    margin: 0 4px;
-    color: var(--ap-color-muted);
-  }
+.home-page__team-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--ap-radius-sm);
+  object-fit: cover;
+  flex: none;
 }
 
 .home-page__table-pos {
