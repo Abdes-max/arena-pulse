@@ -194,3 +194,10 @@
 :host([data-variant='featured']) .ap-match-card__score {
   font-size: 2.25rem;
 }
+
+// --- outlined (opt-in): the featured outline at the normal size ---
+:host([data-outlined]) .ap-match-card {
+  border-width: var(--ap-border-width-strong);
+  border-color: var(--ap-color-signal-text);
+  box-shadow: var(--ap-shadow-md);
+}

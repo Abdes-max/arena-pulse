@@ -29,6 +29,7 @@ export interface MatchCardTeam {
   host: {
     '[attr.data-variant]': 'variant()',
     '[attr.data-highlight-winner]': 'highlightWinnerAttr()',
+    '[attr.data-outlined]': 'outlined() ? "" : null',
   },
 })
 export class MatchCard {
@@ -49,6 +50,9 @@ export class MatchCard {
   // winning row picked out; a dense schedule/calendar list of many cards
   // would look noisy with a tinted row on every completed match).
   readonly highlightWinner = input<boolean>(false);
+  // The featured card's colored outline without its larger size (public
+  // home's next matches: same size as the Matchs tab, the next ones outlined).
+  readonly outlined = input<boolean>(false);
 
   private readonly appLabel = inject(DESIGN_SYSTEM_LABEL, { optional: true });
   protected readonly forfeitLabel = computed(() => this.appLabel?.('forfeit') ?? 'Forfait');
