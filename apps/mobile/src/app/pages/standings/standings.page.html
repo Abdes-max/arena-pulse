@@ -24,27 +24,30 @@
       </div>
     }
 
-    <!-- Categories / levels are picked with the header pills. -->
-    <ion-segment
-      class="standings-page__filters"
-      [value]="activeTab()"
-      (ionChange)="onTabChange($event.detail.value)"
-      scrollable
-    >
-      @if (hasGroupStagePhase()) {
-        <ion-segment-button value="pools">
-          <ion-label>{{ 'publicApp.poolStage' | transloco }}</ion-label>
-        </ion-segment-button>
-      }
-      @if (hasFinalPhase()) {
-        <ion-segment-button value="final">
-          <ion-label>{{ 'schedule.knockoutTab' | transloco }}</ion-label>
-        </ion-segment-button>
-        <ion-segment-button value="ranking">
-          <ion-label>{{ 'standings.finalRankingTab' | transloco }}</ion-label>
-        </ion-segment-button>
-      }
-    </ion-segment>
+    <!-- Categories / levels are picked with the header pills. A single
+         tab (pools only) filters nothing: no segment then. -->
+    @if (hasFinalPhase()) {
+      <ion-segment
+        class="standings-page__filters"
+        [value]="activeTab()"
+        (ionChange)="onTabChange($event.detail.value)"
+        scrollable
+      >
+        @if (hasGroupStagePhase()) {
+          <ion-segment-button value="pools">
+            <ion-label>{{ 'publicApp.poolStage' | transloco }}</ion-label>
+          </ion-segment-button>
+        }
+        @if (hasFinalPhase()) {
+          <ion-segment-button value="final">
+            <ion-label>{{ 'schedule.knockoutTab' | transloco }}</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="ranking">
+            <ion-label>{{ 'standings.finalRankingTab' | transloco }}</ion-label>
+          </ion-segment-button>
+        }
+      </ion-segment>
+    }
     @if (levelOptions().length > 0) {
       <ion-segment
         class="standings-page__filters"
@@ -60,7 +63,7 @@
       </ion-segment>
     }
 
-    @if (knockoutNameOptions().length > 0) {
+    @if (knockoutNameOptions().length > 2) {
       <ion-segment
         class="standings-page__filters"
         [value]="knockoutNameFilter()"

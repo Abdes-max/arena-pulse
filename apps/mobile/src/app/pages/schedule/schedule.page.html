@@ -10,27 +10,30 @@
   <ion-content class="schedule-page">
     <!-- Categories / levels are picked with the header pills. -->
     @if (phases().length > 0) {
-      <ion-segment
-        class="schedule-page__filters"
-        [value]="phaseTab()"
-        (ionChange)="onPhaseChange(asString($event.detail.value))"
-        scrollable
-      >
-        <ion-segment-button value="all">
-          <ion-label>{{ 'schedule.all' | transloco }}</ion-label>
-        </ion-segment-button>
-        @if (nonKnockoutPhases().length > 0) {
-          <ion-segment-button value="pools">
-            <ion-label>{{ 'schedule.poolsTab' | transloco }}</ion-label>
+      <!-- « Toutes » + a single choice filters nothing: hidden (same below). -->
+      @if (nonKnockoutPhases().length > 0 && knockoutPhases().length > 0) {
+        <ion-segment
+          class="schedule-page__filters"
+          [value]="phaseTab()"
+          (ionChange)="onPhaseChange(asString($event.detail.value))"
+          scrollable
+        >
+          <ion-segment-button value="all">
+            <ion-label>{{ 'schedule.all' | transloco }}</ion-label>
           </ion-segment-button>
-        }
-        @if (knockoutPhases().length > 0) {
-          <ion-segment-button value="knockout">
-            <ion-label>{{ 'schedule.knockoutTab' | transloco }}</ion-label>
-          </ion-segment-button>
-        }
-      </ion-segment>
-      @if (subPhaseOptions().length > 0) {
+          @if (nonKnockoutPhases().length > 0) {
+            <ion-segment-button value="pools">
+              <ion-label>{{ 'schedule.poolsTab' | transloco }}</ion-label>
+            </ion-segment-button>
+          }
+          @if (knockoutPhases().length > 0) {
+            <ion-segment-button value="knockout">
+              <ion-label>{{ 'schedule.knockoutTab' | transloco }}</ion-label>
+            </ion-segment-button>
+          }
+        </ion-segment>
+      }
+      @if (subPhaseOptions().length > 2) {
         <ion-segment
           class="schedule-page__filters"
           [value]="selectedScopeTab()"

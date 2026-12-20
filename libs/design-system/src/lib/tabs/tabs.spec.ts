@@ -59,4 +59,11 @@ describe('Tabs', () => {
 
     expect(fixture.componentInstance.received).toBeUndefined();
   });
+
+  it('renders nothing with a single option (nothing to filter)', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.options = [{ value: 'a', label: 'Phase de poules' }];
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="tablist"]')).toBeNull();
+  });
 });
