@@ -42,7 +42,7 @@ const PAGE_SIZE = 20;
 
 import { GameFormatPipe } from '../../shared/game-format.pipe';
 
-import { gameFormatLabel } from 'shared-models';
+import { gameFormatLabel, registrationCard } from 'shared-models';
 @Component({
   selector: 'app-tournament-entry-page',
   imports: [
@@ -142,7 +142,15 @@ export class TournamentEntryPage {
     () => this.searchItems().length < this.searchTotal(),
   );
   protected readonly resolvedSearchItems = computed(() =>
-    this.searchItems().map((item) => ({ ...item, logoUrl: this.logoUrl(item.logoUrl) })),
+    this.searchItems().map((item) => ({
+      ...item,
+      logoUrl: this.logoUrl(item.logoUrl),
+      band: registrationCard(
+        item,
+        (key, params) => this.transloco.translate(key, params),
+        this.transloco.getActiveLang(),
+      ),
+    })),
   );
 
   private searchPage = 1;

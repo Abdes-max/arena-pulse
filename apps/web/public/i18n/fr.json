@@ -2055,7 +2055,7 @@
   "registrationCard": {
     "open": "Inscriptions ouvertes ({{taken}}/{{total}})",
     "openNoLimit": "Inscriptions ouvertes",
-    "full": "Complet · liste d'attente"
+    "full": "Complet ({{taken}}/{{total}})"
   },
   "myRegistrations": {
     "title": "Mon espace responsable",
@@ -2195,7 +2195,9 @@
     "linkCopied": "Lien copié",
     "shareFailed": "Échec du partage",
     "copied": "Copié",
-    "failed": "Échec"
+    "failed": "Échec",
+    "ongoing": "En cours",
+    "past": "Passé"
   },
   "registerForm": {
     "alreadyAccount": "Vous avez déjà un compte ?",

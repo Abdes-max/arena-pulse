@@ -137,6 +137,9 @@
   background: color-mix(in srgb, var(--ap-color-fg) 7%, transparent);
   border: var(--ap-border-width) solid var(--ap-color-border);
   border-radius: 999px;
+  // A chip wraps to the next line whole, never its words (a long
+  // registration band next to it squeezed "Rugby à 5" onto two lines).
+  white-space: nowrap;
 }
 
 // The category stands out (it is what a team looks for first).
@@ -181,4 +184,45 @@
     border-radius: 50%;
     background: var(--ap-color-ember);
   }
+}
+
+// Full: "Complet (16/16)" in red.
+.ap-tournament-card__tag--full {
+  color: var(--ap-color-on-error);
+  background: var(--ap-color-error);
+
+  &::before {
+    background: currentColor;
+  }
+}
+
+// Dates + À venir / En cours / Passé on one line.
+.ap-tournament-card__dates-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ap-space-2);
+}
+
+.ap-tournament-card__timing {
+  padding: 1px var(--ap-space-2);
+  border-radius: 999px;
+  border: var(--ap-border-width) solid currentColor;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.ap-tournament-card__timing--upcoming {
+  color: var(--ap-color-info);
+}
+
+.ap-tournament-card__timing--ongoing {
+  color: var(--ap-color-warning);
+}
+
+.ap-tournament-card__timing--past {
+  color: var(--ap-color-muted);
 }

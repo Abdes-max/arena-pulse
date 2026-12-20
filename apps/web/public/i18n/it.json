@@ -1953,7 +1953,7 @@
   "registrationCard": {
     "open": "Iscrizioni aperte ({{taken}}/{{total}})",
     "openNoLimit": "Iscrizioni aperte",
-    "full": "Completo · lista d’attesa"
+    "full": "Completo ({{taken}}/{{total}})"
   },
   "myRegistrations": {
     "title": "Il mio spazio responsabile",
@@ -2093,7 +2093,9 @@
     "linkCopied": "Link copiato",
     "shareFailed": "Condivisione non riuscita",
     "copied": "Copiato",
-    "failed": "Non riuscito"
+    "failed": "Non riuscito",
+    "ongoing": "In corso",
+    "past": "Passato"
   },
   "registerForm": {
     "alreadyAccount": "Hai già un account?",

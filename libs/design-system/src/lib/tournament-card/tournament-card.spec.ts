@@ -13,6 +13,8 @@ import { TournamentCard } from './tournament-card';
       [isOnline]="isOnline"
       [location]="location"
       [organizerName]="organizerName"
+      [registrationLabel]="registrationLabel"
+      [registrationFull]="registrationFull"
     />
   `,
 })
@@ -22,9 +24,45 @@ class HostComponent {
   isOnline = false;
   location: string | null = null;
   organizerName: string | null = null;
+  registrationLabel: string | null = null;
+  registrationFull = false;
+}
+
+function isoDay(offsetDays: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return `${day}T00:00:00.000Z`;
 }
 
 describe('TournamentCard', () => {
+  it.each([
+    [7, 7, 'À venir'],
+    [0, 0, 'En cours'],
+    [-1, 1, 'En cours'],
+    [-3, -2, 'Passé'],
+  ])('labels a tournament from day %i to day %i as %s', (start, end, label) => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.startDate = isoDay(start);
+    fixture.componentInstance.endDate = isoDay(end);
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('.ap-tournament-card__timing').textContent.trim(),
+    ).toBe(label);
+  });
+
+  it('shows a full registration band in red', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.registrationLabel = 'Complet (16/16)';
+    fixture.componentInstance.registrationFull = true;
+    fixture.detectChanges();
+
+    const tag = fixture.nativeElement.querySelector('.ap-tournament-card__tag');
+    expect(tag.textContent).toContain('Complet (16/16)');
+    expect(tag.classList.contains('ap-tournament-card__tag--full')).toBe(true);
+  });
+
   it('shows a single date when start and end are the same day', () => {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.startDate = '2026-09-12T00:00:00.000Z';

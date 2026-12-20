@@ -1264,6 +1264,13 @@
     "linkCopied": "Lien copié",
     "shareFailed": "Échec du partage",
     "copied": "Copié",
-    "failed": "Échec"
+    "failed": "Échec",
+    "ongoing": "En cours",
+    "past": "Passé"
+  },
+  "registrationCard": {
+    "open": "Inscriptions ouvertes ({{taken}}/{{total}})",
+    "openNoLimit": "Inscriptions ouvertes",
+    "full": "Complet ({{taken}}/{{total}})"
   }
 }

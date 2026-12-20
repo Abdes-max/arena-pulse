@@ -2055,7 +2055,7 @@
   "registrationCard": {
     "open": "Registration open ({{taken}}/{{total}})",
     "openNoLimit": "Registration open",
-    "full": "Full · waiting list"
+    "full": "Full ({{taken}}/{{total}})"
   },
   "myRegistrations": {
     "title": "My team manager space",
@@ -2195,7 +2195,9 @@
     "linkCopied": "Link copied",
     "shareFailed": "Sharing failed",
     "copied": "Copied",
-    "failed": "Failed"
+    "failed": "Failed",
+    "ongoing": "Ongoing",
+    "past": "Past"
   },
   "registerForm": {
     "alreadyAccount": "Already have an account?",

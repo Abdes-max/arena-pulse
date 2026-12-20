@@ -1953,7 +1953,7 @@
   "registrationCard": {
     "open": "Anmeldung offen ({{taken}}/{{total}})",
     "openNoLimit": "Anmeldung offen",
-    "full": "Ausgebucht · Warteliste"
+    "full": "Ausgebucht ({{taken}}/{{total}})"
   },
   "myRegistrations": {
     "title": "Mein Teamverantwortlichen-Bereich",
@@ -2093,7 +2093,9 @@
     "linkCopied": "Link kopiert",
     "shareFailed": "Teilen fehlgeschlagen",
     "copied": "Kopiert",
-    "failed": "Fehlgeschlagen"
+    "failed": "Fehlgeschlagen",
+    "ongoing": "Läuft",
+    "past": "Vorbei"
   },
   "registerForm": {
     "alreadyAccount": "Sie haben bereits ein Konto?",

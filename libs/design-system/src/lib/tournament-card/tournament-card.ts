@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { DESIGN_SYSTEM_LABEL } from 'design-tokens';
 
 /**
  * One tournament in a public directory (web landing page, mobile
@@ -34,12 +35,42 @@ export class TournamentCard {
   readonly categories = input<readonly string[]>([]);
   /** Pre-registration band, e.g. "Inscriptions ouvertes (10/12)"; null hides it. */
   readonly registrationLabel = input<string | null>(null);
+  /** The registration band reads "Complet (16/16)", in red. */
+  readonly registrationFull = input<boolean>(false);
   /** e.g. "40 €". */
   readonly priceLabel = input<string | null>(null);
   // Small tag in the bottom-right corner (e.g. "Inscriptions ouvertes" in a
   // list mixing every tournament): flags the card without changing its size,
   // unlike the full-width registration band above.
   readonly tag = input<string | null>(null);
+
+  private readonly appLabel = inject(DESIGN_SYSTEM_LABEL, { optional: true });
+
+  /** À venir / En cours / Passé, from the dates against today (local day). */
+  protected readonly timing = computed<'upcoming' | 'ongoing' | 'past' | null>(() => {
+    const start = this.startDate()?.slice(0, 10);
+    if (!start) {
+      return null;
+    }
+    const end = this.endDate()?.slice(0, 10) || start;
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+      now.getDate(),
+    ).padStart(2, '0')}`;
+    if (today < start) {
+      return 'upcoming';
+    }
+    return today > end ? 'past' : 'ongoing';
+  });
+
+  protected readonly timingLabel = computed(() => {
+    const timing = this.timing();
+    if (!timing) {
+      return null;
+    }
+    const fallback = { upcoming: 'À venir', ongoing: 'En cours', past: 'Passé' }[timing];
+    return this.appLabel?.(timing) ?? fallback;
+  });
 
   protected readonly locationLabel = computed(() =>
     this.isOnline() ? 'En ligne' : this.location(),

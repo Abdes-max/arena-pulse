@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { registrationCard } from '../../core/registration-card';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AssetUrlService, PublicApiService } from 'api-client';
 import {
@@ -15,7 +14,7 @@ import {
 } from 'design-system';
 import { LanguageCode, LanguageService, SUPPORTED_LANGUAGES } from 'design-tokens';
 import { debounceTime, switchMap } from 'rxjs';
-import { PublicSport, PublicTournamentDirectoryItem } from 'shared-models';
+import { PublicSport, PublicTournamentDirectoryItem, registrationCard } from 'shared-models';
 
 const PAGE_SIZE = 20;
 

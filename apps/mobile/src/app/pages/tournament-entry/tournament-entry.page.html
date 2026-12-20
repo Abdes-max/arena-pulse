@@ -560,11 +560,9 @@
               [organizerName]="t.organizerName ?? null"
               [categories]="t.categoryNames ?? []"
               [format]="(t.format | gameFormat: t.sportName) || null"
-              [tag]="
-                t.registration
-                  ? ('tournamentEntry.published.filters.registrationOpen' | transloco)
-                  : null
-              "
+              [registrationLabel]="t.band.label"
+              [priceLabel]="t.band.price"
+              [registrationFull]="t.band.full"
             />
           </button>
         }

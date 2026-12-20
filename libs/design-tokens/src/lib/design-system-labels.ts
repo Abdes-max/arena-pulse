@@ -6,6 +6,8 @@ import { map, switchMap } from 'rxjs';
 /** Every design-system label an app can translate (see DESIGN_SYSTEM_LABEL). */
 export type DesignSystemLabelKey =
   | 'upcoming'
+  | 'ongoing'
+  | 'past'
   | 'live'
   | 'finished'
   | 'postponed'

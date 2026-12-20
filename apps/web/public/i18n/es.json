@@ -1953,7 +1953,7 @@
   "registrationCard": {
     "open": "Inscripciones abiertas ({{taken}}/{{total}})",
     "openNoLimit": "Inscripciones abiertas",
-    "full": "Completo · lista de espera"
+    "full": "Completo ({{taken}}/{{total}})"
   },
   "myRegistrations": {
     "title": "Mi espacio de responsable",
@@ -2093,7 +2093,9 @@
     "linkCopied": "Enlace copiado",
     "shareFailed": "Error al compartir",
     "copied": "Copiado",
-    "failed": "Error"
+    "failed": "Error",
+    "ongoing": "En curso",
+    "past": "Pasado"
   },
   "registerForm": {
     "alreadyAccount": "¿Ya tienes una cuenta?",

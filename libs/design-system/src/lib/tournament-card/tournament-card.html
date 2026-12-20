@@ -14,7 +14,14 @@
   </div>
 
   @if (dateRangeLabel(); as dates) {
-    <span class="ap-tournament-card__dates">{{ dates }}</span>
+    <div class="ap-tournament-card__dates-row">
+      <span class="ap-tournament-card__dates">{{ dates }}</span>
+      @if (timingLabel(); as label) {
+        <span class="ap-tournament-card__timing ap-tournament-card__timing--{{ timing() }}">{{
+          label
+        }}</span>
+      }
+    </div>
   }
 
   @if (organizerName(); as organizer) {
@@ -37,7 +44,9 @@
         }
       </div>
       @if (tag() ?? registrationLabel(); as t) {
-        <span class="ap-tournament-card__tag"
+        <span
+          class="ap-tournament-card__tag"
+          [class.ap-tournament-card__tag--full]="!tag() && registrationFull()"
           >{{ t }}
           @if (!tag() && priceLabel(); as price) {
             · <strong>{{ price }}</strong>
