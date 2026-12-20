@@ -27,21 +27,38 @@ export class BracketMatch {
   readonly awayTeam = input.required<BracketMatchTeam>();
   readonly homeScore = input<number>();
   readonly awayScore = input<number>();
+  // Penalty shootout after a draw: shown small before the score, and it
+  // decides the winner (same as ap-match-card).
+  readonly homePenalty = input<number | null>(null);
+  readonly awayPenalty = input<number | null>(null);
   readonly forfeitedTeamName = input<string>();
 
   protected readonly hasScore = computed(
     () => this.homeScore() !== undefined && this.awayScore() !== undefined,
   );
 
-  protected readonly homeIsWinner = computed(() => {
+  protected readonly hasPenalties = computed(
+    () =>
+      this.hasScore() &&
+      this.homeScore() === this.awayScore() &&
+      this.homePenalty() != null &&
+      this.awayPenalty() != null,
+  );
+
+  // > 0 home won, < 0 away won, 0 no winner (yet).
+  private readonly outcome = computed(() => {
     const home = this.homeScore();
     const away = this.awayScore();
-    return home !== undefined && away !== undefined && home > away;
+    if (home === undefined || away === undefined) {
+      return 0;
+    }
+    if (home !== away) {
+      return home - away;
+    }
+    return this.hasPenalties() ? (this.homePenalty() ?? 0) - (this.awayPenalty() ?? 0) : 0;
   });
 
-  protected readonly awayIsWinner = computed(() => {
-    const home = this.homeScore();
-    const away = this.awayScore();
-    return home !== undefined && away !== undefined && away > home;
-  });
+  protected readonly homeIsWinner = computed(() => this.outcome() > 0);
+
+  protected readonly awayIsWinner = computed(() => this.outcome() < 0);
 }

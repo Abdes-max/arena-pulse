@@ -38,6 +38,10 @@ export class MatchCard {
   readonly awayTeam = input.required<MatchCardTeam>();
   readonly homeScore = input<number>();
   readonly awayScore = input<number>();
+  // Penalty shootout after a draw: shown small after the score, and it
+  // decides which side reads as the winner.
+  readonly homePenalty = input<number | null>(null);
+  readonly awayPenalty = input<number | null>(null);
   // Sets sports: the detail of each set in play order. homeScore/awayScore
   // are then the sets won, shown at the end of the row, with each side's
   // games per set just before them ("6 4 10  2").
@@ -81,15 +85,29 @@ export class MatchCard {
     return this.hasScore() ? 'finished' : 'upcoming';
   });
 
-  protected readonly homeIsWinner = computed(() => {
+  protected readonly hasPenalties = computed(
+    () =>
+      this.hasScore() &&
+      this.homeScore() === this.awayScore() &&
+      this.homePenalty() != null &&
+      this.awayPenalty() != null,
+  );
+
+  // > 0 home won, < 0 away won, 0 no winner (yet). A draw goes to the
+  // penalty shootout when there is one.
+  private readonly outcome = computed(() => {
     const home = this.homeScore();
     const away = this.awayScore();
-    return home !== undefined && away !== undefined && home > away;
+    if (home === undefined || away === undefined) {
+      return 0;
+    }
+    if (home !== away) {
+      return home - away;
+    }
+    return this.hasPenalties() ? (this.homePenalty() ?? 0) - (this.awayPenalty() ?? 0) : 0;
   });
 
-  protected readonly awayIsWinner = computed(() => {
-    const home = this.homeScore();
-    const away = this.awayScore();
-    return home !== undefined && away !== undefined && away > home;
-  });
+  protected readonly homeIsWinner = computed(() => this.outcome() > 0);
+
+  protected readonly awayIsWinner = computed(() => this.outcome() < 0);
 }

@@ -202,6 +202,8 @@
                         [awayTeam]="match.awayTeam ?? { name: match.awaySourceLabel ?? '-' }"
                         [homeScore]="match.score?.homeScore"
                         [awayScore]="match.score?.awayScore"
+                        [homePenalty]="match.score?.homePenaltyScore ?? null"
+                        [awayPenalty]="match.score?.awayPenaltyScore ?? null"
                         [forfeitedTeamName]="
                           match.status === 'FORFEITED' ? match.forfeitedTeam?.name : undefined
                         "
@@ -228,6 +230,8 @@
                 [awayTeam]="match.awayTeam ?? { name: match.awaySourceLabel ?? '-' }"
                 [homeScore]="match.score?.homeScore"
                 [awayScore]="match.score?.awayScore"
+                [homePenalty]="match.score?.homePenaltyScore ?? null"
+                [awayPenalty]="match.score?.awayPenaltyScore ?? null"
                 [forfeitedTeamName]="
                   match.status === 'FORFEITED' ? match.forfeitedTeam?.name : undefined
                 "
@@ -255,6 +259,8 @@
                       [awayTeam]="match.awayTeam ?? { name: match.awaySourceLabel ?? '-' }"
                       [homeScore]="match.score?.homeScore"
                       [awayScore]="match.score?.awayScore"
+                      [homePenalty]="match.score?.homePenaltyScore ?? null"
+                      [awayPenalty]="match.score?.awayPenaltyScore ?? null"
                       [forfeitedTeamName]="
                         match.status === 'FORFEITED' ? match.forfeitedTeam?.name : undefined
                       "
@@ -328,6 +334,8 @@
                       [awayTeam]="teamCardInput(card.match.awayTeam, card.match.awaySourceLabel)"
                       [homeScore]="card.match.score?.homeScore"
                       [awayScore]="card.match.score?.awayScore"
+                      [homePenalty]="card.match.score?.homePenaltyScore ?? null"
+                      [awayPenalty]="card.match.score?.awayPenaltyScore ?? null"
                       [sets]="card.match.score?.sets ?? null"
                       [forfeitedTeamName]="
                         card.match.status === 'FORFEITED'

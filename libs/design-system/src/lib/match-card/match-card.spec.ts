@@ -11,6 +11,8 @@ import { MatchCard, MatchCardVariant } from './match-card';
       [awayTeam]="{ name: 'Atlas United' }"
       [homeScore]="homeScore"
       [awayScore]="awayScore"
+      [homePenalty]="homePenalty"
+      [awayPenalty]="awayPenalty"
       [kickoff]="kickoff"
       [competitionLabel]="'Poule A'"
       [highlightWinner]="highlightWinner"
@@ -21,6 +23,8 @@ class HostComponent {
   variant: MatchCardVariant = 'compact';
   homeScore: number | undefined;
   awayScore: number | undefined;
+  homePenalty: number | null = null;
+  awayPenalty: number | null = null;
   kickoff: string | undefined;
   highlightWinner = false;
 }
@@ -47,6 +51,36 @@ describe('MatchCard', () => {
     const teams = fixture.nativeElement.querySelectorAll('.ap-match-card__team');
     expect(teams[0].classList.contains('ap-match-card__team--winner')).toBe(true);
     expect(teams[1].classList.contains('ap-match-card__team--winner')).toBe(false);
+  });
+
+  it('after a draw, the penalty shootout picks the winner and shows small', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.variant = 'result';
+    fixture.componentInstance.homeScore = 0;
+    fixture.componentInstance.awayScore = 0;
+    fixture.componentInstance.homePenalty = 2;
+    fixture.componentInstance.awayPenalty = 0;
+    fixture.detectChanges();
+
+    const teams = fixture.nativeElement.querySelectorAll('.ap-match-card__team');
+    expect(teams[0].classList.contains('ap-match-card__team--winner')).toBe(true);
+    expect(teams[1].classList.contains('ap-match-card__team--winner')).toBe(false);
+    const penalties = fixture.nativeElement.querySelectorAll('.ap-match-card__penalty');
+    expect([...penalties].map((p: Element) => p.textContent?.trim())).toEqual(['(2)', '(0)']);
+  });
+
+  it('shows no shootout score when the match was not a draw', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.variant = 'result';
+    fixture.componentInstance.homeScore = 1;
+    fixture.componentInstance.awayScore = 2;
+    fixture.componentInstance.homePenalty = 4;
+    fixture.componentInstance.awayPenalty = 3;
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.ap-match-card__penalty').length).toBe(0);
+    const teams = fixture.nativeElement.querySelectorAll('.ap-match-card__team');
+    expect(teams[1].classList.contains('ap-match-card__team--winner')).toBe(true);
   });
 
   it('shows a green "Terminé" badge for a completed match', () => {

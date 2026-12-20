@@ -91,3 +91,12 @@
   font-size: 0.72rem;
   color: var(--ap-color-muted);
 }
+
+// Penalty shootout score after a draw: small, just before the score.
+.ap-bracket-match__penalty {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ap-color-muted);
+  font-variant-numeric: tabular-nums;
+}

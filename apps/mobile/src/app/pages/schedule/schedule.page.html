@@ -123,6 +123,8 @@
                   [awayTeam]="teamCardInput(match.awayTeam, match.awaySourceLabel)"
                   [homeScore]="match.score?.homeScore"
                   [awayScore]="match.score?.awayScore"
+                  [homePenalty]="match.score?.homePenaltyScore ?? null"
+                  [awayPenalty]="match.score?.awayPenaltyScore ?? null"
                   [sets]="match.score?.sets ?? null"
                   [kickoff]="match.timeSlot ? formatKickoff(match.timeSlot.startTime) : undefined"
                   [venue]="match.timeSlot?.field?.name"

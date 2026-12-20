@@ -220,6 +220,8 @@
                             "
                             [homeScore]="card.match.score?.homeScore"
                             [awayScore]="card.match.score?.awayScore"
+                            [homePenalty]="card.match.score?.homePenaltyScore ?? null"
+                            [awayPenalty]="card.match.score?.awayPenaltyScore ?? null"
                             [sets]="card.match.score?.sets ?? null"
                             [forfeitedTeamName]="
                               card.match.status === 'FORFEITED'

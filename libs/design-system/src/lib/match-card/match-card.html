@@ -25,7 +25,12 @@
             }
           </span>
         }
-        <span class="ap-match-card__score">{{ homeScore() }}</span>
+        <span class="ap-match-card__score">
+          @if (hasPenalties()) {
+            <small class="ap-match-card__penalty">({{ homePenalty() }})</small>
+          }
+          {{ homeScore() }}</span
+        >
       }
     </div>
     <div class="ap-match-card__team" [class.ap-match-card__team--winner]="awayIsWinner()">
@@ -43,7 +48,12 @@
             }
           </span>
         }
-        <span class="ap-match-card__score">{{ awayScore() }}</span>
+        <span class="ap-match-card__score">
+          @if (hasPenalties()) {
+            <small class="ap-match-card__penalty">({{ awayPenalty() }})</small>
+          }
+          {{ awayScore() }}</span
+        >
       }
     </div>
   </div>

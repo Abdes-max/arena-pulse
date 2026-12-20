@@ -196,6 +196,8 @@
               [awayTeam]="teamCardInput(match.awayTeam, '?')"
               [homeScore]="match.score?.homeScore"
               [awayScore]="match.score?.awayScore"
+              [homePenalty]="match.score?.homePenaltyScore ?? null"
+              [awayPenalty]="match.score?.awayPenaltyScore ?? null"
               [sets]="match.score?.sets ?? null"
               [venue]="match.timeSlot?.field?.name"
               [competitionLabel]="competitionLabel(match)"

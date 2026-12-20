@@ -12,7 +12,7 @@ import { IonContent } from '@ionic/angular/standalone';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { FillBar, MatchCard, MatchCardTeam } from 'design-system';
 import { AssetUrlService, PublicApiService } from 'api-client';
-import { Match, PublicRegistrationInfo } from 'shared-models';
+import { Match, PublicRegistrationInfo, StandingRow } from 'shared-models';
 import { environment } from '../../../environments/environment';
 import { OrganizerAuthService } from '../../organizer/core/auth.service';
 import { TournamentContextService } from '../../core/tournament-context.service';
@@ -20,6 +20,8 @@ import { PublicPageCache } from '../../core/public-page-cache';
 
 interface HomeSnapshot {
   upcomingMatches: Match[];
+  recentResults: Match[];
+  standings: { group: string; rows: StandingRow[] } | null;
   registration: PublicRegistrationInfo | null;
   myTeams: number;
 }
@@ -42,6 +44,10 @@ export class HomePage {
   protected readonly upcomingMatches = signal<Match[]>([]);
   /** The upcoming matches are known (so an empty list really means none left). */
   protected readonly upcomingLoaded = signal(false);
+  /** The last scored matches, newest first (first category's pool phase). */
+  protected readonly recentResults = signal<Match[]>([]);
+  /** That pool's table, shown below the results. */
+  protected readonly standings = signal<{ group: string; rows: StandingRow[] } | null>(null);
   // "Inscriptions ouvertes" block (same as apps/web's home page): pre-register
   // a team, and the manager's space once signed in.
   protected readonly registration = signal<PublicRegistrationInfo | null>(null);
@@ -120,6 +126,8 @@ export class HomePage {
     if (cached) {
       this.upcomingMatches.set(cached.value.upcomingMatches);
       this.upcomingLoaded.set(true);
+      this.recentResults.set(cached.value.recentResults ?? []);
+      this.standings.set(cached.value.standings ?? null);
       this.registration.set(cached.value.registration);
       this.myTeams.set(cached.value.myTeams);
     }
@@ -128,6 +136,8 @@ export class HomePage {
         cacheKey,
         {
           upcomingMatches: this.upcomingMatches(),
+          recentResults: this.recentResults(),
+          standings: this.standings(),
           registration: this.registration(),
           myTeams: this.myTeams(),
         },
@@ -166,7 +176,7 @@ export class HomePage {
     if (!slug) {
       return;
     }
-    const side: Promise<unknown>[] = [];
+    const side: Promise<unknown>[] = [this.loadResults(slug)];
     side.push(
       this.api
         .getRegistrationInfo(slug)
@@ -191,6 +201,40 @@ export class HomePage {
     this.upcomingMatches.set(await this.api.listUpcomingMatches(slug, 3));
     this.upcomingLoaded.set(true);
     await Promise.all(side);
+  }
+
+  /** Recent results and the first pool's table -- best effort, both optional. */
+  private async loadResults(slug: string): Promise<void> {
+    try {
+      const [category] =
+        this.context.categories().length > 0
+          ? this.context.categories()
+          : await this.api.listCategories(slug);
+      if (!category) {
+        return;
+      }
+      const phases = await this.api.listPhases(slug, category.id);
+      const pool = phases.find((p) => p.type === 'GROUP_STAGE' && !p.isSeedPhase);
+      if (!pool) {
+        return;
+      }
+      const matches = await this.api.listPhaseMatches(slug, pool.id);
+      this.recentResults.set(
+        matches
+          .filter((m) => m.score && m.homeTeam && m.awayTeam)
+          .sort((a, b) => (b.timeSlot?.startTime ?? '').localeCompare(a.timeSlot?.startTime ?? ''))
+          .slice(0, 4),
+      );
+      const group = pool.groups[0];
+      if (group) {
+        const table = await this.api.getStandings(slug, group.id);
+        if (table.rows.some((row) => row.played > 0)) {
+          this.standings.set({ group: group.name, rows: table.rows.slice(0, 6) });
+        }
+      }
+    } catch {
+      // Nothing more to show then.
+    }
   }
 
   protected formatKickoff(startTime: string): string {
