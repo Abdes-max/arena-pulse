@@ -1951,9 +1951,10 @@
     "scrollTop": "Volver arriba"
   },
   "registrationCard": {
-    "open": "Inscripciones abiertas ({{taken}}/{{total}})",
+    "open": "Inscripciones abiertas · {{left}} plazas libres",
     "openNoLimit": "Inscripciones abiertas",
-    "full": "Completo · lista de espera"
+    "full": "Completo ({{taken}}/{{total}})",
+    "openOne": "Inscripciones abiertas · 1 plaza libre"
   },
   "myRegistrations": {
     "title": "Mi espacio de responsable",
@@ -2093,7 +2094,9 @@
     "linkCopied": "Enlace copiado",
     "shareFailed": "Error al compartir",
     "copied": "Copiado",
-    "failed": "Error"
+    "failed": "Error",
+    "ongoing": "En curso",
+    "past": "Pasado"
   },
   "registerForm": {
     "alreadyAccount": "¿Ya tienes una cuenta?",

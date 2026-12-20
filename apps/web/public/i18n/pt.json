@@ -1951,9 +1951,10 @@
     "scrollTop": "Voltar ao topo"
   },
   "registrationCard": {
-    "open": "Inscrições abertas ({{taken}}/{{total}})",
+    "open": "Inscrições abertas · {{left}} vagas livres",
     "openNoLimit": "Inscrições abertas",
-    "full": "Completo · lista de espera"
+    "full": "Completo ({{taken}}/{{total}})",
+    "openOne": "Inscrições abertas · 1 vaga livre"
   },
   "myRegistrations": {
     "title": "Meu espaço de responsável",
@@ -2093,7 +2094,9 @@
     "linkCopied": "Link copiado",
     "shareFailed": "Falha ao partilhar",
     "copied": "Copiado",
-    "failed": "Falhou"
+    "failed": "Falhou",
+    "ongoing": "Em curso",
+    "past": "Passado"
   },
   "registerForm": {
     "alreadyAccount": "Já tem uma conta?",

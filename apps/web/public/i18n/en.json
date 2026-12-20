@@ -2053,9 +2053,10 @@
     "scrollTop": "Back to top"
   },
   "registrationCard": {
-    "open": "Registration open ({{taken}}/{{total}})",
+    "open": "Registration open · {{left}} spots left",
     "openNoLimit": "Registration open",
-    "full": "Full · waiting list"
+    "full": "Full ({{taken}}/{{total}})",
+    "openOne": "Registration open · 1 spot left"
   },
   "myRegistrations": {
     "title": "My team manager space",
@@ -2195,7 +2196,9 @@
     "linkCopied": "Link copied",
     "shareFailed": "Sharing failed",
     "copied": "Copied",
-    "failed": "Failed"
+    "failed": "Failed",
+    "ongoing": "Ongoing",
+    "past": "Past"
   },
   "registerForm": {
     "alreadyAccount": "Already have an account?",
