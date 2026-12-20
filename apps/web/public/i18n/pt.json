@@ -1951,10 +1951,9 @@
     "scrollTop": "Voltar ao topo"
   },
   "registrationCard": {
-    "open": "Inscrições abertas · {{left}} vagas livres",
+    "open": "Inscrições abertas ({{taken}}/{{total}})",
     "openNoLimit": "Inscrições abertas",
-    "full": "Completo ({{taken}}/{{total}})",
-    "openOne": "Inscrições abertas · 1 vaga livre"
+    "full": "Completo ({{taken}}/{{total}})"
   },
   "myRegistrations": {
     "title": "Meu espaço de responsável",

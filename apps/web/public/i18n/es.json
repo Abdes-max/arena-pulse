@@ -1951,10 +1951,9 @@
     "scrollTop": "Volver arriba"
   },
   "registrationCard": {
-    "open": "Inscripciones abiertas · {{left}} plazas libres",
+    "open": "Inscripciones abiertas ({{taken}}/{{total}})",
     "openNoLimit": "Inscripciones abiertas",
-    "full": "Completo ({{taken}}/{{total}})",
-    "openOne": "Inscripciones abiertas · 1 plaza libre"
+    "full": "Completo ({{taken}}/{{total}})"
   },
   "myRegistrations": {
     "title": "Mi espacio de responsable",

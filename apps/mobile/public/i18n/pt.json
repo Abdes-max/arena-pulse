@@ -1269,8 +1269,7 @@
     "past": "Passado"
   },
   "registrationCard": {
-    "open": "Inscrições abertas · {{left}} vagas livres",
-    "openOne": "Inscrições abertas · 1 vaga livre",
+    "open": "Inscrições abertas ({{taken}}/{{total}})",
     "openNoLimit": "Inscrições abertas",
     "full": "Completo ({{taken}}/{{total}})"
   }

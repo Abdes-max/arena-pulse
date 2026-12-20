@@ -1951,10 +1951,9 @@
     "scrollTop": "Nach oben"
   },
   "registrationCard": {
-    "open": "Anmeldung offen · {{left}} Plätze frei",
+    "open": "Anmeldung offen ({{taken}}/{{total}})",
     "openNoLimit": "Anmeldung offen",
-    "full": "Ausgebucht ({{taken}}/{{total}})",
-    "openOne": "Anmeldung offen · 1 Platz frei"
+    "full": "Ausgebucht ({{taken}}/{{total}})"
   },
   "myRegistrations": {
     "title": "Mein Teamverantwortlichen-Bereich",

@@ -2053,10 +2053,9 @@
     "scrollTop": "Back to top"
   },
   "registrationCard": {
-    "open": "Registration open · {{left}} spots left",
+    "open": "Registration open ({{taken}}/{{total}})",
     "openNoLimit": "Registration open",
-    "full": "Full ({{taken}}/{{total}})",
-    "openOne": "Registration open · 1 spot left"
+    "full": "Full ({{taken}}/{{total}})"
   },
   "myRegistrations": {
     "title": "My team manager space",

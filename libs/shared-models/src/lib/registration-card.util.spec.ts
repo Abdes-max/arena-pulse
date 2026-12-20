@@ -7,18 +7,12 @@ const reg = (taken: number, total: number | null) => ({
 });
 
 describe('registrationCard', () => {
-  it('shows the places left while open', () => {
-    expect(registrationCard(reg(13, 16), translate, 'fr')).toEqual({
-      label: 'registrationCard.open {"left":3,"taken":13,"total":16}',
+  it('shows the places taken out of the total while open', () => {
+    expect(registrationCard(reg(12, 15), translate, 'fr')).toEqual({
+      label: 'registrationCard.open {"taken":12,"total":15}',
       price: null,
       full: false,
     });
-  });
-
-  it('uses the singular for one place left', () => {
-    expect(registrationCard(reg(15, 16), translate, 'fr').label).toContain(
-      'registrationCard.openOne',
-    );
   });
 
   it('flags a full tournament with its count', () => {

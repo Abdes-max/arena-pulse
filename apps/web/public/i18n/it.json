@@ -1951,10 +1951,9 @@
     "scrollTop": "Torna su"
   },
   "registrationCard": {
-    "open": "Iscrizioni aperte · {{left}} posti liberi",
+    "open": "Iscrizioni aperte ({{taken}}/{{total}})",
     "openNoLimit": "Iscrizioni aperte",
-    "full": "Completo ({{taken}}/{{total}})",
-    "openOne": "Iscrizioni aperte · 1 posto libero"
+    "full": "Completo ({{taken}}/{{total}})"
   },
   "myRegistrations": {
     "title": "Il mio spazio responsabile",
