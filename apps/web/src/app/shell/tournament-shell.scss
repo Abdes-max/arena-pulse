@@ -285,8 +285,12 @@
     display: inline-flex;
     align-items: center;
     flex: none;
+    // Shorter tabs: 44px overall, border included (was 62px: a 44px
+    // content-box min-height plus 8px padding above and below), still a
+    // full touch target.
+    box-sizing: border-box;
     min-height: var(--ap-touch-target-min);
-    padding: var(--ap-space-2) var(--ap-space-4);
+    padding: var(--ap-space-1) var(--ap-space-4);
     border-radius: 12px;
     background: color-mix(in srgb, var(--ap-color-surface) 55%, transparent);
     border: var(--ap-border-width) solid var(--ap-color-border);
