@@ -272,3 +272,80 @@
   border: var(--ap-border-width) solid color-mix(in srgb, var(--ap-color-primary) 40%, transparent);
   border-radius: 999px;
 }
+
+// First pool's table under the recent results (same as apps/web's home).
+.home-page__table ol {
+  margin: 0;
+  padding: var(--ap-space-1) var(--ap-space-4);
+  list-style: none;
+  background: var(--ap-color-surface);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: var(--ap-radius-lg);
+}
+
+.home-page__table li {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-3);
+  padding: var(--ap-space-3) 0;
+  border-top: var(--ap-border-width) solid var(--ap-color-border);
+
+  &:first-child {
+    border-top: none;
+  }
+}
+
+.home-page__team-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--ap-radius-sm);
+  object-fit: cover;
+  flex: none;
+}
+
+.home-page__table-pos {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--ap-color-muted);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+// Top two: in a qualifying position.
+.home-page__table-top .home-page__table-pos {
+  color: var(--ap-color-win);
+  background: color-mix(in srgb, var(--ap-color-win) 15%, transparent);
+}
+
+.home-page__table-team {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-page__table-played {
+  color: var(--ap-color-muted);
+  font-size: 0.85rem;
+}
+
+.home-page__table b {
+  width: 28px;
+  text-align: right;
+  font-family: var(--ap-font-heading);
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-page__table-link {
+  display: inline-block;
+  margin-top: var(--ap-space-3);
+  color: var(--ap-color-signal-text);
+  font-weight: 700;
+  text-decoration: none;
+}

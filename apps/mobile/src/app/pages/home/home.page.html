@@ -160,6 +160,49 @@
       </section>
     }
 
+    @if (recentResults().length > 0) {
+      <section class="home-page__section">
+        <h3 class="home-page__section-title">{{ 'home.sections.recentResults' | transloco }}</h3>
+        <div class="home-page__upcoming">
+          @for (match of recentResults(); track match.id) {
+            <ap-match-card
+              variant="result"
+              [homeTeam]="teamCardInput(match.homeTeam, '?')"
+              [awayTeam]="teamCardInput(match.awayTeam, '?')"
+              [homeScore]="match.score?.homeScore"
+              [awayScore]="match.score?.awayScore"
+              [sets]="match.score?.sets ?? null"
+              [kickoff]="match.timeSlot ? formatKickoff(match.timeSlot.startTime) : undefined"
+              [venue]="match.timeSlot?.field?.name"
+              [competitionLabel]="competitionLabel(match)"
+            />
+          }
+        </div>
+      </section>
+    }
+
+    @if (standings(); as table) {
+      <section class="home-page__section home-page__table">
+        <h3 class="home-page__section-title">{{ table.group }}</h3>
+        <ol>
+          @for (row of table.rows; track row.teamId) {
+            <li [class.home-page__table-top]="row.position <= 2">
+              <span class="home-page__table-pos">{{ row.position }}</span>
+              @if (logoUrl(row.teamLogoUrl); as logo) {
+                <img class="home-page__team-logo" [src]="logo" alt="" />
+              }
+              <span class="home-page__table-team">{{ row.teamName }}</span>
+              <span class="home-page__table-played">{{ row.played }}</span>
+              <b>{{ row.points }}</b>
+            </li>
+          }
+        </ol>
+        <a class="home-page__table-link" [routerLink]="['/', t.slug, 'standings']">{{
+          'home.sections.fullStandings' | transloco
+        }}</a>
+      </section>
+    }
+
     @if (t.rules) {
       <section class="home-page__section">
         <h3 class="home-page__section-title">{{ 'home.sections.rules' | transloco }}</h3>
