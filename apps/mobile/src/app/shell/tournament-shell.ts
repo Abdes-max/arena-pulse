@@ -43,7 +43,7 @@ import {
   IonToolbar,
 } from '@ionic/angular/standalone';
 import { AssetUrlService } from 'api-client';
-import { ShareButton, ThemeModeToggle } from 'design-system';
+import { ShareButton, ThemeModeToggle, TimingPill } from 'design-system';
 import { PublicTheme } from 'shared-models';
 import { environment } from '../../environments/environment';
 import { FavoritesService } from '../core/favorites.service';
@@ -77,6 +77,7 @@ import { GameFormatPipe } from '../shared/game-format.pipe';
 @Component({
   selector: 'app-tournament-shell',
   imports: [
+    TimingPill,
     GameFormatPipe,
     TranslocoPipe,
     RouterOutlet,

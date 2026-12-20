@@ -58,6 +58,9 @@ export interface OrganizerTournament {
   organizerClubName?: string | null;
   // List endpoint only: pre-registrations waiting for a decision.
   pendingRegistrations?: number;
+  // List endpoint only: teams holding a place and the summed category capacity (null = unlimited).
+  registeredPlaces?: number;
+  maxPlaces?: number | null;
   /** Pre-registrations switched on (the public "Inscriptions ouvertes" tag once published). */
   registrationsOpen?: boolean;
   headerBackgroundUrl?: string | null;

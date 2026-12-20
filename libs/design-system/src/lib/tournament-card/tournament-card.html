@@ -16,11 +16,12 @@
   @if (dateRangeLabel(); as dates) {
     <div class="ap-tournament-card__dates-row">
       <span class="ap-tournament-card__dates">{{ dates }}</span>
-      @if (timingLabel(); as label) {
-        <span class="ap-tournament-card__timing ap-tournament-card__timing--{{ timing() }}">{{
-          label
-        }}</span>
-      }
+      <ap-timing-pill
+        class="ap-tournament-card__timing"
+        [startDate]="startDate()"
+        [endDate]="endDate()"
+        [lastMatchDate]="lastMatchDate()"
+      />
     </div>
   }
 

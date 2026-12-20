@@ -23,3 +23,5 @@ export * from './lib/sets-input/sets-input';
 export * from './lib/time-filter/time-filter';
 export * from './lib/fill-bar/fill-bar';
 export * from './lib/sparkles/sparkles';
+export * from './lib/tournament-timing/tournament-timing';
+export * from './lib/tournament-timing/timing-pill';

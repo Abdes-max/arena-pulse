@@ -33,4 +33,19 @@ describe('registrationCard', () => {
       full: false,
     });
   });
+
+  it('names a category already full while the tournament still has room', () => {
+    const item = {
+      registration: {
+        taken: 10,
+        total: 16,
+        feeCents: null,
+        currency: 'eur',
+        fullCategories: ['U11'],
+      },
+    };
+    expect(registrationCard(item, translate, 'fr').label).toBe(
+      'registrationCard.open {"taken":10,"total":16} · registrationCard.categoryFull {"names":"U11"}',
+    );
+  });
 });

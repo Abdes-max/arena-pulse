@@ -113,6 +113,9 @@
             </svg>
             {{ dates }}
           </span>
+          @if (tournament(); as t) {
+            <ap-timing-pill tone="dark" [startDate]="t.startDate" [endDate]="t.endDate" />
+          }
         </p>
       }
     </div>

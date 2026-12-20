@@ -170,7 +170,9 @@
         "menu": {
           "profile": "My profile"
         },
-        "emptyCollaborator": "No tournament has been given to you in this organization yet."
+        "emptyCollaborator": "No tournament has been given to you in this organization yet.",
+        "placesRatio": "{{count}} / {{max}} teams",
+        "placesCount": "{{count}} teams registered"
       }
     },
     "account": {
@@ -1271,6 +1273,7 @@
   "registrationCard": {
     "open": "Registration open ({{taken}}/{{total}})",
     "openNoLimit": "Registration open",
-    "full": "Full ({{taken}}/{{total}})"
+    "full": "Full ({{taken}}/{{total}})",
+    "categoryFull": "{{names}} full"
   }
 }

@@ -1953,7 +1953,8 @@
   "registrationCard": {
     "open": "Anmeldung offen ({{taken}}/{{total}})",
     "openNoLimit": "Anmeldung offen",
-    "full": "Ausgebucht ({{taken}}/{{total}})"
+    "full": "Ausgebucht ({{taken}}/{{total}})",
+    "categoryFull": "{{names}} voll"
   },
   "myRegistrations": {
     "title": "Mein Teamverantwortlichen-Bereich",

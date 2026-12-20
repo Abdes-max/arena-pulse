@@ -634,3 +634,26 @@ app-organizer-dashboard {
 .organizer-tournaments-page__menu-item--danger {
   color: var(--ap-color-error);
 }
+
+.tcard__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ap-space-2);
+  margin-top: var(--ap-space-1);
+}
+
+.tcard__places {
+  padding: 1px var(--ap-space-2);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tcard__places--full {
+  border-color: var(--ap-color-error);
+  color: var(--ap-color-error);
+}

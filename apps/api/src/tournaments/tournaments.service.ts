@@ -1812,7 +1812,11 @@ export class TournamentsService {
         : {}),
     };
 
-    const [tournaments, total] = await Promise.all([
+    // « Inscriptions ouvertes » filter: the full ones go last (a team looks
+    // for a place), so the whole -- small -- open set is sorted before
+    // paging; otherwise the database pages as usual.
+    const fullLast = params.registration === 'open';
+    const [found, total] = await Promise.all([
       this.prisma.tournament.findMany({
         where,
         include: {
@@ -1821,16 +1825,24 @@ export class TournamentsService {
           categories: { select: { name: true }, orderBy: { position: 'asc' } },
         },
         orderBy: { createdAt: 'desc' },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        ...(fullLast ? {} : { skip: (page - 1) * pageSize, take: pageSize }),
       }),
       this.prisma.tournament.count({ where }),
     ]);
 
-    const [registration, organizerClubNames] = await Promise.all([
-      this.registrationCardInfo(tournaments.map((t) => t.id)),
-      this.organizerClubNames(tournaments),
-    ]);
+    const registration = await this.registrationCardInfo(
+      found.map((t) => t.id),
+    );
+    const isFull = (id: string) => {
+      const info = registration.get(id);
+      return !!info && info.total !== null && info.taken >= info.total;
+    };
+    const tournaments = fullLast
+      ? [...found]
+          .sort((a, b) => Number(isFull(a.id)) - Number(isFull(b.id)))
+          .slice((page - 1) * pageSize, page * pageSize)
+      : found;
+    const organizerClubNames = await this.organizerClubNames(tournaments);
     return {
       items: tournaments.map((tournament) => ({
         ...this.toPublicListItem(tournament),
@@ -1883,6 +1895,8 @@ export class TournamentsService {
         registrationClosesAt: true,
         categories: {
           select: {
+            id: true,
+            name: true,
             maxTeams: true,
             registrationFeeCents: true,
             registrationFeeCurrency: true,
@@ -1901,6 +1915,7 @@ export class TournamentsService {
           total: number | null;
           feeCents: number | null;
           currency: string;
+          fullCategories: string[];
         }
       >();
     }
@@ -1910,14 +1925,19 @@ export class TournamentsService {
     // plateau's « Équipe N » slots hold no place.
     const teams = await this.prisma.team.findMany({
       where: { tournamentId: { in: openOnes.map((t) => t.id) } },
-      select: { tournamentId: true, name: true },
+      select: { tournamentId: true, categoryId: true, name: true },
     });
     const takenBy = new Map<string, number>();
+    const takenByCategory = new Map<string, number>();
     for (const team of teams) {
       if (placeholderTeamNumber(team.name) === null) {
         takenBy.set(
           team.tournamentId,
           (takenBy.get(team.tournamentId) ?? 0) + 1,
+        );
+        takenByCategory.set(
+          team.categoryId,
+          (takenByCategory.get(team.categoryId) ?? 0) + 1,
         );
       }
     }
@@ -1928,6 +1948,7 @@ export class TournamentsService {
         total: number | null;
         feeCents: number | null;
         currency: string;
+        fullCategories: string[];
       }
     >();
     for (const tournament of openOnes) {
@@ -1956,6 +1977,20 @@ export class TournamentsService {
             : null,
         feeCents: fees.length > 0 ? Math.min(...fees) : null,
         currency: tournament.categories[0]?.registrationFeeCurrency ?? 'eur',
+        // A category already full while the tournament as a whole still has
+        // room (« U11 complet » next to « 10/16 »): a team must not believe
+        // there is a place for it in that one.
+        fullCategories:
+          tournament.categories.length > 1
+            ? tournament.categories
+                .filter(
+                  (category) =>
+                    category.maxTeams !== null &&
+                    (takenByCategory.get(category.id) ?? 0) >=
+                      category.maxTeams,
+                )
+                .map((category) => category.name)
+            : [],
       });
     }
     return info;

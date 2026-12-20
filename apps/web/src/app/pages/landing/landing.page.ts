@@ -160,11 +160,19 @@ export class LandingPage {
         (!time || isTournamentPastPublic(t) === (time === 'past')) &&
         (!this.registrationOnly() || !!openIds?.has(t.id)),
     );
+    // « Inscriptions ouvertes » on: the full ones last (a team looks for a
+    // place) -- same order as the directory search's own filter.
+    const sorted = this.registrationOnly()
+      ? [...all].sort(
+          (a, b) =>
+            Number(this.registrationBand(a.id).full) - Number(this.registrationBand(b.id).full),
+        )
+      : all;
     const q = this.query().trim().toLowerCase();
     if (!q) {
-      return all;
+      return sorted;
     }
-    return all.filter(
+    return sorted.filter(
       (t) => t.name.toLowerCase().includes(q) || t.sportName.toLowerCase().includes(q),
     );
   });
@@ -188,6 +196,9 @@ export class LandingPage {
         ...t,
         logoUrl: this.logoUrl(t.logoUrl),
         format: gameFormatLabel(t.format, t.sportName, this.gameFormatLang()) || null,
+        // Same « Inscriptions ouvertes (12/15) » / « Complet » as the cards.
+        registrationLabel: this.registrationBand(t.id).label,
+        registrationFull: this.registrationBand(t.id).full,
       })),
   );
 

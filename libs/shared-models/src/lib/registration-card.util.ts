@@ -3,7 +3,8 @@ import { PublicTournamentDirectoryItem } from './models';
 /**
  * Registration band of a tournament search card: "Inscriptions ouvertes
  * (12/15)", "Complet (16/16)" (full: shown in red) or "Inscriptions
- * ouvertes" when unlimited, plus the price; nulls when not taking
+ * ouvertes" when unlimited, followed by "· U11 complet" when one category
+ * is already full, plus the price; nulls when not taking
  * registrations. Shared by apps/web and apps/mobile (registrationCard.* keys).
  */
 export function registrationCard(
@@ -22,11 +23,19 @@ export function registrationCard(
     : total !== null
       ? translate('registrationCard.open', { taken, total })
       : translate('registrationCard.openNoLimit');
+  // One category already full while others still have room: said next to
+  // the count, so a team of that category doesn't think there is a place.
+  const fullCategories = full ? [] : (registration.fullCategories ?? []);
+  const labelWithCategories = fullCategories.length
+    ? `${label} · ${translate('registrationCard.categoryFull', {
+        names: fullCategories.join(', '),
+      })}`
+    : label;
   const price =
     registration.feeCents !== null
       ? new Intl.NumberFormat(lang, { style: 'currency', currency: registration.currency }).format(
           registration.feeCents / 100,
         )
       : null;
-  return { label, price, full };
+  return { label: labelWithCategories, price, full };
 }

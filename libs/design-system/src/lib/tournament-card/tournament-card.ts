@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DESIGN_SYSTEM_LABEL } from 'design-tokens';
+import { TimingPill } from '../tournament-timing/timing-pill';
 
 /**
  * One tournament in a public directory (web landing page, mobile
@@ -10,6 +11,7 @@ import { DESIGN_SYSTEM_LABEL } from 'design-tokens';
  */
 @Component({
   selector: 'ap-tournament-card',
+  imports: [TimingPill],
   templateUrl: './tournament-card.html',
   styleUrl: './tournament-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,6 +21,8 @@ export class TournamentCard {
   readonly sportName = input.required<string>();
   readonly startDate = input<string | null>(null);
   readonly endDate = input<string | null>(null);
+  /** Last scheduled match: the end when no endDate is set (see tournamentTiming). */
+  readonly lastMatchDate = input<string | null>(null);
   readonly isOnline = input<boolean>(false);
   readonly location = input<string | null>(null);
   // Already resolved to an absolute URL by the caller (AssetUrlService) --
@@ -45,32 +49,6 @@ export class TournamentCard {
   readonly tag = input<string | null>(null);
 
   private readonly appLabel = inject(DESIGN_SYSTEM_LABEL, { optional: true });
-
-  /** À venir / En cours / Passé, from the dates against today (local day). */
-  protected readonly timing = computed<'upcoming' | 'ongoing' | 'past' | null>(() => {
-    const start = this.startDate()?.slice(0, 10);
-    if (!start) {
-      return null;
-    }
-    const end = this.endDate()?.slice(0, 10) || start;
-    const now = new Date();
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-      now.getDate(),
-    ).padStart(2, '0')}`;
-    if (today < start) {
-      return 'upcoming';
-    }
-    return today > end ? 'past' : 'ongoing';
-  });
-
-  protected readonly timingLabel = computed(() => {
-    const timing = this.timing();
-    if (!timing) {
-      return null;
-    }
-    const fallback = { upcoming: 'À venir', ongoing: 'En cours', past: 'Passé' }[timing];
-    return this.appLabel?.(timing) ?? fallback;
-  });
 
   protected readonly locationLabel = computed(() =>
     this.isOnline() ? 'En ligne' : this.location(),

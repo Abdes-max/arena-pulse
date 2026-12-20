@@ -138,3 +138,43 @@
   font-weight: 600;
   color: var(--ap-color-signal-text);
 }
+
+.ap-tournament-marquee__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ap-space-2);
+  margin-top: var(--ap-space-1);
+}
+
+// Same reading as the search cards' registration band: dot + text, red when full.
+.ap-tournament-marquee__registration {
+  display: block;
+  min-width: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  // Wraps rather than being cut by the fixed-width card (« … · U11 complet »).
+  white-space: normal;
+  text-align: left;
+  color: var(--ap-color-fg);
+
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    vertical-align: 1px;
+    border-radius: 50%;
+    background: var(--ap-color-ember);
+  }
+}
+
+.ap-tournament-marquee__registration--full {
+  color: var(--ap-color-error);
+
+  &::before {
+    background: var(--ap-color-error);
+  }
+}

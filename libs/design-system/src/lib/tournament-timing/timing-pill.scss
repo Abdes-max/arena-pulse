@@ -1,0 +1,46 @@
+:host {
+  display: inline-flex;
+}
+
+.ap-timing-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--ap-space-2);
+  border-radius: 999px;
+  border: var(--ap-border-width) solid currentColor;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.ap-timing-pill--upcoming {
+  color: var(--ap-color-info);
+}
+
+.ap-timing-pill--ongoing {
+  color: var(--ap-color-warning);
+}
+
+.ap-timing-pill--past {
+  color: var(--ap-color-muted);
+}
+
+// On the dark hero/header: lighter tints so the pill reads on ink.
+.ap-timing-pill[data-tone='dark'] {
+  background: rgb(255 255 255 / 8%);
+
+  &.ap-timing-pill--upcoming {
+    color: #7cc4ff;
+  }
+
+  &.ap-timing-pill--ongoing {
+    color: #ffb766;
+  }
+
+  &.ap-timing-pill--past {
+    color: rgb(255 255 255 / 65%);
+  }
+}

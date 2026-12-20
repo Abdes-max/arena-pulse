@@ -27,6 +27,20 @@
         @if (detailsLabel(t); as details) {
           <span class="ap-tournament-marquee__details">{{ details }}</span>
         }
+        <span class="ap-tournament-marquee__status">
+          <ap-timing-pill
+            [startDate]="t.startDate"
+            [endDate]="t.endDate"
+            [lastMatchDate]="t.lastMatchDate"
+          />
+          @if (t.registrationLabel; as registration) {
+            <span
+              class="ap-tournament-marquee__registration"
+              [class.ap-tournament-marquee__registration--full]="t.registrationFull"
+              >{{ registration }}</span
+            >
+          }
+        </span>
       </button>
     }
   </div>

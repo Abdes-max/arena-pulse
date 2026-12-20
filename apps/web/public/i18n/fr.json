@@ -2055,7 +2055,8 @@
   "registrationCard": {
     "open": "Inscriptions ouvertes ({{taken}}/{{total}})",
     "openNoLimit": "Inscriptions ouvertes",
-    "full": "Complet ({{taken}}/{{total}})"
+    "full": "Complet ({{taken}}/{{total}})",
+    "categoryFull": "{{names}} complet"
   },
   "myRegistrations": {
     "title": "Mon espace responsable",

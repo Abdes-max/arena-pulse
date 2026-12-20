@@ -94,6 +94,8 @@ export interface PublicTournamentDirectoryItem extends PublicTournamentSummary {
     total: number | null;
     feeCents: number | null;
     currency: string;
+    /** Categories already full while the tournament still has room (« U11 complet »). */
+    fullCategories?: string[];
   } | null;
 }
 
