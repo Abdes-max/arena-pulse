@@ -585,6 +585,15 @@ export class SchedulePage {
     if (tab === KNOCKOUT_TAB || this.knockoutPhases().some((phase) => phase.id === selected)) {
       return KNOCKOUT_TAB;
     }
+    // A single kind of phase (pools only, or knockout only): its tab is the
+    // whole tournament, opened directly -- the phase row is hidden then
+    // (« Toutes » + one choice filters nothing) and its own sub-tabs stay.
+    if (this.poolPhases().length === 0 && this.knockoutPhases().length > 0) {
+      return KNOCKOUT_TAB;
+    }
+    if (this.knockoutPhases().length === 0 && this.poolPhases().length > 0) {
+      return POOLS_TAB;
+    }
     return ALL_PHASES_TAB;
   });
   private readonly tabPhases = computed(() => {
@@ -612,6 +621,9 @@ export class SchedulePage {
   /** The competition sub-tab the selection sits in (grouped tabs only). */
   protected readonly selectedScopeTab = computed(() => {
     const selected = this.selectedPhaseId();
+    // « Toutes » with a single kind of phase: the sub-tabs' own « Toutes »
+    // (valued with that kind's tab, see phaseTab) is the one lit.
+    if (selected === ALL_PHASES_TAB) return this.phaseTab();
     if (!this.groupedByScope() || selected.includes(SCOPE_TAB_SEPARATOR)) return selected;
     const phase = this.tabPhases().find((item) => item.id === selected);
     return phase ? this.scopeTabValue(phase) : selected;

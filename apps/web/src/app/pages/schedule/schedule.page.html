@@ -4,14 +4,17 @@
   <p>{{ 'schedule.noCategories' | transloco }}</p>
 } @else {
   @if (phases().length > 0) {
-    <ap-tabs
-      class="schedule-page__filters"
-      [label]="'schedule.phaseLabel' | transloco"
-      [value]="phaseTab()"
-      [options]="phaseOptions()"
-      (valueChange)="onPhaseChange($event)"
-    />
-    @if (subPhaseOptions().length > 0) {
+    <!-- « Toutes » + a single choice filters nothing: hidden (same below). -->
+    @if (phaseOptions().length > 2) {
+      <ap-tabs
+        class="schedule-page__filters"
+        [label]="'schedule.phaseLabel' | transloco"
+        [value]="phaseTab()"
+        [options]="phaseOptions()"
+        (valueChange)="onPhaseChange($event)"
+      />
+    }
+    @if (subPhaseOptions().length > 2) {
       <ap-tabs
         class="schedule-page__filters"
         [label]="
