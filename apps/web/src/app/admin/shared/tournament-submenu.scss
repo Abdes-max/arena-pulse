@@ -125,7 +125,9 @@
     position: relative;
     display: inline-block;
     flex: none;
-    padding: var(--ap-space-2) var(--ap-space-4);
+    // Slightly shorter tabs (was --ap-space-2 = 8px above and below): the
+    // header band takes less height.
+    padding: 5px var(--ap-space-4);
     border-radius: 12px;
     color: var(--ap-color-muted);
     text-decoration: none;

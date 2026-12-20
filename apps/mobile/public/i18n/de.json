@@ -455,6 +455,17 @@
           "iosOfferButton": "Code -50 % verwenden",
           "iosOfferDone": "Der Code ist kopiert: Fügen Sie ihn im Apple-Fenster ein. Danach hier bestätigen.",
           "iosOfferConfirm": "Ich habe den Code verwendet"
+        },
+        "confirm": {
+          "cancel": "Abbrechen",
+          "publish": {
+            "title": "Turnier veröffentlichen?",
+            "body": "Das Turnier wird öffentlich sichtbar (Link und, falls öffentlich, Suche). Wenn Ihr kostenloses Angebot überschritten ist, wird Ihnen die Zahlung angeboten."
+          },
+          "unpublish": {
+            "title": "Veröffentlichung zurückziehen?",
+            "body": "Das Turnier ist nicht mehr öffentlich sichtbar, bis Sie es erneut veröffentlichen. Teams, Spielplan und Ergebnisse bleiben erhalten."
+          }
         }
       },
       "done": {

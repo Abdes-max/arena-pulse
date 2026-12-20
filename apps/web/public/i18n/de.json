@@ -854,7 +854,18 @@
         "unpublish": "Veröffentlichung zurückziehen",
         "publish": "Veröffentlichen",
         "archive": "Archivieren",
-        "duplicate": "Duplizieren"
+        "duplicate": "Duplizieren",
+        "cancel": "Abbrechen",
+        "confirm": {
+          "publish": {
+            "title": "Turnier veröffentlichen?",
+            "body": "Das Turnier wird öffentlich sichtbar (Link und, falls öffentlich, Suche). Wenn Ihr kostenloses Angebot überschritten ist, wird Ihnen die Zahlung angeboten."
+          },
+          "unpublish": {
+            "title": "Veröffentlichung zurückziehen?",
+            "body": "Das Turnier ist nicht mehr öffentlich sichtbar, bis Sie es erneut veröffentlichen. Teams, Spielplan und Ergebnisse bleiben erhalten."
+          }
+        }
       },
       "payment": {
         "title": "Veröffentlichungszahlung",
@@ -887,7 +898,10 @@
         "cancel": "Abbrechen",
         "processing": "Weiterleitung…",
         "proceedToPayment": "Zur Zahlung",
-        "error": "Ein Fehler ist aufgetreten, bitte versuchen Sie es erneut."
+        "error": "Ein Fehler ist aufgetreten, bitte versuchen Sie es erneut.",
+        "summaryActive": "Jahresabo bis {{date}}",
+        "summaryPerUse": "Abrechnung pro Turnier",
+        "summaryCurrent": "Aktueller Plan: {{plan}}"
       },
       "logo": {
         "title": "Logo",

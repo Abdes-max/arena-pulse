@@ -24,33 +24,98 @@
       @if (isEditMode() && tournament(); as t) {
         <div class="tournament-form-page__lifecycle">
           <ap-badge [status]="statusBadge[t.status]" [label]="statusLabel(t.status)" />
+          <!-- One color per action (lifecycle-action--*), the same as in the app. -->
           @if (isArchived()) {
-            <ap-button type="button" variant="ghost" (click)="unarchive()">{{
-              'admin.tournamentForm.lifecycle.unarchive' | transloco
-            }}</ap-button>
+            <ap-button
+              type="button"
+              class="lifecycle-action lifecycle-action--unarchive"
+              size="sm"
+              (click)="unarchive()"
+              >{{ 'admin.tournamentForm.lifecycle.unarchive' | transloco }}</ap-button
+            >
           } @else {
             @if (t.status === 'PUBLISHED') {
-              <ap-button type="button" variant="ghost" (click)="unpublish()">{{
-                'admin.tournamentForm.lifecycle.unpublish' | transloco
-              }}</ap-button>
+              <ap-button
+                type="button"
+                class="lifecycle-action lifecycle-action--unpublish"
+                size="sm"
+                (click)="lifecycleConfirm.set('unpublish')"
+                >{{ 'admin.tournamentForm.lifecycle.unpublish' | transloco }}</ap-button
+              >
             } @else {
-              <ap-button type="button" (click)="publish()">{{
-                'admin.tournamentForm.lifecycle.publish' | transloco
-              }}</ap-button>
+              <ap-button
+                type="button"
+                class="lifecycle-action lifecycle-action--publish"
+                size="sm"
+                (click)="lifecycleConfirm.set('publish')"
+                >{{ 'admin.tournamentForm.lifecycle.publish' | transloco }}</ap-button
+              >
             }
-            <ap-button type="button" variant="ghost" (click)="archive()">{{
-              'admin.tournamentForm.lifecycle.archive' | transloco
-            }}</ap-button>
+            <ap-button
+              type="button"
+              class="lifecycle-action lifecycle-action--archive"
+              size="sm"
+              (click)="archive()"
+              >{{ 'admin.tournamentForm.lifecycle.archive' | transloco }}</ap-button
+            >
           }
-          <ap-button type="button" variant="ghost" (click)="duplicate()">{{
-            'admin.tournamentForm.lifecycle.duplicate' | transloco
-          }}</ap-button>
+          <ap-button
+            type="button"
+            class="lifecycle-action lifecycle-action--duplicate"
+            size="sm"
+            (click)="duplicate()"
+            >{{ 'admin.tournamentForm.lifecycle.duplicate' | transloco }}</ap-button
+          >
+        </div>
+      }
+
+      @if (lifecycleConfirm(); as action) {
+        <!-- Same backdrop-button-sibling modal pattern as the plan dialog. -->
+        <button
+          type="button"
+          class="tournament-form-page__plan-backdrop"
+          (click)="lifecycleConfirm.set(null)"
+          [attr.aria-label]="'admin.tournamentForm.lifecycle.cancel' | transloco"
+        ></button>
+        <div
+          class="tournament-form-page__plan-dialog"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="lifecycle-confirm-title"
+          aria-describedby="lifecycle-confirm-body"
+        >
+          <h2 id="lifecycle-confirm-title" class="tournament-form-page__personalization-title">
+            {{ 'admin.tournamentForm.lifecycle.confirm.' + action + '.title' | transloco }}
+          </h2>
+          <p id="lifecycle-confirm-body">
+            {{ 'admin.tournamentForm.lifecycle.confirm.' + action + '.body' | transloco }}
+          </p>
+          <div class="tournament-form-page__plan-dialog-actions">
+            <ap-button type="button" variant="ghost" (click)="lifecycleConfirm.set(null)">
+              {{ 'admin.tournamentForm.lifecycle.cancel' | transloco }}
+            </ap-button>
+            <ap-button
+              type="button"
+              class="lifecycle-action"
+              [class.lifecycle-action--publish]="action === 'publish'"
+              [class.lifecycle-action--unpublish]="action === 'unpublish'"
+              (click)="confirmLifecycle(action)"
+            >
+              {{ 'admin.tournamentForm.lifecycle.' + action | transloco }}
+            </ap-button>
+          </div>
         </div>
       }
 
       @if (isEditMode()) {
-        <section class="tournament-form-page__section">
-          <h2>{{ 'admin.tournamentForm.payment.title' | transloco }}</h2>
+        <!-- Folded by default (one line) to leave room for the rest of the page. -->
+        <details class="tournament-form-page__section tournament-form-page__fold">
+          <summary>
+            <span class="tournament-form-page__fold-title">{{
+              'admin.tournamentForm.payment.title' | transloco
+            }}</span>
+            <span class="tournament-form-page__fold-hint">{{ paymentSummary() }}</span>
+          </summary>
           @if (publicationOrdersLoading()) {
             <p>{{ 'admin.tournamentForm.payment.loading' | transloco }}</p>
           } @else if (publicationOrders().length === 0) {
@@ -145,11 +210,16 @@
               </table>
             </div>
           }
-        </section>
+        </details>
       }
 
-      <section class="tournament-form-page__section">
-        <h2>{{ 'admin.tournamentForm.plan.title' | transloco }}</h2>
+      <details class="tournament-form-page__section tournament-form-page__fold">
+        <summary>
+          <span class="tournament-form-page__fold-title">{{
+            'admin.tournamentForm.plan.title' | transloco
+          }}</span>
+          <span class="tournament-form-page__fold-hint">{{ planSummary() }}</span>
+        </summary>
         @if (subscriptionStatus(); as sub) {
           @if (sub.status === 'ACTIVE') {
             <p class="tournament-form-page__note">
@@ -228,7 +298,7 @@
             {{ 'admin.tournamentForm.plan.loading' | transloco }}
           </p>
         }
-      </section>
+      </details>
 
       @if (confirmTierChange(); as change) {
         <!-- Same backdrop-button-sibling modal pattern as the

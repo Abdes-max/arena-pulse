@@ -3452,6 +3452,14 @@ export class OrganizerTournamentWizardPage {
     }
   }
 
+  /** Publish / unpublish waits for a confirmation in a sheet, like on the web. */
+  protected readonly publishConfirm = signal<'publish' | 'unpublish' | null>(null);
+
+  protected confirmPublishAction(action: 'publish' | 'unpublish'): Promise<void> {
+    this.publishConfirm.set(null);
+    return action === 'publish' ? this.nextStep() : this.unpublish();
+  }
+
   protected async unpublish(): Promise<void> {
     if (this.submitting()) {
       return;

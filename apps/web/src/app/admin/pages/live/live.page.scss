@@ -42,21 +42,21 @@
   color: var(--ap-color-muted);
 }
 
-// One color per state, readable at a glance pitch-side: « En cours » in the
-// live color, « À suivre » in amber, « Terminé » in green.
+// One color per state, the same on the web and in the app: « En cours » in
+// orange (like a match being played), « À suivre » in blue, « Terminée » in green.
 .live-page__rotation--now {
-  border: 2px solid var(--ap-color-signal);
+  border: 2px solid var(--ap-color-warning);
 
   .live-page__rotation-header {
-    background: var(--ap-color-signal-soft);
+    background: color-mix(in srgb, var(--ap-color-warning) 12%, var(--ap-color-surface));
   }
 }
 
 .live-page__rotation--next {
-  border: 2px solid var(--ap-color-warning);
+  border: 2px solid var(--ap-color-info);
 
   .live-page__rotation-header {
-    background: color-mix(in srgb, var(--ap-color-warning) 10%, var(--ap-color-surface));
+    background: color-mix(in srgb, var(--ap-color-info) 10%, var(--ap-color-surface));
   }
 }
 
@@ -105,20 +105,21 @@
   font-size: 0.8rem;
 }
 
+// Filled badges; the text takes the card's own surface color, so it stays
+// readable on these fills in light and dark themes alike.
 .live-page__badge--done {
   background: var(--ap-color-success);
+  color: var(--ap-color-surface);
 }
 
 .live-page__badge--now {
-  background: var(--ap-color-signal);
-  color: var(--ap-color-on-signal);
+  background: var(--ap-color-warning);
+  color: var(--ap-color-surface);
 }
 
 .live-page__badge--next {
-  // Outlined: readable in light and dark themes alike.
-  border: 1px solid var(--ap-color-warning);
-  background: transparent;
-  color: var(--ap-color-warning);
+  background: var(--ap-color-info);
+  color: var(--ap-color-surface);
 }
 
 // The header's text block can shrink, so the badge stays visible.

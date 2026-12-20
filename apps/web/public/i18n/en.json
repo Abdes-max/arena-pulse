@@ -956,7 +956,18 @@
         "unpublish": "Unpublish",
         "publish": "Publish",
         "archive": "Archive",
-        "duplicate": "Duplicate"
+        "duplicate": "Duplicate",
+        "cancel": "Cancel",
+        "confirm": {
+          "publish": {
+            "title": "Publish the tournament?",
+            "body": "The tournament will be visible to the public (link and, if public, search). If your free plan is exceeded, you will be offered payment."
+          },
+          "unpublish": {
+            "title": "Unpublish the tournament?",
+            "body": "The tournament will no longer be visible to the public until you publish it again. Teams, schedule and scores are kept."
+          }
+        }
       },
       "payment": {
         "title": "Publication payment",
@@ -989,7 +1000,10 @@
         "cancel": "Cancel",
         "processing": "Redirecting…",
         "proceedToPayment": "Proceed to payment",
-        "error": "Something went wrong, please try again."
+        "error": "Something went wrong, please try again.",
+        "summaryActive": "Annual subscription until {{date}}",
+        "summaryPerUse": "Pay per tournament",
+        "summaryCurrent": "Current plan: {{plan}}"
       },
       "logo": {
         "title": "Logo",
