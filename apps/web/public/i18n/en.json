@@ -46,6 +46,7 @@
       "empty": "No tournament found.",
       "timeLabel": "Period",
       "upcoming": "Upcoming",
+      "ongoing": "Ongoing",
       "past": "Past"
     },
     "features": {
@@ -322,8 +323,9 @@
       "dateFromLabel": "From",
       "timeLabel": "Period",
       "upcoming": "Upcoming",
+      "ongoing": "Ongoing",
       "past": "Past",
-      "registrationOpen": "Registration open"
+      "registrationOpen": "Registrations"
     },
     "resultsCount": "{{count}} tournament(s) found",
     "empty": "No tournament matches your search.",
@@ -2180,6 +2182,8 @@
     }
   },
   "designSystem": {
+    "winner": "Winner",
+    "winners": "Winners",
     "upcoming": "Upcoming",
     "live": "Live",
     "finished": "Finished",

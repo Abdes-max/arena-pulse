@@ -284,6 +284,7 @@
       <ap-time-filter
         [label]="'landing.tournaments.timeLabel' | transloco"
         [upcomingLabel]="'landing.tournaments.upcoming' | transloco"
+        [ongoingLabel]="'landing.tournaments.ongoing' | transloco"
         [pastLabel]="'landing.tournaments.past' | transloco"
         [value]="timeFilter()"
         (valueChange)="timeFilter.set($event)"
@@ -341,6 +342,7 @@
               [registrationLabel]="registrationBand(t.id).label"
               [priceLabel]="registrationBand(t.id).price"
               [registrationFull]="registrationBand(t.id).full"
+              [winners]="winnersOf(t)"
             />
           </a>
         }

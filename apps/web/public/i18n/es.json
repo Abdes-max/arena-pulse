@@ -46,6 +46,7 @@
       "empty": "No se encontró ningún torneo.",
       "timeLabel": "Período",
       "upcoming": "Próximos",
+      "ongoing": "En curso",
       "past": "Pasados"
     },
     "features": {
@@ -220,8 +221,9 @@
       "dateFromLabel": "A partir de",
       "timeLabel": "Período",
       "upcoming": "Próximos",
+      "ongoing": "En curso",
       "past": "Pasados",
-      "registrationOpen": "Inscripciones abiertas"
+      "registrationOpen": "Inscripciones"
     },
     "resultsCount": "{{count}} torneo(s) encontrado(s)",
     "empty": "Ningún torneo coincide con tu búsqueda.",
@@ -2078,6 +2080,8 @@
     }
   },
   "designSystem": {
+    "winner": "Ganador",
+    "winners": "Ganadores",
     "upcoming": "Próximo",
     "live": "En directo",
     "finished": "Finalizado",

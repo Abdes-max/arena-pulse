@@ -2,6 +2,7 @@ import { Injectable, MessageEvent, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import { Observable, from, map, switchMap } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
+import { TournamentWinnersService } from './tournament-winners.service';
 import { BracketsService } from './brackets.service';
 import { CategoriesService } from './categories.service';
 import { CrossGroupQualificationRulesService } from './cross-group-qualification-rules.service';
@@ -62,15 +63,32 @@ export class PublicService {
     private readonly bracketsService: BracketsService,
     private readonly realtimeService: RealtimeService,
     private readonly crossGroupQualificationRulesService: CrossGroupQualificationRulesService,
+    private readonly tournamentWinnersService: TournamentWinnersService,
     private readonly wrappedService: WrappedService,
   ) {}
 
-  listTournaments(limit?: number) {
-    return this.tournamentsService.listPublished(limit);
+  // Each card also carries its winners (« Vainqueur » + logo) once there
+  // are some -- see TournamentWinnersService.
+  async listTournaments(limit?: number) {
+    const tournaments = await this.tournamentsService.listPublished(limit);
+    const winners = await this.tournamentWinnersService.winnersFor(
+      tournaments.map((t) => t.id),
+    );
+    return tournaments.map((t) => ({ ...t, winners: winners.get(t.id) ?? [] }));
   }
 
-  searchTournaments(params: PublicTournamentSearchParams) {
-    return this.tournamentsService.searchPublished(params);
+  async searchTournaments(params: PublicTournamentSearchParams) {
+    const result = await this.tournamentsService.searchPublished(params);
+    const winners = await this.tournamentWinnersService.winnersFor(
+      result.items.map((t) => t.id),
+    );
+    return {
+      ...result,
+      items: result.items.map((t) => ({
+        ...t,
+        winners: winners.get(t.id) ?? [],
+      })),
+    };
   }
 
   async getTournament(slug: string) {

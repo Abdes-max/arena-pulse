@@ -46,6 +46,7 @@
       "empty": "Aucun tournoi trouvé.",
       "timeLabel": "Période",
       "upcoming": "À venir",
+      "ongoing": "En cours",
       "past": "Passés"
     },
     "features": {
@@ -322,8 +323,9 @@
       "dateFromLabel": "À partir du",
       "timeLabel": "Période",
       "upcoming": "À venir",
+      "ongoing": "En cours",
       "past": "Passés",
-      "registrationOpen": "Inscriptions ouvertes"
+      "registrationOpen": "Inscriptions"
     },
     "resultsCount": "{{count}} tournoi(s) trouvé(s)",
     "empty": "Aucun tournoi ne correspond à votre recherche.",
@@ -2180,6 +2182,8 @@
     }
   },
   "designSystem": {
+    "winner": "Vainqueur",
+    "winners": "Vainqueurs",
     "upcoming": "À venir",
     "live": "En direct",
     "finished": "Terminé",

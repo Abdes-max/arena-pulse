@@ -178,3 +178,28 @@
     background: var(--ap-color-error);
   }
 }
+
+.ap-tournament-marquee__winners {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ap-color-warning);
+}
+
+.ap-tournament-marquee__winner-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--ap-radius-sm);
+  object-fit: contain;
+}
+
+.ap-tournament-marquee__winner-name {
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ap-color-fg);
+}

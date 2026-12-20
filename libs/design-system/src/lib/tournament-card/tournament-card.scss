@@ -203,3 +203,35 @@
   flex-wrap: wrap;
   gap: var(--ap-space-2);
 }
+
+.ap-tournament-card__winners {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ap-space-2);
+  margin-left: auto;
+}
+
+.ap-tournament-card__winners-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ap-color-warning);
+  white-space: nowrap;
+}
+
+.ap-tournament-card__winner-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ap-radius-sm);
+  object-fit: contain;
+  flex: none;
+}
+
+.ap-tournament-card__winner-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ap-color-fg);
+}

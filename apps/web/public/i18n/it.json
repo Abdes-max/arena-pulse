@@ -46,6 +46,7 @@
       "empty": "Nessun torneo trovato.",
       "timeLabel": "Periodo",
       "upcoming": "In arrivo",
+      "ongoing": "In corso",
       "past": "Passati"
     },
     "features": {
@@ -220,8 +221,9 @@
       "dateFromLabel": "A partire da",
       "timeLabel": "Periodo",
       "upcoming": "In arrivo",
+      "ongoing": "In corso",
       "past": "Passati",
-      "registrationOpen": "Iscrizioni aperte"
+      "registrationOpen": "Iscrizioni"
     },
     "resultsCount": "{{count}} torneo/i trovato/i",
     "empty": "Nessun torneo corrisponde alla tua ricerca.",
@@ -2078,6 +2080,8 @@
     }
   },
   "designSystem": {
+    "winner": "Vincitore",
+    "winners": "Vincitori",
     "upcoming": "In programma",
     "live": "In diretta",
     "finished": "Terminata",

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { DESIGN_SYSTEM_LABEL } from 'design-tokens';
 import { TimingPill } from '../tournament-timing/timing-pill';
 
 export interface TournamentMarqueeItem {
@@ -22,6 +23,8 @@ export interface TournamentMarqueeItem {
   registrationLabel?: string | null;
   /** Full: the registration line turns red. */
   registrationFull?: boolean;
+  /** Winners (logos resolved): « Vainqueur » + logo, else the name -- as on ap-tournament-card. */
+  winners?: { teamName: string; logoUrl: string | null }[];
 }
 
 /**
@@ -60,6 +63,13 @@ export class TournamentMarquee {
   // perceived pace regardless of how many tournaments there are. Floored so
   // a single tournament still loops at a readable, not frantic, pace.
   protected readonly duration = computed(() => Math.max(this.tournaments().length * 3.5, 12));
+
+  private readonly appLabel = inject(DESIGN_SYSTEM_LABEL, { optional: true });
+
+  protected winnersLabel(t: TournamentMarqueeItem): string {
+    const key = (t.winners?.length ?? 0) > 1 ? 'winners' : 'winner';
+    return this.appLabel?.(key) ?? (key === 'winners' ? 'Vainqueurs' : 'Vainqueur');
+  }
 
   protected accentFor(index: number): 'signal' | 'ember' {
     return index % 2 === 0 ? 'signal' : 'ember';

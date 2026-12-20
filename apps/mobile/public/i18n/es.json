@@ -18,8 +18,9 @@
       "filters": {
         "timeLabel": "Período",
         "upcoming": "Próximos",
+        "ongoing": "En curso",
         "past": "Pasados",
-        "registrationOpen": "Inscripciones abiertas"
+        "registrationOpen": "Inscripciones"
       },
       "empty": "No se encontró ningún evento.",
       "loadMore": "Cargar más",
@@ -1250,6 +1251,8 @@
     "forfeitBy": "Renuncia: {{team}}"
   },
   "designSystem": {
+    "winner": "Ganador",
+    "winners": "Ganadores",
     "upcoming": "Próximo",
     "live": "En directo",
     "finished": "Finalizado",

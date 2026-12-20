@@ -84,6 +84,8 @@ export interface PublicTournamentSummary {
   categoryNames?: string[];
   /** The organizing club (picked from the club directory), null when none is linked. */
   organizerName?: string | null;
+  /** Winners, as soon as there are some (one per competition: category / division). */
+  winners?: { teamName: string; logoUrl: string | null }[];
 }
 
 /** One row of the public directory search (`GET /public/tournaments/search`) -- unlike PublicTournamentSummary, carries the organizer's name (shown on each result card) since a directory search spans every organization, not just this site's own recent list. */
@@ -103,8 +105,8 @@ export interface PublicTournamentSearchQuery {
   sportId?: string;
   location?: string;
   dateFrom?: string;
-  /** Only events still to come (or running), or only those already over. */
-  time?: 'upcoming' | 'past';
+  /** Only events still to come, only those under way, or only those already over. */
+  time?: 'upcoming' | 'ongoing' | 'past';
   /** Only tournaments taking pre-registrations right now. */
   registration?: 'open';
   page: number;

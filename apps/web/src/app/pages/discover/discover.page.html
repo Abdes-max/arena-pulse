@@ -67,6 +67,7 @@
           class="discover-page__filter-time"
           [label]="'discover.filters.timeLabel' | transloco"
           [upcomingLabel]="'discover.filters.upcoming' | transloco"
+          [ongoingLabel]="'discover.filters.ongoing' | transloco"
           [pastLabel]="'discover.filters.past' | transloco"
           [value]="timeFilter()"
           (valueChange)="timeFilter.set($event)"
@@ -135,6 +136,7 @@
               [registrationLabel]="t.band.label"
               [priceLabel]="t.band.price"
               [registrationFull]="t.band.full"
+              [winners]="t.winners"
             />
           </a>
         }

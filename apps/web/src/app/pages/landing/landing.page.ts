@@ -13,6 +13,7 @@ import {
   TournamentMarquee,
   TimeFilter,
   TimeFilterValue,
+  tournamentTiming,
 } from 'design-system';
 import {
   LanguageCode,
@@ -139,6 +140,11 @@ export class LandingPage {
     return open ? new Set(open.keys()) : null;
   });
 
+  /** The card's winners, logos resolved. */
+  protected winnersOf(t: PublicTournamentSummary): { teamName: string; logoUrl: string | null }[] {
+    return (t.winners ?? []).map((w) => ({ ...w, logoUrl: this.logoUrl(w.logoUrl) }));
+  }
+
   /** "Inscriptions ouvertes (12/15)" / "Complet (16/16)" + price, or nulls. */
   protected registrationBand(id: string): {
     label: string | null;
@@ -157,8 +163,7 @@ export class LandingPage {
     const openIds = this.registrationOnly() ? this.openRegistrationIds() : null;
     const all = this.tournaments().filter(
       (t) =>
-        (!time || isTournamentPastPublic(t) === (time === 'past')) &&
-        (!this.registrationOnly() || !!openIds?.has(t.id)),
+        (!time || this.timeOf(t) === time) && (!this.registrationOnly() || !!openIds?.has(t.id)),
     );
     // « Inscriptions ouvertes » on: the full ones last (a team looks for a
     // place) -- same order as the directory search's own filter.
@@ -176,6 +181,16 @@ export class LandingPage {
       (t) => t.name.toLowerCase().includes(q) || t.sportName.toLowerCase().includes(q),
     );
   });
+
+  /** À venir / En cours / Passés, as the directory search reads it (same « Passés » rule). */
+  private timeOf(t: PublicTournamentSummary): 'upcoming' | 'ongoing' | 'past' {
+    if (isTournamentPastPublic(t)) {
+      return 'past';
+    }
+    return tournamentTiming(t.startDate, t.endDate, t.lastMatchDate) === 'ongoing'
+      ? 'ongoing'
+      : 'upcoming';
+  }
 
   protected toggleRegistrationOnly(): void {
     this.registrationOnly.update((on) => !on);
@@ -197,6 +212,7 @@ export class LandingPage {
         logoUrl: this.logoUrl(t.logoUrl),
         format: gameFormatLabel(t.format, t.sportName, this.gameFormatLang()) || null,
         // Same « Inscriptions ouvertes (12/15) » / « Complet » as the cards.
+        winners: this.winnersOf(t),
         registrationLabel: this.registrationBand(t.id).label,
         registrationFull: this.registrationBand(t.id).full,
       })),

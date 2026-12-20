@@ -22,15 +22,15 @@ function setup(value: TimeFilterValue) {
 }
 
 describe('TimeFilter', () => {
-  it('shows the two buttons, none pressed by default', () => {
+  it('shows the three buttons, none pressed by default', () => {
     const { buttons } = setup('');
-    expect(buttons.map((b) => b.textContent?.trim())).toEqual(['À venir', 'Passés']);
-    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false']);
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(['À venir', 'En cours', 'Passés']);
+    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false']);
   });
 
   it('marks the active one as pressed', () => {
     const { buttons } = setup('past');
-    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true']);
   });
 
   it('emits the clicked side, and clears when the active one is clicked again', () => {
@@ -39,7 +39,11 @@ describe('TimeFilter', () => {
     expect(first.host.changes).toEqual(['upcoming']);
 
     const second = setup('past');
-    second.buttons[1].click();
+    second.buttons[2].click();
     expect(second.host.changes).toEqual(['']);
+
+    const third = setup('');
+    third.buttons[1].click();
+    expect(third.host.changes).toEqual(['ongoing']);
   });
 });

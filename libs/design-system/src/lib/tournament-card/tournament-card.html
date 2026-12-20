@@ -32,7 +32,7 @@
   <!-- Chips on the left (wrapping if needed), the tag -- or the
        registration label, with its price -- always at the right end of the
        same line: the same place on every card. -->
-  @if (categories().length || format() || tag() || registrationLabel()) {
+  @if (categories().length || format() || tag() || registrationLabel() || winners().length) {
     <div class="ap-tournament-card__foot">
       <div class="ap-tournament-card__chips">
         @for (category of categories(); track category) {
@@ -51,6 +51,25 @@
           >{{ t }}
           @if (!tag() && priceLabel(); as price) {
             · <strong>{{ price }}</strong>
+          }
+        </span>
+      }
+      <!-- « Vainqueur » + the winner's logo (its name when it has none), as
+           soon as there is one -- one per competition. -->
+      @if (winners().length) {
+        <span class="ap-tournament-card__winners">
+          <span class="ap-tournament-card__winners-label">{{ winnersLabel() }}</span>
+          @for (winner of winners(); track $index) {
+            @if (winner.logoUrl) {
+              <img
+                class="ap-tournament-card__winner-logo"
+                [src]="winner.logoUrl"
+                [alt]="winner.teamName"
+                [title]="winner.teamName"
+              />
+            } @else {
+              <span class="ap-tournament-card__winner-name">{{ winner.teamName }}</span>
+            }
           }
         </span>
       }

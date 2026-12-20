@@ -501,6 +501,7 @@
         <ap-time-filter
           [label]="'tournamentEntry.published.filters.timeLabel' | transloco"
           [upcomingLabel]="'tournamentEntry.published.filters.upcoming' | transloco"
+          [ongoingLabel]="'tournamentEntry.published.filters.ongoing' | transloco"
           [pastLabel]="'tournamentEntry.published.filters.past' | transloco"
           [value]="timeFilter()"
           (valueChange)="timeFilter.set($event); expandSearch()"
@@ -564,6 +565,7 @@
               [registrationLabel]="t.band.label"
               [priceLabel]="t.band.price"
               [registrationFull]="t.band.full"
+              [winners]="t.winners"
             />
           </button>
         }

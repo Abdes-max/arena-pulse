@@ -40,6 +40,22 @@
               >{{ registration }}</span
             >
           }
+          @if (t.winners?.length) {
+            <span class="ap-tournament-marquee__winners">
+              {{ winnersLabel(t) }}
+              @for (winner of t.winners; track $index) {
+                @if (winner.logoUrl) {
+                  <img
+                    class="ap-tournament-marquee__winner-logo"
+                    [src]="winner.logoUrl"
+                    [alt]="winner.teamName"
+                  />
+                } @else {
+                  <span class="ap-tournament-marquee__winner-name">{{ winner.teamName }}</span>
+                }
+              }
+            </span>
+          }
         </span>
       </button>
     }

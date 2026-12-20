@@ -137,7 +137,7 @@ textarea {
   }
 }
 
-// Phones: "À venir", "Passés" and "Inscriptions ouvertes" on one line
+// Phones: "À venir", "En cours", "Passés" and "Inscriptions" on one line
 // (vitrine and Découvrir) -- compact pills, ap-time-filter's included through
 // its --ap-pill-* variables, and a sideways scroll rather than wrapping if a
 // language's labels run longer. Here rather than in each page's stylesheet
@@ -145,8 +145,10 @@ textarea {
 @media (max-width: 600px) {
   .landing-page__tournaments-pills,
   .discover-page__pills {
-    --ap-pill-padding: var(--ap-space-2) var(--ap-space-3);
-    --ap-pill-font-size: 0.85rem;
+    --ap-pill-padding: var(--ap-space-2) 10px;
+    --ap-pill-font-size: 0.8rem;
+    --ap-pill-gap: 6px;
+    gap: 6px;
     flex-wrap: nowrap;
     justify-content: flex-start;
     overflow-x: auto;

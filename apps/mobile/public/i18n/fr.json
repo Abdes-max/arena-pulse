@@ -18,8 +18,9 @@
       "filters": {
         "timeLabel": "Période",
         "upcoming": "À venir",
+        "ongoing": "En cours",
         "past": "Passés",
-        "registrationOpen": "Inscriptions ouvertes"
+        "registrationOpen": "Inscriptions"
       },
       "empty": "Aucun événement trouvé.",
       "loadMore": "Charger plus",
@@ -1250,6 +1251,8 @@
     "forfeitBy": "Forfait : {{team}}"
   },
   "designSystem": {
+    "winner": "Vainqueur",
+    "winners": "Vainqueurs",
     "upcoming": "À venir",
     "live": "En direct",
     "finished": "Terminé",

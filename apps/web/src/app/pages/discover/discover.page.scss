@@ -107,6 +107,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ap-space-2);
+
+  // Phones: the four pills on one line (see styles.scss, which this
+  // component rule would otherwise override).
+  @media (max-width: 600px) {
+    --ap-pill-gap: 6px;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
 }
 
 .discover-page__grid {

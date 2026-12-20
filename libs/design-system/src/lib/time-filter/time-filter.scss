@@ -4,7 +4,7 @@
 
 .ap-time-filter {
   display: inline-flex;
-  gap: var(--ap-space-2);
+  gap: var(--ap-pill-gap, var(--ap-space-2));
 }
 
 // --ap-pill-padding / --ap-pill-font-size: a compact row on a phone

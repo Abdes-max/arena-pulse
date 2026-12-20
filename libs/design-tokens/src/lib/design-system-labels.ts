@@ -8,6 +8,8 @@ export type DesignSystemLabelKey =
   | 'upcoming'
   | 'ongoing'
   | 'past'
+  | 'winner'
+  | 'winners'
   | 'live'
   | 'finished'
   | 'postponed'
