@@ -436,12 +436,14 @@ ap-tournament-marquee {
 // its --ap-pill-* variables), sideways scroll rather than wrapping if a
 // language's labels ever run longer.
 .tournament-entry-page__pills {
-  --ap-pill-padding: calc(var(--ap-space-3) + 2px) var(--ap-space-3);
-  --ap-pill-font-size: 0.85rem;
+  // Four pills (À venir, En cours, Passés, Inscriptions) on one line.
+  --ap-pill-padding: calc(var(--ap-space-3) + 2px) 10px;
+  --ap-pill-font-size: 0.8rem;
+  --ap-pill-gap: 6px;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: var(--ap-space-2);
+  gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
 

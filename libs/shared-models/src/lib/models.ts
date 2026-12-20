@@ -103,8 +103,8 @@ export interface PublicTournamentSearchQuery {
   sportId?: string;
   location?: string;
   dateFrom?: string;
-  /** Only events still to come (or running), or only those already over. */
-  time?: 'upcoming' | 'past';
+  /** Only events still to come, only those under way, or only those already over. */
+  time?: 'upcoming' | 'ongoing' | 'past';
   /** Only tournaments taking pre-registrations right now. */
   registration?: 'open';
   page: number;

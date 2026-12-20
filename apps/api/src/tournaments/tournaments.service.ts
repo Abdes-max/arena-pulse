@@ -1837,8 +1837,13 @@ export class TournamentsService {
       const info = registration.get(id);
       return !!info && info.total !== null && info.taken >= info.total;
     };
+    // « Inscriptions » filter: only the ones still taking teams (none once a
+    // match has started, see registrationCardInfo), the full ones last.
+    const stillOpen = fullLast
+      ? found.filter((tournament) => registration.has(tournament.id))
+      : found;
     const tournaments = fullLast
-      ? [...found]
+      ? [...stillOpen]
           .sort((a, b) => Number(isFull(a.id)) - Number(isFull(b.id)))
           .slice((page - 1) * pageSize, page * pageSize)
       : found;
@@ -1849,7 +1854,7 @@ export class TournamentsService {
         organizerName: this.organizerName(tournament, organizerClubNames),
         registration: registration.get(tournament.id) ?? null,
       })),
-      total,
+      total: fullLast ? stillOpen.length : total,
     };
   }
 
@@ -1942,7 +1947,52 @@ export class TournamentsService {
         currency: string;
       }
     >();
+    // Once a match has started (live, played or forfeited) the tournament
+    // takes no more teams: no « Inscriptions ouvertes » / « Complet » band.
+    const started = await this.prisma.match.findMany({
+      where: {
+        status: { in: ['LIVE', 'COMPLETED', 'FORFEITED'] },
+        OR: [
+          {
+            group: {
+              phase: {
+                category: { tournamentId: { in: openOnes.map((t) => t.id) } },
+              },
+            },
+          },
+          {
+            knockoutBracket: {
+              phase: {
+                category: { tournamentId: { in: openOnes.map((t) => t.id) } },
+              },
+            },
+          },
+        ],
+      },
+      select: {
+        group: {
+          select: {
+            phase: { select: { category: { select: { tournamentId: true } } } },
+          },
+        },
+        knockoutBracket: {
+          select: {
+            phase: { select: { category: { select: { tournamentId: true } } } },
+          },
+        },
+      },
+    });
+    const startedIds = new Set(
+      started.map(
+        (match) =>
+          match.group?.phase.category.tournamentId ??
+          match.knockoutBracket?.phase.category.tournamentId,
+      ),
+    );
     for (const tournament of openOnes) {
+      if (startedIds.has(tournament.id)) {
+        continue;
+      }
       const open =
         (!tournament.registrationOpensAt ||
           tournament.registrationOpensAt.getTime() <= now) &&

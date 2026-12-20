@@ -57,8 +57,11 @@ export class PublicController {
       sportId,
       location,
       dateFrom,
-      // Anything else than the two known values means no time filter.
-      time: time === 'upcoming' || time === 'past' ? time : undefined,
+      // Anything else than the known values means no time filter.
+      time:
+        time === 'upcoming' || time === 'ongoing' || time === 'past'
+          ? time
+          : undefined,
       registration: registration === 'open' ? 'open' : undefined,
       page: page ? Number(page) : undefined,
       pageSize: pageSize ? Number(pageSize) : undefined,

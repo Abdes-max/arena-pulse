@@ -13,6 +13,7 @@ import {
   TournamentMarquee,
   TimeFilter,
   TimeFilterValue,
+  tournamentTiming,
 } from 'design-system';
 import {
   LanguageCode,
@@ -157,8 +158,7 @@ export class LandingPage {
     const openIds = this.registrationOnly() ? this.openRegistrationIds() : null;
     const all = this.tournaments().filter(
       (t) =>
-        (!time || isTournamentPastPublic(t) === (time === 'past')) &&
-        (!this.registrationOnly() || !!openIds?.has(t.id)),
+        (!time || this.timeOf(t) === time) && (!this.registrationOnly() || !!openIds?.has(t.id)),
     );
     // « Inscriptions ouvertes » on: the full ones last (a team looks for a
     // place) -- same order as the directory search's own filter.
@@ -176,6 +176,16 @@ export class LandingPage {
       (t) => t.name.toLowerCase().includes(q) || t.sportName.toLowerCase().includes(q),
     );
   });
+
+  /** À venir / En cours / Passés, as the directory search reads it (same « Passés » rule). */
+  private timeOf(t: PublicTournamentSummary): 'upcoming' | 'ongoing' | 'past' {
+    if (isTournamentPastPublic(t)) {
+      return 'past';
+    }
+    return tournamentTiming(t.startDate, t.endDate, t.lastMatchDate) === 'ongoing'
+      ? 'ongoing'
+      : 'upcoming';
+  }
 
   protected toggleRegistrationOnly(): void {
     this.registrationOnly.update((on) => !on);

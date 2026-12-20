@@ -13,12 +13,24 @@ describe('publicTimeWhere', () => {
     });
   });
 
-  it('upcoming: ends today or later, or has no date at all', () => {
-    expect(publicTimeWhere('upcoming', now)).toEqual({
+  const tomorrowStart = new Date('2026-11-11T00:00:00');
+
+  it('ongoing: started (today or before) and not over yet', () => {
+    expect(publicTimeWhere('ongoing', now)).toEqual({
+      startDate: { lt: tomorrowStart },
       OR: [
         { endDate: { gte: todayStart } },
         { endDate: null, startDate: { gte: todayStart } },
-        { endDate: null, startDate: null },
+      ],
+    });
+  });
+
+  it('upcoming: starts after today, or has no start date and is not over', () => {
+    expect(publicTimeWhere('upcoming', now)).toEqual({
+      OR: [
+        { startDate: { gte: tomorrowStart } },
+        { startDate: null, endDate: { gte: todayStart } },
+        { startDate: null, endDate: null },
       ],
     });
   });

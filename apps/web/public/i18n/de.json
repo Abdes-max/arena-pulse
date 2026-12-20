@@ -46,6 +46,7 @@
       "empty": "Kein Turnier gefunden.",
       "timeLabel": "Zeitraum",
       "upcoming": "Bevorstehend",
+      "ongoing": "Laufend",
       "past": "Vergangen"
     },
     "features": {
@@ -220,8 +221,9 @@
       "dateFromLabel": "Ab",
       "timeLabel": "Zeitraum",
       "upcoming": "Bevorstehend",
+      "ongoing": "Laufend",
       "past": "Vergangen",
-      "registrationOpen": "Anmeldung offen"
+      "registrationOpen": "Anmeldungen"
     },
     "resultsCount": "{{count}} Turnier(e) gefunden",
     "empty": "Kein Turnier entspricht Ihrer Suche.",

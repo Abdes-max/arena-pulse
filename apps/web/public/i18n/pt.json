@@ -46,6 +46,7 @@
       "empty": "Nenhum torneio encontrado.",
       "timeLabel": "Período",
       "upcoming": "Próximos",
+      "ongoing": "A decorrer",
       "past": "Passados"
     },
     "features": {
@@ -220,8 +221,9 @@
       "dateFromLabel": "A partir de",
       "timeLabel": "Período",
       "upcoming": "Próximos",
+      "ongoing": "A decorrer",
       "past": "Passados",
-      "registrationOpen": "Inscrições abertas"
+      "registrationOpen": "Inscrições"
     },
     "resultsCount": "{{count}} torneio(s) encontrado(s)",
     "empty": "Nenhum torneio corresponde à sua pesquisa.",

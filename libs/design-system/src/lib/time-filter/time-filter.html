@@ -10,6 +10,14 @@
   <button
     type="button"
     class="ap-time-filter__button"
+    [attr.aria-pressed]="value() === 'ongoing'"
+    (click)="toggle('ongoing')"
+  >
+    {{ ongoingLabel() }}
+  </button>
+  <button
+    type="button"
+    class="ap-time-filter__button"
     [attr.aria-pressed]="value() === 'past'"
     (click)="toggle('past')"
   >

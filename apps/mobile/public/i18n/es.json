@@ -18,8 +18,9 @@
       "filters": {
         "timeLabel": "Período",
         "upcoming": "Próximos",
+        "ongoing": "En curso",
         "past": "Pasados",
-        "registrationOpen": "Inscripciones abiertas"
+        "registrationOpen": "Inscripciones"
       },
       "empty": "No se encontró ningún evento.",
       "loadMore": "Cargar más",

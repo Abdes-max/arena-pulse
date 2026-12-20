@@ -18,8 +18,9 @@
       "filters": {
         "timeLabel": "Period",
         "upcoming": "Upcoming",
+        "ongoing": "Ongoing",
         "past": "Past",
-        "registrationOpen": "Registration open"
+        "registrationOpen": "Registrations"
       },
       "empty": "No event found.",
       "loadMore": "Load more",
