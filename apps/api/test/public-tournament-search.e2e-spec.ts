@@ -215,4 +215,58 @@ describe('Public tournament directory search (e2e)', () => {
     expect(body2.total).toBe(2);
     expect(body1.items).not.toEqual(body2.items);
   });
+
+  it('counts the places taken as the teams in the tournament, the organizer-added ones included', async () => {
+    const sportRes = await request(app.getHttpServer())
+      .get('/api/v1/sports')
+      .expect(200);
+    const sportId = (
+      sportRes.body as { id: string; scoreFormat: string }[]
+    ).find((sport) => sport.scoreFormat === 'GOALS')!.id;
+    const { tournamentId, slug } = await registerAndPublishTournament(
+      'full@example.com',
+      'Full Org',
+      { name: 'Coupe Pleine', sportId },
+    );
+    await prisma.tournament.update({
+      where: { id: tournamentId },
+      data: { registrationsOpen: true },
+    });
+    await prisma.team.deleteMany({ where: { tournamentId } });
+    const categories = await prisma.category.findMany({
+      where: { tournamentId },
+    });
+    await prisma.category.updateMany({
+      where: { tournamentId },
+      data: { maxTeams: null },
+    });
+    await prisma.category.update({
+      where: { id: categories[0].id },
+      data: { maxTeams: 3 },
+    });
+    await prisma.category.deleteMany({
+      where: { tournamentId, id: { not: categories[0].id } },
+    });
+    // Two teams the organizer typed in (no registration request) and one
+    // unclaimed quick-plateau slot, which holds no place.
+    await prisma.team.createMany({
+      data: ['Lions', 'Tigres', 'Équipe 3'].map((name) => ({
+        tournamentId,
+        categoryId: categories[0].id,
+        name,
+      })),
+    });
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/public/tournaments/search?registration=open')
+      .expect(200);
+    const item = (
+      res.body as {
+        items: { slug: string; registration: unknown }[];
+      }
+    ).items.find((i) => i.slug === slug);
+    expect(item?.registration).toEqual(
+      expect.objectContaining({ taken: 2, total: 3 }),
+    );
+  });
 });

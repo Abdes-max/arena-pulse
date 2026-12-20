@@ -1904,17 +1904,23 @@ export class TournamentsService {
         }
       >();
     }
-    const taken = await this.prisma.registration.groupBy({
-      by: ['tournamentId'],
-      where: {
-        tournamentId: { in: tournamentIds },
-        status: { in: ['CONFIRMED', 'PAID'] },
-      },
-      _count: { _all: true },
+    // Places taken = the teams actually in the tournament, the organizer's
+    // own additions included -- same count as the tournament page's own
+    // registration block (RegistrationsService.placesTaken); the quick
+    // plateau's « Équipe N » slots hold no place.
+    const teams = await this.prisma.team.findMany({
+      where: { tournamentId: { in: openOnes.map((t) => t.id) } },
+      select: { tournamentId: true, name: true },
     });
-    const takenBy = new Map(
-      taken.map((row) => [row.tournamentId, row._count._all]),
-    );
+    const takenBy = new Map<string, number>();
+    for (const team of teams) {
+      if (placeholderTeamNumber(team.name) === null) {
+        takenBy.set(
+          team.tournamentId,
+          (takenBy.get(team.tournamentId) ?? 0) + 1,
+        );
+      }
+    }
     const info = new Map<
       string,
       {

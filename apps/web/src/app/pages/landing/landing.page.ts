@@ -58,7 +58,7 @@ const DEFAULT_SPORT_DESCRIPTION_KEY = 'landing.sports.description.default';
 
 import { GameFormatPipe } from '../../shared/game-format.pipe';
 
-import { gameFormatLabel } from 'shared-models';
+import { gameFormatLabel, PublicTournamentDirectoryItem, registrationCard } from 'shared-models';
 @Component({
   selector: 'app-landing-page',
   imports: [
@@ -129,7 +129,28 @@ export class LandingPage {
   // list to the tournaments taking pre-registrations right now. Their ids
   // come from the directory search, fetched the first time the pill is on.
   protected readonly registrationOnly = signal(false);
-  protected readonly openRegistrationIds = signal<Set<string> | null>(null);
+  // Same directory search also gives each one's places (taken/total) and
+  // price: the cards show the same band as the Découvrir page.
+  private readonly openRegistrations = signal<Map<string, PublicTournamentDirectoryItem> | null>(
+    null,
+  );
+  protected readonly openRegistrationIds = computed(() => {
+    const open = this.openRegistrations();
+    return open ? new Set(open.keys()) : null;
+  });
+
+  /** "Inscriptions ouvertes (12/15)" / "Complet (16/16)" + price, or nulls. */
+  protected registrationBand(id: string): {
+    label: string | null;
+    price: string | null;
+    full: boolean;
+  } {
+    const item = this.openRegistrations()?.get(id);
+    const lang = this.languageService.language();
+    return item
+      ? registrationCard(item, (key, params) => this.transloco.translate(key, params, lang), lang)
+      : { label: null, price: null, full: false };
+  }
 
   protected readonly filteredTournaments = computed(() => {
     const time = this.timeFilter();
@@ -179,8 +200,8 @@ export class LandingPage {
   constructor() {
     void this.api
       .searchTournaments({ registration: 'open', page: 1, pageSize: 50 })
-      .then((result) => this.openRegistrationIds.set(new Set(result.items.map((t) => t.id))))
-      .catch(() => this.openRegistrationIds.set(new Set()));
+      .then((result) => this.openRegistrations.set(new Map(result.items.map((t) => [t.id, t]))))
+      .catch(() => this.openRegistrations.set(new Map()));
     const tournamentsLoaded = this.api
       .listTournaments(50)
       .then((tournaments) => this.tournaments.set(tournaments));
