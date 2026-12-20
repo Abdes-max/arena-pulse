@@ -366,6 +366,8 @@
         </p>
       } @else if (ranking.value?.length) {
         @if (podium(); as p) {
+          <!-- Golden glitter each time the final ranking opens. -->
+          <ap-sparkles />
           <div class="standings-page__podium">
             <div class="standings-page__podium-step standings-page__podium-step--2">
               <span class="standings-page__podium-rank">2</span>

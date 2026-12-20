@@ -19,6 +19,7 @@ import {
   MatchCard,
   MatchCardTeam,
   MatchCardVariant,
+  Sparkles,
   Tabs,
 } from 'design-system';
 import { AssetUrlService, PublicApiService } from 'api-client';
@@ -110,7 +111,7 @@ export type StandingsView = 'pools' | 'knockout' | 'final';
 
 @Component({
   selector: 'app-standings-scope',
-  imports: [Badge, BracketMatch, MatchCard, DecimalPipe, Tabs, TranslocoPipe],
+  imports: [Badge, BracketMatch, DecimalPipe, MatchCard, Sparkles, Tabs, TranslocoPipe],
   templateUrl: './standings.page.html',
   styleUrl: './standings.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
