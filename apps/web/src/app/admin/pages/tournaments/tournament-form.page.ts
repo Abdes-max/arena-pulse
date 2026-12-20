@@ -329,6 +329,60 @@ export class TournamentFormPage {
   // midPriceCents()/highPriceCents() rather than the landing page's static
   // "25 €"/"80 €" strings, so it never drifts from what's actually
   // configured server-side.
+  // One-line summaries shown while the payment and plan blocks are folded.
+  protected readonly paymentSummary = computed(() => {
+    const lang = this.languageService.language();
+    const t = (key: string) => this.transloco.translate(key, {}, lang);
+    if (this.publicationOrdersLoading()) {
+      return '';
+    }
+    const latest = [...this.publicationOrders()].sort((a, b) =>
+      (b.paidAt ?? b.createdAt).localeCompare(a.paidAt ?? a.createdAt),
+    )[0];
+    if (!latest) {
+      return t('admin.tournamentForm.payment.never');
+    }
+    const status =
+      latest.status !== 'PAID'
+        ? t('admin.tournamentForm.payment.pending')
+        : latest.tierCents > 0
+          ? t('admin.tournamentForm.payment.paid')
+          : t('admin.tournamentForm.payment.free');
+    return [
+      this.formatDate(latest.paidAt ?? latest.createdAt),
+      this.tierLabelForOrder(latest),
+      this.formatAmount(latest.amountCents, latest.currency),
+      status,
+    ].join(' · ');
+  });
+
+  protected readonly planSummary = computed(() => {
+    const lang = this.languageService.language();
+    const sub = this.subscriptionStatus();
+    if (!sub) {
+      return '';
+    }
+    if (sub.status === 'ACTIVE') {
+      return this.transloco.translate(
+        'admin.tournamentForm.plan.summaryActive',
+        { date: this.formatDate(sub.expiresAt) },
+        lang,
+      );
+    }
+    if (sub.status === 'PENDING_PAYMENT') {
+      return this.transloco.translate('admin.tournamentForm.plan.pending', {}, lang);
+    }
+    if (!this.isEditMode()) {
+      return this.transloco.translate('admin.tournamentForm.plan.summaryPerUse', {}, lang);
+    }
+    const current = this.planCards().find((card) => card.tier === this.currentTierCode());
+    return this.transloco.translate(
+      'admin.tournamentForm.plan.summaryCurrent',
+      { plan: current?.name ?? '' },
+      lang,
+    );
+  });
+
   protected readonly planCards = computed(() => {
     const lang = this.languageService.language();
     const t = (key: string) => this.transloco.translate(key, {}, lang);
@@ -811,6 +865,14 @@ export class TournamentFormPage {
       }
     }
     return 'admin.tournamentForm.errors.generic';
+  }
+
+  /** Publish / unpublish waits for a confirmation in a popup. */
+  protected readonly lifecycleConfirm = signal<'publish' | 'unpublish' | null>(null);
+
+  protected confirmLifecycle(action: 'publish' | 'unpublish'): Promise<void> {
+    this.lifecycleConfirm.set(null);
+    return action === 'publish' ? this.publish() : this.unpublish();
   }
 
   protected unpublish(): Promise<void> {

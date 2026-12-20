@@ -48,9 +48,62 @@
 
 .tournament-form-page__lifecycle {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--ap-space-3);
   margin-bottom: var(--ap-space-4);
+}
+
+// One color per status action, the same as in the app: publish in green,
+// unpublish in orange, archive in grey, unarchive/duplicate in blue. The text
+// takes the surface color so it stays readable on these fills in both themes.
+.lifecycle-action {
+  --ap-button-primary-fg: var(--ap-color-surface);
+  --ap-button-primary-glow: transparent;
+}
+
+.lifecycle-action--publish {
+  --ap-button-primary-bg: var(--ap-color-success);
+}
+
+.lifecycle-action--unpublish {
+  --ap-button-primary-bg: var(--ap-color-warning);
+}
+
+.lifecycle-action--archive {
+  --ap-button-primary-bg: var(--ap-color-muted);
+}
+
+.lifecycle-action--unarchive,
+.lifecycle-action--duplicate {
+  --ap-button-primary-bg: var(--ap-color-info);
+}
+
+// Payment and plan: one line each until opened.
+.tournament-form-page .tournament-form-page__fold {
+  padding-block: var(--ap-space-3);
+
+  > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--ap-space-1) var(--ap-space-3);
+    cursor: pointer;
+  }
+
+  &[open] > summary {
+    margin-bottom: var(--ap-space-3);
+  }
+}
+
+.tournament-form-page__fold-title {
+  font-family: var(--ap-font-heading);
+  font-weight: 700;
+}
+
+.tournament-form-page__fold-hint {
+  color: var(--ap-color-muted);
+  font-size: 0.85rem;
 }
 
 .tournament-form-page__form {

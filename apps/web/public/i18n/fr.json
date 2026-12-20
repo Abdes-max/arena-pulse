@@ -956,7 +956,18 @@
         "unpublish": "Dépublier",
         "publish": "Publier",
         "archive": "Archiver",
-        "duplicate": "Dupliquer"
+        "duplicate": "Dupliquer",
+        "cancel": "Annuler",
+        "confirm": {
+          "publish": {
+            "title": "Publier le tournoi ?",
+            "body": "Le tournoi sera visible par le public (lien et, s'il est public, recherche). Si votre offre gratuite est dépassée, le paiement vous sera proposé."
+          },
+          "unpublish": {
+            "title": "Dépublier le tournoi ?",
+            "body": "Le tournoi ne sera plus visible par le public tant que vous ne l'aurez pas republié. Les équipes, le calendrier et les scores sont conservés."
+          }
+        }
       },
       "payment": {
         "title": "Paiement de publication",
@@ -989,7 +1000,10 @@
         "cancel": "Annuler",
         "processing": "Redirection…",
         "proceedToPayment": "Passer au paiement",
-        "error": "Une erreur est survenue, merci de réessayer."
+        "error": "Une erreur est survenue, merci de réessayer.",
+        "summaryActive": "Abonnement annuel jusqu'au {{date}}",
+        "summaryPerUse": "Facturation à l'acte",
+        "summaryCurrent": "Plan actuel : {{plan}}"
       },
       "logo": {
         "title": "Logo",

@@ -854,7 +854,18 @@
         "unpublish": "Despublicar",
         "publish": "Publicar",
         "archive": "Arquivar",
-        "duplicate": "Duplicar"
+        "duplicate": "Duplicar",
+        "cancel": "Cancelar",
+        "confirm": {
+          "publish": {
+            "title": "Publicar o torneio?",
+            "body": "O torneio ficará visível ao público (link e, se for público, pesquisa). Se a sua oferta gratuita for ultrapassada, ser-lhe-á proposto o pagamento."
+          },
+          "unpublish": {
+            "title": "Despublicar o torneio?",
+            "body": "O torneio deixará de estar visível ao público até o voltar a publicar. As equipas, o calendário e os resultados são mantidos."
+          }
+        }
       },
       "payment": {
         "title": "Pagamento de publicação",
@@ -887,7 +898,10 @@
         "cancel": "Cancelar",
         "processing": "A redirecionar…",
         "proceedToPayment": "Avançar para o pagamento",
-        "error": "Ocorreu um erro, tente novamente."
+        "error": "Ocorreu um erro, tente novamente.",
+        "summaryActive": "Subscrição anual até {{date}}",
+        "summaryPerUse": "Pagamento por torneio",
+        "summaryCurrent": "Plano atual: {{plan}}"
       },
       "logo": {
         "title": "Logótipo",

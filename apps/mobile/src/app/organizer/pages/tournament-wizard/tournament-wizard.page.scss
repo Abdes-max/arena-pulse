@@ -958,21 +958,6 @@ ion-title {
   gap: var(--ap-space-2);
 }
 
-.wizard-page__status-chip {
-  padding: var(--ap-space-1) var(--ap-space-3);
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  background: var(--ap-color-surface);
-  border: var(--ap-border-width) solid var(--ap-color-border);
-
-  &[data-status='PUBLISHED'] {
-    color: var(--ap-color-signal-text);
-    background: var(--ap-color-signal-soft);
-    border-color: transparent;
-  }
-}
-
 // ---- Calendrier board: slots per field, drag & drop (same as the web) ----
 .wizard-page__field {
   display: flex;

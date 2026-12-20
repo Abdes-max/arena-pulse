@@ -42,6 +42,32 @@
   color: var(--ap-color-muted);
 }
 
+// One color per state, the same on the web and in the app: « En cours » in
+// orange (like a match being played), « À suivre » in blue, « Terminée » in green.
+.live-page__rotation--now {
+  border: 2px solid var(--ap-color-warning);
+
+  .live-page__rotation-header {
+    background: color-mix(in srgb, var(--ap-color-warning) 12%, var(--ap-color-surface));
+  }
+}
+
+.live-page__rotation--next {
+  border: 2px solid var(--ap-color-info);
+
+  .live-page__rotation-header {
+    background: color-mix(in srgb, var(--ap-color-info) 10%, var(--ap-color-surface));
+  }
+}
+
+.live-page__rotation--done {
+  border-color: var(--ap-color-success);
+
+  .live-page__rotation-header {
+    background: color-mix(in srgb, var(--ap-color-success) 8%, var(--ap-color-surface));
+  }
+}
+
 .live-page__rotation-header {
   display: flex;
   width: 100%;
@@ -79,8 +105,30 @@
   font-size: 0.8rem;
 }
 
+// Filled badges; the text takes the card's own surface color, so it stays
+// readable on these fills in light and dark themes alike.
 .live-page__badge--done {
   background: var(--ap-color-success);
+  color: var(--ap-color-surface);
+}
+
+.live-page__badge--now {
+  background: var(--ap-color-warning);
+  color: var(--ap-color-surface);
+}
+
+.live-page__badge--next {
+  background: var(--ap-color-info);
+  color: var(--ap-color-surface);
+}
+
+// The header's text block can shrink, so the badge stays visible.
+.live-page__rotation-header > span:first-child {
+  min-width: 0;
+}
+
+.live-page__badge {
+  flex-shrink: 0;
 }
 
 .live-page__matches {
@@ -92,6 +140,9 @@
 
 .live-page__match {
   display: grid;
+  // minmax(0, 1fr): a long team name can't widen the card and push the
+  // + button out of view.
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ap-space-2);
   padding-top: var(--ap-space-3);
   border-top: 1px solid var(--ap-color-border);
@@ -110,10 +161,15 @@
 }
 
 .live-page__team {
+  // Up to two lines, then cut with « … »: the score buttons always keep their place.
+  display: -webkit-box;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   font-size: 1.1rem;
 }
 

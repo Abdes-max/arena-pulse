@@ -455,6 +455,17 @@
           "iosOfferButton": "Use the 50% off code",
           "iosOfferDone": "The code is copied: paste it in the Apple window. Once redeemed, confirm here.",
           "iosOfferConfirm": "I've used the code"
+        },
+        "confirm": {
+          "cancel": "Cancel",
+          "publish": {
+            "title": "Publish the tournament?",
+            "body": "The tournament will be visible to the public (link and, if public, search). If your free plan is exceeded, you will be offered payment."
+          },
+          "unpublish": {
+            "title": "Unpublish the tournament?",
+            "body": "The tournament will no longer be visible to the public until you publish it again. Teams, schedule and scores are kept."
+          }
         }
       },
       "done": {

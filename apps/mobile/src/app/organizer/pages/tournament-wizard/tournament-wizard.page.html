@@ -1340,7 +1340,7 @@
               @if (currentStatus() === 'ARCHIVED') {
                 <ap-button
                   type="button"
-                  variant="secondary"
+                  class="lifecycle-action lifecycle-action--unarchive"
                   size="sm"
                   [disabled]="submitting()"
                   (click)="setArchived(false)"
@@ -1349,7 +1349,7 @@
               } @else {
                 <ap-button
                   type="button"
-                  variant="ghost"
+                  class="lifecycle-action lifecycle-action--archive"
                   size="sm"
                   [disabled]="submitting()"
                   (click)="setArchived(true)"
@@ -1420,10 +1420,10 @@
             }
             <ap-button
               type="button"
-              variant="secondary"
+              class="lifecycle-action lifecycle-action--unpublish"
               [fullWidth]="true"
               [disabled]="submitting()"
-              (click)="unpublish()"
+              (click)="publishConfirm.set('unpublish')"
             >
               {{ 'organizer.wizard.publish.unpublish' | transloco }}
             </ap-button>
@@ -1670,13 +1670,67 @@
     <ap-button
       type="button"
       class="wizard-page__footer-next"
+      [class.lifecycle-action]="step() === 5"
+      [class.lifecycle-action--publish]="step() === 5"
       [fullWidth]="true"
       [disabled]="!canAdvance() || submitting()"
-      (click)="nextStep()"
+      (click)="step() === 5 ? publishConfirm.set('publish') : nextStep()"
     >
       {{ footerNextLabel() | transloco }}
     </ap-button>
   </ion-footer>
+}
+
+@if (publishConfirm(); as action) {
+  <!-- Publish / unpublish: confirmed first, like on the web. -->
+  <button
+    type="button"
+    class="ap-tier-backdrop"
+    tabindex="-1"
+    (click)="publishConfirm.set(null)"
+    [attr.aria-label]="'organizer.wizard.publish.confirm.cancel' | transloco"
+  ></button>
+  <div
+    class="ap-tier-sheet"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="wizard-publish-confirm-title"
+    aria-describedby="wizard-publish-confirm-body"
+    tabindex="-1"
+    (keydown.escape)="publishConfirm.set(null)"
+  >
+    <span class="ap-tier-sheet__grabber" aria-hidden="true"></span>
+    <h2 id="wizard-publish-confirm-title" class="ap-tier-sheet__title">
+      {{ 'organizer.wizard.publish.confirm.' + action + '.title' | transloco }}
+    </h2>
+    <p id="wizard-publish-confirm-body" class="ap-tier-sheet__body">
+      {{ 'organizer.wizard.publish.confirm.' + action + '.body' | transloco }}
+    </p>
+    <div class="ap-tier-sheet__actions">
+      <ap-button
+        type="button"
+        class="lifecycle-action"
+        [class.lifecycle-action--publish]="action === 'publish'"
+        [class.lifecycle-action--unpublish]="action === 'unpublish'"
+        [fullWidth]="true"
+        [disabled]="submitting()"
+        (click)="confirmPublishAction(action)"
+      >
+        {{
+          (action === 'publish' ? footerNextLabel() : 'organizer.wizard.publish.unpublish')
+            | transloco
+        }}
+      </ap-button>
+      <ap-button
+        type="button"
+        variant="ghost"
+        [fullWidth]="true"
+        (click)="publishConfirm.set(null)"
+      >
+        {{ 'organizer.wizard.publish.confirm.cancel' | transloco }}
+      </ap-button>
+    </div>
+  </div>
 }
 
 @if (tierModal(); as tier) {

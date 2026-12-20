@@ -854,7 +854,18 @@
         "unpublish": "Despublicar",
         "publish": "Publicar",
         "archive": "Archivar",
-        "duplicate": "Duplicar"
+        "duplicate": "Duplicar",
+        "cancel": "Cancelar",
+        "confirm": {
+          "publish": {
+            "title": "¿Publicar el torneo?",
+            "body": "El torneo será visible para el público (enlace y, si es público, búsqueda). Si se supera su oferta gratuita, se le propondrá el pago."
+          },
+          "unpublish": {
+            "title": "¿Despublicar el torneo?",
+            "body": "El torneo dejará de ser visible para el público hasta que lo vuelva a publicar. Se conservan los equipos, el calendario y los resultados."
+          }
+        }
       },
       "payment": {
         "title": "Pago de publicación",
@@ -887,7 +898,10 @@
         "cancel": "Cancelar",
         "processing": "Redirigiendo…",
         "proceedToPayment": "Continuar al pago",
-        "error": "Se ha producido un error, inténtalo de nuevo."
+        "error": "Se ha producido un error, inténtalo de nuevo.",
+        "summaryActive": "Suscripción anual hasta el {{date}}",
+        "summaryPerUse": "Pago por torneo",
+        "summaryCurrent": "Plan actual: {{plan}}"
       },
       "logo": {
         "title": "Logo",
