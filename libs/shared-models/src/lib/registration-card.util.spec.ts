@@ -33,4 +33,21 @@ describe('registrationCard', () => {
       full: false,
     });
   });
+
+  it('no count when the tournament has several categories', () => {
+    const item = (taken: number) => ({
+      categoryNames: ['U11', 'U13'],
+      registration: { taken, total: 16, feeCents: null, currency: 'eur' },
+    });
+    expect(registrationCard(item(10), translate, 'fr')).toEqual({
+      label: 'registrationCard.openNoLimit',
+      price: null,
+      full: false,
+    });
+    expect(registrationCard(item(16), translate, 'fr')).toEqual({
+      label: 'registrationCard.fullNoCount',
+      price: null,
+      full: true,
+    });
+  });
 });

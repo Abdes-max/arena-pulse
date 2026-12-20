@@ -58,7 +58,7 @@ const DEFAULT_SPORT_DESCRIPTION_KEY = 'landing.sports.description.default';
 
 import { GameFormatPipe } from '../../shared/game-format.pipe';
 
-import { gameFormatLabel } from 'shared-models';
+import { gameFormatLabel, PublicTournamentDirectoryItem, registrationCard } from 'shared-models';
 @Component({
   selector: 'app-landing-page',
   imports: [
@@ -129,7 +129,28 @@ export class LandingPage {
   // list to the tournaments taking pre-registrations right now. Their ids
   // come from the directory search, fetched the first time the pill is on.
   protected readonly registrationOnly = signal(false);
-  protected readonly openRegistrationIds = signal<Set<string> | null>(null);
+  // Same directory search also gives each one's places (taken/total) and
+  // price: the cards show the same band as the Découvrir page.
+  private readonly openRegistrations = signal<Map<string, PublicTournamentDirectoryItem> | null>(
+    null,
+  );
+  protected readonly openRegistrationIds = computed(() => {
+    const open = this.openRegistrations();
+    return open ? new Set(open.keys()) : null;
+  });
+
+  /** "Inscriptions ouvertes (12/15)" / "Complet (16/16)" + price, or nulls. */
+  protected registrationBand(id: string): {
+    label: string | null;
+    price: string | null;
+    full: boolean;
+  } {
+    const item = this.openRegistrations()?.get(id);
+    const lang = this.languageService.language();
+    return item
+      ? registrationCard(item, (key, params) => this.transloco.translate(key, params, lang), lang)
+      : { label: null, price: null, full: false };
+  }
 
   protected readonly filteredTournaments = computed(() => {
     const time = this.timeFilter();
@@ -139,11 +160,19 @@ export class LandingPage {
         (!time || isTournamentPastPublic(t) === (time === 'past')) &&
         (!this.registrationOnly() || !!openIds?.has(t.id)),
     );
+    // « Inscriptions ouvertes » on: the full ones last (a team looks for a
+    // place) -- same order as the directory search's own filter.
+    const sorted = this.registrationOnly()
+      ? [...all].sort(
+          (a, b) =>
+            Number(this.registrationBand(a.id).full) - Number(this.registrationBand(b.id).full),
+        )
+      : all;
     const q = this.query().trim().toLowerCase();
     if (!q) {
-      return all;
+      return sorted;
     }
-    return all.filter(
+    return sorted.filter(
       (t) => t.name.toLowerCase().includes(q) || t.sportName.toLowerCase().includes(q),
     );
   });
@@ -167,6 +196,9 @@ export class LandingPage {
         ...t,
         logoUrl: this.logoUrl(t.logoUrl),
         format: gameFormatLabel(t.format, t.sportName, this.gameFormatLang()) || null,
+        // Same « Inscriptions ouvertes (12/15) » / « Complet » as the cards.
+        registrationLabel: this.registrationBand(t.id).label,
+        registrationFull: this.registrationBand(t.id).full,
       })),
   );
 
@@ -179,8 +211,8 @@ export class LandingPage {
   constructor() {
     void this.api
       .searchTournaments({ registration: 'open', page: 1, pageSize: 50 })
-      .then((result) => this.openRegistrationIds.set(new Set(result.items.map((t) => t.id))))
-      .catch(() => this.openRegistrationIds.set(new Set()));
+      .then((result) => this.openRegistrations.set(new Map(result.items.map((t) => [t.id, t]))))
+      .catch(() => this.openRegistrations.set(new Map()));
     const tournamentsLoaded = this.api
       .listTournaments(50)
       .then((tournaments) => this.tournaments.set(tournaments));

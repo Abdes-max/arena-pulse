@@ -29,7 +29,7 @@ import {
 import { filter, map } from 'rxjs';
 import { AssetUrlService } from 'api-client';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Button, ShareButton, ThemeModeToggle } from 'design-system';
+import { Button, ShareButton, ThemeModeToggle, TimingPill } from 'design-system';
 import { DEFAULT_THEME, LanguageService, ThemeMode, ThemeName, ThemeService } from 'design-tokens';
 import { PageMeta, PageMetaService } from '../core/page-meta.service';
 import { TournamentContextService } from '../core/tournament-context.service';
@@ -61,6 +61,7 @@ import { GameFormatPipe } from '../shared/game-format.pipe';
 @Component({
   selector: 'app-tournament-shell',
   imports: [
+    TimingPill,
     GameFormatPipe,
     Button,
     RouterOutlet,

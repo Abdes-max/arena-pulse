@@ -215,4 +215,146 @@ describe('Public tournament directory search (e2e)', () => {
     expect(body2.total).toBe(2);
     expect(body1.items).not.toEqual(body2.items);
   });
+
+  it('counts the places taken as the teams in the tournament, the organizer-added ones included', async () => {
+    const sportRes = await request(app.getHttpServer())
+      .get('/api/v1/sports')
+      .expect(200);
+    const sportId = (
+      sportRes.body as { id: string; scoreFormat: string }[]
+    ).find((sport) => sport.scoreFormat === 'GOALS')!.id;
+    const { tournamentId, slug } = await registerAndPublishTournament(
+      'full@example.com',
+      'Full Org',
+      { name: 'Coupe Pleine', sportId },
+    );
+    await prisma.tournament.update({
+      where: { id: tournamentId },
+      data: { registrationsOpen: true },
+    });
+    await prisma.team.deleteMany({ where: { tournamentId } });
+    const categories = await prisma.category.findMany({
+      where: { tournamentId },
+    });
+    await prisma.category.updateMany({
+      where: { tournamentId },
+      data: { maxTeams: null },
+    });
+    await prisma.category.update({
+      where: { id: categories[0].id },
+      data: { maxTeams: 3 },
+    });
+    await prisma.category.deleteMany({
+      where: { tournamentId, id: { not: categories[0].id } },
+    });
+    // Two teams the organizer typed in (no registration request) and one
+    // unclaimed quick-plateau slot, which holds no place.
+    await prisma.team.createMany({
+      data: ['Lions', 'Tigres', 'Équipe 3'].map((name) => ({
+        tournamentId,
+        categoryId: categories[0].id,
+        name,
+      })),
+    });
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/public/tournaments/search?registration=open')
+      .expect(200);
+    const item = (
+      res.body as {
+        items: { slug: string; registration: unknown }[];
+      }
+    ).items.find((i) => i.slug === slug);
+    expect(item?.registration).toEqual(
+      expect.objectContaining({ taken: 2, total: 3 }),
+    );
+  });
+
+  it('lists the full tournaments last under « Inscriptions ouvertes »', async () => {
+    const sportRes = await request(app.getHttpServer())
+      .get('/api/v1/sports')
+      .expect(200);
+    const sportId = (
+      sportRes.body as { id: string; scoreFormat: string }[]
+    ).find((sport) => sport.scoreFormat === 'GOALS')!.id;
+    // Created first, so newest-first would list it last: the full one must
+    // still end up after it.
+    const roomy = await registerAndPublishTournament(
+      'roomy@example.com',
+      'Roomy Org',
+      { name: 'Coupe Deux Catégories', sportId },
+    );
+    const full = await registerAndPublishTournament(
+      'packed@example.com',
+      'Packed Org',
+      { name: 'Coupe Complète', sportId },
+    );
+    async function setUp(
+      tournamentId: string,
+      categories: { name: string; maxTeams: number; teams: number }[],
+    ) {
+      await prisma.tournament.update({
+        where: { id: tournamentId },
+        data: { registrationsOpen: true },
+      });
+      await prisma.team.deleteMany({ where: { tournamentId } });
+      const existing = await prisma.category.findMany({
+        where: { tournamentId },
+        orderBy: { position: 'asc' },
+      });
+      await prisma.category.deleteMany({
+        where: { tournamentId, id: { not: existing[0].id } },
+      });
+      for (const [index, category] of categories.entries()) {
+        const row =
+          index === 0
+            ? await prisma.category.update({
+                where: { id: existing[0].id },
+                data: { name: category.name, maxTeams: category.maxTeams },
+              })
+            : await prisma.category.create({
+                data: {
+                  tournamentId,
+                  name: category.name,
+                  maxTeams: category.maxTeams,
+                  position: index,
+                },
+              });
+        await prisma.team.createMany({
+          data: Array.from({ length: category.teams }, (_, n) => ({
+            tournamentId,
+            categoryId: row.id,
+            name: `${category.name} club ${n + 1}`,
+          })),
+        });
+      }
+    }
+    await setUp(roomy.tournamentId, [
+      { name: 'U11', maxTeams: 2, teams: 2 },
+      { name: 'U13', maxTeams: 4, teams: 1 },
+    ]);
+    await setUp(full.tournamentId, [{ name: 'U9', maxTeams: 2, teams: 2 }]);
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/public/tournaments/search?registration=open')
+      .expect(200);
+    const items = (
+      res.body as {
+        items: {
+          slug: string;
+          registration: {
+            taken: number;
+            total: number;
+          };
+        }[];
+      }
+    ).items;
+    expect(items.map((i) => i.slug)).toEqual([roomy.slug, full.slug]);
+    expect(items[0].registration).toEqual(
+      expect.objectContaining({ taken: 3, total: 6 }),
+    );
+    expect(items[1].registration).toEqual(
+      expect.objectContaining({ taken: 2, total: 2 }),
+    );
+  });
 });

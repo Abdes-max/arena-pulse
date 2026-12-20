@@ -203,26 +203,3 @@
   flex-wrap: wrap;
   gap: var(--ap-space-2);
 }
-
-.ap-tournament-card__timing {
-  padding: 1px var(--ap-space-2);
-  border-radius: 999px;
-  border: var(--ap-border-width) solid currentColor;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-.ap-tournament-card__timing--upcoming {
-  color: var(--ap-color-info);
-}
-
-.ap-tournament-card__timing--ongoing {
-  color: var(--ap-color-warning);
-}
-
-.ap-tournament-card__timing--past {
-  color: var(--ap-color-muted);
-}

@@ -251,11 +251,18 @@
                       @if (metaLine(tournament); as meta) {
                         <span class="tournament-list-page__meta">{{ meta }}</span>
                       }
+                      <ap-timing-pill
+                        [startDate]="tournament.startDate"
+                        [endDate]="tournament.endDate"
+                      />
                       @if (
                         (tournament.registeredPlaces ?? 0) > 0 ||
                         (tournament.maxPlaces !== null && tournament.maxPlaces !== undefined)
                       ) {
-                        <span class="tournament-list-page__places-badge">
+                        <span
+                          class="tournament-list-page__places-badge"
+                          [class.tournament-list-page__places-badge--full]="placesFull(tournament)"
+                        >
                           @if (
                             tournament.maxPlaces !== null && tournament.maxPlaces !== undefined
                           ) {

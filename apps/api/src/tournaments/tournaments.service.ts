@@ -1812,7 +1812,11 @@ export class TournamentsService {
         : {}),
     };
 
-    const [tournaments, total] = await Promise.all([
+    // « Inscriptions ouvertes » filter: the full ones go last (a team looks
+    // for a place), so the whole -- small -- open set is sorted before
+    // paging; otherwise the database pages as usual.
+    const fullLast = params.registration === 'open';
+    const [found, total] = await Promise.all([
       this.prisma.tournament.findMany({
         where,
         include: {
@@ -1821,16 +1825,24 @@ export class TournamentsService {
           categories: { select: { name: true }, orderBy: { position: 'asc' } },
         },
         orderBy: { createdAt: 'desc' },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        ...(fullLast ? {} : { skip: (page - 1) * pageSize, take: pageSize }),
       }),
       this.prisma.tournament.count({ where }),
     ]);
 
-    const [registration, organizerClubNames] = await Promise.all([
-      this.registrationCardInfo(tournaments.map((t) => t.id)),
-      this.organizerClubNames(tournaments),
-    ]);
+    const registration = await this.registrationCardInfo(
+      found.map((t) => t.id),
+    );
+    const isFull = (id: string) => {
+      const info = registration.get(id);
+      return !!info && info.total !== null && info.taken >= info.total;
+    };
+    const tournaments = fullLast
+      ? [...found]
+          .sort((a, b) => Number(isFull(a.id)) - Number(isFull(b.id)))
+          .slice((page - 1) * pageSize, page * pageSize)
+      : found;
+    const organizerClubNames = await this.organizerClubNames(tournaments);
     return {
       items: tournaments.map((tournament) => ({
         ...this.toPublicListItem(tournament),
@@ -1904,17 +1916,23 @@ export class TournamentsService {
         }
       >();
     }
-    const taken = await this.prisma.registration.groupBy({
-      by: ['tournamentId'],
-      where: {
-        tournamentId: { in: tournamentIds },
-        status: { in: ['CONFIRMED', 'PAID'] },
-      },
-      _count: { _all: true },
+    // Places taken = the teams actually in the tournament, the organizer's
+    // own additions included -- same count as the tournament page's own
+    // registration block (RegistrationsService.placesTaken); the quick
+    // plateau's « Équipe N » slots hold no place.
+    const teams = await this.prisma.team.findMany({
+      where: { tournamentId: { in: openOnes.map((t) => t.id) } },
+      select: { tournamentId: true, name: true },
     });
-    const takenBy = new Map(
-      taken.map((row) => [row.tournamentId, row._count._all]),
-    );
+    const takenBy = new Map<string, number>();
+    for (const team of teams) {
+      if (placeholderTeamNumber(team.name) === null) {
+        takenBy.set(
+          team.tournamentId,
+          (takenBy.get(team.tournamentId) ?? 0) + 1,
+        );
+      }
+    }
     const info = new Map<
       string,
       {

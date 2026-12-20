@@ -1953,7 +1953,8 @@
   "registrationCard": {
     "open": "Inscripciones abiertas ({{taken}}/{{total}})",
     "openNoLimit": "Inscripciones abiertas",
-    "full": "Completo ({{taken}}/{{total}})"
+    "full": "Completo ({{taken}}/{{total}})",
+    "fullNoCount": "Completo"
   },
   "myRegistrations": {
     "title": "Mi espacio de responsable",

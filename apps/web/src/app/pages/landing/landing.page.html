@@ -331,17 +331,16 @@
               [sportName]="t.sportName"
               [startDate]="t.startDate"
               [endDate]="t.endDate"
+              [lastMatchDate]="t.lastMatchDate"
               [isOnline]="t.isOnline"
               [location]="t.location"
               [logoUrl]="logoUrl(t.logoUrl)"
               [organizerName]="t.organizerName ?? null"
               [categories]="t.categoryNames ?? []"
               [format]="(t.format | gameFormat: t.sportName) || null"
-              [tag]="
-                openRegistrationIds()?.has(t.id)
-                  ? ('discover.filters.registrationOpen' | transloco)
-                  : null
-              "
+              [registrationLabel]="registrationBand(t.id).label"
+              [priceLabel]="registrationBand(t.id).price"
+              [registrationFull]="registrationBand(t.id).full"
             />
           </a>
         }

@@ -327,6 +327,11 @@
   white-space: nowrap;
 }
 
+.tournament-list-page__places-badge--full {
+  border-color: var(--ap-color-error);
+  color: var(--ap-color-error);
+}
+
 // "Partager" menu (public link, slideshow, QR code, export PDF) -- same
 // backdrop-button-sibling pattern as the tournament submenu's own menu.
 .tournament-list-page__share {

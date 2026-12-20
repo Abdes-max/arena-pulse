@@ -47,9 +47,7 @@ describe('TournamentCard', () => {
     fixture.componentInstance.endDate = isoDay(end);
     fixture.detectChanges();
 
-    expect(
-      fixture.nativeElement.querySelector('.ap-tournament-card__timing').textContent.trim(),
-    ).toBe(label);
+    expect(fixture.nativeElement.querySelector('.ap-timing-pill').textContent.trim()).toBe(label);
   });
 
   it('shows a full registration band in red', () => {

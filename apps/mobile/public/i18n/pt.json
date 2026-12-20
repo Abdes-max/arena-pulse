@@ -170,7 +170,9 @@
         "menu": {
           "profile": "O meu perfil"
         },
-        "emptyCollaborator": "Ainda não lhe foi confiado nenhum torneio nesta organização."
+        "emptyCollaborator": "Ainda não lhe foi confiado nenhum torneio nesta organização.",
+        "placesRatio": "{{count}} / {{max}} equipas",
+        "placesCount": "{{count}} equipas inscritas"
       }
     },
     "account": {
@@ -1271,6 +1273,7 @@
   "registrationCard": {
     "open": "Inscrições abertas ({{taken}}/{{total}})",
     "openNoLimit": "Inscrições abertas",
-    "full": "Completo ({{taken}}/{{total}})"
+    "full": "Completo ({{taken}}/{{total}})",
+    "fullNoCount": "Completo"
   }
 }

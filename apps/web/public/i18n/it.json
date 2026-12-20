@@ -1953,7 +1953,8 @@
   "registrationCard": {
     "open": "Iscrizioni aperte ({{taken}}/{{total}})",
     "openNoLimit": "Iscrizioni aperte",
-    "full": "Completo ({{taken}}/{{total}})"
+    "full": "Completo ({{taken}}/{{total}})",
+    "fullNoCount": "Completo"
   },
   "myRegistrations": {
     "title": "Il mio spazio responsabile",

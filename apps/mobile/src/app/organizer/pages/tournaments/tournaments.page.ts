@@ -11,7 +11,7 @@ import {
 } from '@ionic/angular/standalone';
 import { AssetUrlService, PublicApiService } from 'api-client';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Badge, Logo, Select, SelectOption, ThemeModeToggle } from 'design-system';
+import { Badge, Logo, Select, SelectOption, ThemeModeToggle, TimingPill } from 'design-system';
 import { ThemeMode, ThemeService } from 'design-tokens';
 import { isTournamentPast } from 'shared-models';
 import { OrganizerAuthService } from '../../core/auth.service';
@@ -50,6 +50,7 @@ import { gameFormatLabel } from 'shared-models';
   selector: 'app-organizer-tournaments-page',
   imports: [
     Badge,
+    TimingPill,
     IonContent,
     IonHeader,
     IonRefresher,
@@ -345,6 +346,15 @@ export class OrganizerTournamentsPage {
       tournament.level,
     ].filter((chip): chip is string => !!chip);
     return chips.length ? chips : null;
+  }
+
+  /** Every place taken: the count turns red, as « Complet » on the public cards. */
+  protected placesFull(tournament: OrganizerTournament): boolean {
+    return (
+      tournament.maxPlaces !== null &&
+      tournament.maxPlaces !== undefined &&
+      (tournament.registeredPlaces ?? 0) >= tournament.maxPlaces
+    );
   }
 
   protected metaLine(tournament: OrganizerTournament): string | null {

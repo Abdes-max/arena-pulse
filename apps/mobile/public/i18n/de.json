@@ -170,7 +170,9 @@
         "menu": {
           "profile": "Mein Profil"
         },
-        "emptyCollaborator": "Ihnen wurde in dieser Organisation noch kein Turnier zugewiesen."
+        "emptyCollaborator": "Ihnen wurde in dieser Organisation noch kein Turnier zugewiesen.",
+        "placesRatio": "{{count}} / {{max}} Teams",
+        "placesCount": "{{count}} Teams angemeldet"
       }
     },
     "account": {
@@ -1271,6 +1273,7 @@
   "registrationCard": {
     "open": "Anmeldung offen ({{taken}}/{{total}})",
     "openNoLimit": "Anmeldung offen",
-    "full": "Ausgebucht ({{taken}}/{{total}})"
+    "full": "Ausgebucht ({{taken}}/{{total}})",
+    "fullNoCount": "Ausgebucht"
   }
 }

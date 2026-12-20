@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { TimingPill } from '../tournament-timing/timing-pill';
 
 export interface TournamentMarqueeItem {
   id: string;
@@ -15,6 +16,12 @@ export interface TournamentMarqueeItem {
   // Shown under the location ("U11 · 8 vs 8"), when known.
   categoryNames?: string[];
   format?: string | null;
+  /** End of the last scheduled match, for the À venir / En cours pill (see tournamentTiming). */
+  lastMatchDate?: string | null;
+  /** « Inscriptions ouvertes (12/15) » / « Complet (16/16) » -- registrationCard(). */
+  registrationLabel?: string | null;
+  /** Full: the registration line turns red. */
+  registrationFull?: boolean;
 }
 
 /**
@@ -30,6 +37,7 @@ export interface TournamentMarqueeItem {
  */
 @Component({
   selector: 'ap-tournament-marquee',
+  imports: [TimingPill],
   templateUrl: './tournament-marquee.html',
   styleUrl: './tournament-marquee.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -387,6 +387,28 @@
               · {{ meta }}
             }
           </p>
+          <!-- À venir / En cours / Passé and the places taken, same reading as
+               the public cards and apps/web's organizer list. -->
+          <div class="tcard__status">
+            <ap-timing-pill [startDate]="t.startDate" [endDate]="t.endDate" />
+            @if (
+              (t.registeredPlaces ?? 0) > 0 || (t.maxPlaces !== null && t.maxPlaces !== undefined)
+            ) {
+              <span class="tcard__places" [class.tcard__places--full]="placesFull(t)">
+                @if (t.maxPlaces !== null && t.maxPlaces !== undefined) {
+                  {{
+                    'organizer.tournaments.list.placesRatio'
+                      | transloco: { count: t.registeredPlaces ?? 0, max: t.maxPlaces }
+                  }}
+                } @else {
+                  {{
+                    'organizer.tournaments.list.placesCount'
+                      | transloco: { count: t.registeredPlaces ?? 0 }
+                  }}
+                }
+              </span>
+            }
+          </div>
           @if (detailChips(t); as chips) {
             <div class="tcard__chips">
               @for (chip of chips; track $index) {

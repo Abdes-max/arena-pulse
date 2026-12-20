@@ -9,7 +9,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AssetUrlService } from 'api-client';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Badge, BadgeStatus, Button, Select, SelectOption } from 'design-system';
+import { Badge, BadgeStatus, Button, Select, SelectOption, TimingPill } from 'design-system';
 import { DEFAULT_THEME, LanguageService, ThemeService } from 'design-tokens';
 import { isTournamentPast } from 'shared-models';
 import { AuthService } from '../../core/auth.service';
@@ -62,6 +62,7 @@ import { gameFormatLabel } from 'shared-models';
   selector: 'app-tournament-list-page',
   imports: [
     Badge,
+    TimingPill,
     Button,
     OrganizationDashboard,
     QrPosterDialog,
@@ -269,6 +270,15 @@ export class TournamentListPage {
       gameFormatLabel(tournament.format, tournament.sportName, this.languageService.language()),
     ].filter((chip): chip is string => !!chip);
     return chips.length ? chips : null;
+  }
+
+  /** Every place taken: the count turns red, as « Complet » on the public cards. */
+  protected placesFull(tournament: Tournament): boolean {
+    return (
+      tournament.maxPlaces !== null &&
+      tournament.maxPlaces !== undefined &&
+      (tournament.registeredPlaces ?? 0) >= tournament.maxPlaces
+    );
   }
 
   protected metaLine(tournament: Tournament): string | null {

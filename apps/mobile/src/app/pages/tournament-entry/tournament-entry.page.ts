@@ -122,8 +122,33 @@ export class TournamentEntryPage {
         ...t,
         logoUrl: this.logoUrl(t.logoUrl),
         format: gameFormatLabel(t.format, t.sportName, this.gameFormatLang()) || null,
+        // Same « Inscriptions ouvertes (12/15) » / « Complet » as the cards.
+        ...this.marqueeRegistration(t.id),
       })),
   );
+
+  // Tournaments taking registrations right now, with their places: the
+  // marquee shows the same band as the search cards (apps/web's landing too).
+  private readonly openRegistrations = signal<Map<string, PublicTournamentDirectoryItem>>(
+    new Map(),
+  );
+
+  private marqueeRegistration(id: string): {
+    registrationLabel: string | null;
+    registrationFull: boolean;
+  } {
+    const item = this.openRegistrations().get(id);
+    this.language();
+    if (!item) {
+      return { registrationLabel: null, registrationFull: false };
+    }
+    const band = registrationCard(
+      item,
+      (key, params) => this.transloco.translate(key, params),
+      this.transloco.getActiveLang(),
+    );
+    return { registrationLabel: band.label, registrationFull: band.full };
+  }
 
   // --- "Événements publiés" section: server-side directory search (mirrors
   // apps/web's discover.page, same debounce/filters/load-more logic) ---
@@ -162,6 +187,10 @@ export class TournamentEntryPage {
 
   constructor() {
     void this.api.listTournaments(50).then((tournaments) => this.tournaments.set(tournaments));
+    void this.api
+      .searchTournaments({ registration: 'open', page: 1, pageSize: 50 })
+      .then((result) => this.openRegistrations.set(new Map(result.items.map((t) => [t.id, t]))))
+      .catch(() => undefined);
     void this.api
       .listSports()
       .then((sports) => this.sportCount.set(sports.length))
