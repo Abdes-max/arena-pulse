@@ -958,31 +958,6 @@ ion-title {
   gap: var(--ap-space-2);
 }
 
-.wizard-page__status-chip {
-  padding: var(--ap-space-1) var(--ap-space-3);
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  background: var(--ap-color-surface);
-  border: var(--ap-border-width) solid var(--ap-color-border);
-
-  // Same colors as the web's status badge (ap-badge).
-  &[data-status='PUBLISHED'] {
-    color: var(--ap-color-win);
-    border-color: var(--ap-color-win);
-  }
-
-  &[data-status='UNPUBLISHED'] {
-    color: var(--ap-color-warning);
-    border-color: var(--ap-color-warning);
-  }
-
-  &[data-status='DRAFT'],
-  &[data-status='ARCHIVED'] {
-    color: var(--ap-color-muted);
-  }
-}
-
 // ---- Calendrier board: slots per field, drag & drop (same as the web) ----
 .wizard-page__field {
   display: flex;
@@ -1198,28 +1173,4 @@ ion-title {
 .wizard-page__pending-actions {
   display: flex;
   gap: var(--ap-space-2);
-}
-
-// One color per status action, the same as on the web: publish in green,
-// unpublish in orange, archive in grey, unarchive in blue. The text takes the
-// surface color so it stays readable on these fills in both themes.
-.lifecycle-action {
-  --ap-button-primary-fg: var(--ap-color-surface);
-  --ap-button-primary-glow: transparent;
-}
-
-.lifecycle-action--publish {
-  --ap-button-primary-bg: var(--ap-color-success);
-}
-
-.lifecycle-action--unpublish {
-  --ap-button-primary-bg: var(--ap-color-warning);
-}
-
-.lifecycle-action--archive {
-  --ap-button-primary-bg: var(--ap-color-muted);
-}
-
-.lifecycle-action--unarchive {
-  --ap-button-primary-bg: var(--ap-color-info);
 }
