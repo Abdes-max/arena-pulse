@@ -201,3 +201,12 @@
   border-color: var(--ap-color-signal-text);
   box-shadow: var(--ap-shadow-md);
 }
+
+// Penalty shootout score after a draw: small, just before the score.
+.ap-match-card__penalty {
+  margin-right: var(--ap-space-1);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ap-color-muted);
+  font-variant-numeric: tabular-nums;
+}

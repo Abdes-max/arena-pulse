@@ -2,12 +2,18 @@
   <div class="ap-bracket-match__team" [class.ap-bracket-match__team--winner]="homeIsWinner()">
     <span class="ap-bracket-match__team-name">{{ homeTeam().name }}</span>
     @if (hasScore()) {
+      @if (hasPenalties()) {
+        <small class="ap-bracket-match__penalty">({{ homePenalty() }})</small>
+      }
       <span class="ap-bracket-match__score">{{ homeScore() }}</span>
     }
   </div>
   <div class="ap-bracket-match__team" [class.ap-bracket-match__team--winner]="awayIsWinner()">
     <span class="ap-bracket-match__team-name">{{ awayTeam().name }}</span>
     @if (hasScore()) {
+      @if (hasPenalties()) {
+        <small class="ap-bracket-match__penalty">({{ awayPenalty() }})</small>
+      }
       <span class="ap-bracket-match__score">{{ awayScore() }}</span>
     }
   </div>

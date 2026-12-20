@@ -221,6 +221,8 @@
                           [awayTeam]="match.awayTeam ?? { name: match.awaySourceLabel ?? '-' }"
                           [homeScore]="match.score?.homeScore"
                           [awayScore]="match.score?.awayScore"
+                          [homePenalty]="match.score?.homePenaltyScore ?? null"
+                          [awayPenalty]="match.score?.awayPenaltyScore ?? null"
                           [forfeitedTeamName]="
                             match.status === 'FORFEITED' ? match.forfeitedTeam?.name : undefined
                           "
@@ -239,6 +241,8 @@
                     [awayTeam]="match.awayTeam ?? { name: match.awaySourceLabel ?? '-' }"
                     [homeScore]="match.score?.homeScore"
                     [awayScore]="match.score?.awayScore"
+                    [homePenalty]="match.score?.homePenaltyScore ?? null"
+                    [awayPenalty]="match.score?.awayPenaltyScore ?? null"
                     [forfeitedTeamName]="
                       match.status === 'FORFEITED' ? match.forfeitedTeam?.name : undefined
                     "
@@ -260,6 +264,8 @@
                           [awayTeam]="match.awayTeam ?? { name: match.awaySourceLabel ?? '-' }"
                           [homeScore]="match.score?.homeScore"
                           [awayScore]="match.score?.awayScore"
+                          [homePenalty]="match.score?.homePenaltyScore ?? null"
+                          [awayPenalty]="match.score?.awayPenaltyScore ?? null"
                           [forfeitedTeamName]="
                             match.status === 'FORFEITED' ? match.forfeitedTeam?.name : undefined
                           "
