@@ -123,7 +123,6 @@ export class TournamentEntryPage {
         logoUrl: this.logoUrl(t.logoUrl),
         format: gameFormatLabel(t.format, t.sportName, this.gameFormatLang()) || null,
         // Same « Inscriptions ouvertes (12/15) » / « Complet » as the cards.
-        winners: (t.winners ?? []).map((w) => ({ ...w, logoUrl: this.logoUrl(w.logoUrl) })),
         ...this.marqueeRegistration(t.id),
       })),
   );
@@ -171,7 +170,6 @@ export class TournamentEntryPage {
     this.searchItems().map((item) => ({
       ...item,
       logoUrl: this.logoUrl(item.logoUrl),
-      winners: (item.winners ?? []).map((w) => ({ ...w, logoUrl: this.logoUrl(w.logoUrl) })),
       band: registrationCard(
         item,
         (key, params) => this.transloco.translate(key, params),

@@ -89,10 +89,6 @@ export class DiscoverPage {
     this.items().map((item) => ({
       ...item,
       logoUrl: this.assetUrl.resolve(item.logoUrl),
-      winners: (item.winners ?? []).map((w) => ({
-        ...w,
-        logoUrl: this.assetUrl.resolve(w.logoUrl),
-      })),
       band: registrationCard(
         item,
         (key, params) => this.transloco.translate(key, params),

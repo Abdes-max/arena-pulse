@@ -63,7 +63,6 @@ import { TournamentsService } from './tournaments.service';
 import { VenuesController } from './venues.controller';
 import { VenuesService } from './venues.service';
 import { WrappedService } from './wrapped.service';
-import { TournamentWinnersService } from './tournament-winners.service';
 
 @Module({
   imports: [
@@ -134,7 +133,6 @@ import { TournamentWinnersService } from './tournament-winners.service';
     PublicService,
     RealtimeService,
     WrappedService,
-    TournamentWinnersService,
     DashboardStatsService,
   ],
   // TournamentsService/CategoriesService additionally exported for

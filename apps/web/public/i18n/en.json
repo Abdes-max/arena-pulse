@@ -2182,8 +2182,6 @@
     }
   },
   "designSystem": {
-    "winner": "Winner",
-    "winners": "Winners",
     "upcoming": "Upcoming",
     "live": "Live",
     "finished": "Finished",

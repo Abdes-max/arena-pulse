@@ -1251,8 +1251,6 @@
     "forfeitBy": "Renuncia: {{team}}"
   },
   "designSystem": {
-    "winner": "Ganador",
-    "winners": "Ganadores",
     "upcoming": "Próximo",
     "live": "En directo",
     "finished": "Finalizado",

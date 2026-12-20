@@ -140,11 +140,6 @@ export class LandingPage {
     return open ? new Set(open.keys()) : null;
   });
 
-  /** The card's winners, logos resolved. */
-  protected winnersOf(t: PublicTournamentSummary): { teamName: string; logoUrl: string | null }[] {
-    return (t.winners ?? []).map((w) => ({ ...w, logoUrl: this.logoUrl(w.logoUrl) }));
-  }
-
   /** "Inscriptions ouvertes (12/15)" / "Complet (16/16)" + price, or nulls. */
   protected registrationBand(id: string): {
     label: string | null;
@@ -212,7 +207,6 @@ export class LandingPage {
         logoUrl: this.logoUrl(t.logoUrl),
         format: gameFormatLabel(t.format, t.sportName, this.gameFormatLang()) || null,
         // Same « Inscriptions ouvertes (12/15) » / « Complet » as the cards.
-        winners: this.winnersOf(t),
         registrationLabel: this.registrationBand(t.id).label,
         registrationFull: this.registrationBand(t.id).full,
       })),

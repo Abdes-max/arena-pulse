@@ -1251,8 +1251,6 @@
     "forfeitBy": "A tavolino: {{team}}"
   },
   "designSystem": {
-    "winner": "Vincitore",
-    "winners": "Vincitori",
     "upcoming": "In programma",
     "live": "In diretta",
     "finished": "Terminata",

@@ -15,7 +15,6 @@ import { TournamentCard } from './tournament-card';
       [organizerName]="organizerName"
       [registrationLabel]="registrationLabel"
       [registrationFull]="registrationFull"
-      [winners]="winners"
     />
   `,
 })
@@ -27,7 +26,6 @@ class HostComponent {
   organizerName: string | null = null;
   registrationLabel: string | null = null;
   registrationFull = false;
-  winners: { teamName: string; logoUrl: string | null }[] = [];
 }
 
 function isoDay(offsetDays: number): string {
@@ -130,32 +128,5 @@ describe('TournamentCard', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.ap-tournament-card__organizer')).toBeNull();
-  });
-
-  it('shows the winner logo alone (« Vainqueur » for screen readers), or its name without one', () => {
-    const fixture = TestBed.createComponent(HostComponent);
-    fixture.componentInstance.winners = [{ teamName: 'Lions', logoUrl: '/logo.png' }];
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.ap-tournament-card__winners')?.getAttribute('aria-label')).toBe(
-      'Vainqueur',
-    );
-    expect(el.querySelector('.ap-tournament-card__winner-logo')?.getAttribute('alt')).toBe('Lions');
-
-    const noLogo = TestBed.createComponent(HostComponent);
-    noLogo.componentInstance.winners = [
-      { teamName: 'Lions', logoUrl: null },
-      { teamName: 'Ours', logoUrl: null },
-    ];
-    noLogo.detectChanges();
-    const names = Array.from(
-      (noLogo.nativeElement as HTMLElement).querySelectorAll('.ap-tournament-card__winner-name'),
-    ).map((n) => n.textContent?.trim());
-    expect(names).toEqual(['Lions', 'Ours']);
-    expect(
-      (noLogo.nativeElement as HTMLElement)
-        .querySelector('.ap-tournament-card__winners')
-        ?.getAttribute('aria-label'),
-    ).toBe('Vainqueurs');
   });
 });

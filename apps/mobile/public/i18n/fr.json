@@ -1251,8 +1251,6 @@
     "forfeitBy": "Forfait : {{team}}"
   },
   "designSystem": {
-    "winner": "Vainqueur",
-    "winners": "Vainqueurs",
     "upcoming": "À venir",
     "live": "En direct",
     "finished": "Terminé",

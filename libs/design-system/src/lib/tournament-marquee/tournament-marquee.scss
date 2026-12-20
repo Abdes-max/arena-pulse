@@ -178,32 +178,3 @@
     background: var(--ap-color-error);
   }
 }
-
-.ap-tournament-marquee__winners {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ap-color-warning);
-}
-
-// Same round frame as ap-tournament-card's winner, smaller.
-.ap-tournament-marquee__winner-logo {
-  width: 36px;
-  height: 36px;
-  padding: 4px;
-  border-radius: 50%;
-  object-fit: contain;
-  background: color-mix(in srgb, var(--ap-color-fg) 8%, var(--ap-color-surface));
-  border: 2px solid var(--ap-color-warning);
-}
-
-.ap-tournament-marquee__winner-name {
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--ap-color-fg);
-}

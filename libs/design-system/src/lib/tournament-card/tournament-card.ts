@@ -47,15 +47,8 @@ export class TournamentCard {
   // list mixing every tournament): flags the card without changing its size,
   // unlike the full-width registration band above.
   readonly tag = input<string | null>(null);
-  /** Winners (logo already resolved), shown at the right end: « Vainqueur » + logo, else the name. */
-  readonly winners = input<{ teamName: string; logoUrl: string | null }[]>([]);
 
   private readonly appLabel = inject(DESIGN_SYSTEM_LABEL, { optional: true });
-
-  protected readonly winnersLabel = computed(() => {
-    const key = this.winners().length > 1 ? 'winners' : 'winner';
-    return this.appLabel?.(key) ?? (key === 'winners' ? 'Vainqueurs' : 'Vainqueur');
-  });
 
   protected readonly locationLabel = computed(() =>
     this.isOnline() ? 'En ligne' : this.location(),
