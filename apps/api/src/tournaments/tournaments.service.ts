@@ -1895,8 +1895,6 @@ export class TournamentsService {
         registrationClosesAt: true,
         categories: {
           select: {
-            id: true,
-            name: true,
             maxTeams: true,
             registrationFeeCents: true,
             registrationFeeCurrency: true,
@@ -1915,7 +1913,6 @@ export class TournamentsService {
           total: number | null;
           feeCents: number | null;
           currency: string;
-          fullCategories: string[];
         }
       >();
     }
@@ -1925,19 +1922,14 @@ export class TournamentsService {
     // plateau's « Équipe N » slots hold no place.
     const teams = await this.prisma.team.findMany({
       where: { tournamentId: { in: openOnes.map((t) => t.id) } },
-      select: { tournamentId: true, categoryId: true, name: true },
+      select: { tournamentId: true, name: true },
     });
     const takenBy = new Map<string, number>();
-    const takenByCategory = new Map<string, number>();
     for (const team of teams) {
       if (placeholderTeamNumber(team.name) === null) {
         takenBy.set(
           team.tournamentId,
           (takenBy.get(team.tournamentId) ?? 0) + 1,
-        );
-        takenByCategory.set(
-          team.categoryId,
-          (takenByCategory.get(team.categoryId) ?? 0) + 1,
         );
       }
     }
@@ -1948,7 +1940,6 @@ export class TournamentsService {
         total: number | null;
         feeCents: number | null;
         currency: string;
-        fullCategories: string[];
       }
     >();
     for (const tournament of openOnes) {
@@ -1977,20 +1968,6 @@ export class TournamentsService {
             : null,
         feeCents: fees.length > 0 ? Math.min(...fees) : null,
         currency: tournament.categories[0]?.registrationFeeCurrency ?? 'eur',
-        // A category already full while the tournament as a whole still has
-        // room (« U11 complet » next to « 10/16 »): a team must not believe
-        // there is a place for it in that one.
-        fullCategories:
-          tournament.categories.length > 1
-            ? tournament.categories
-                .filter(
-                  (category) =>
-                    category.maxTeams !== null &&
-                    (takenByCategory.get(category.id) ?? 0) >=
-                      category.maxTeams,
-                )
-                .map((category) => category.name)
-            : [],
       });
     }
     return info;

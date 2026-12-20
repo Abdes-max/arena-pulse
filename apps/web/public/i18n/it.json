@@ -1954,7 +1954,7 @@
     "open": "Iscrizioni aperte ({{taken}}/{{total}})",
     "openNoLimit": "Iscrizioni aperte",
     "full": "Completo ({{taken}}/{{total}})",
-    "categoryFull": "{{names}} completo"
+    "fullNoCount": "Completo"
   },
   "myRegistrations": {
     "title": "Il mio spazio responsabile",

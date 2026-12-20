@@ -1274,6 +1274,6 @@
     "open": "Registration open ({{taken}}/{{total}})",
     "openNoLimit": "Registration open",
     "full": "Full ({{taken}}/{{total}})",
-    "categoryFull": "{{names}} full"
+    "fullNoCount": "Full"
   }
 }

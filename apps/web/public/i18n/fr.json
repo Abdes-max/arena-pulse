@@ -2056,7 +2056,7 @@
     "open": "Inscriptions ouvertes ({{taken}}/{{total}})",
     "openNoLimit": "Inscriptions ouvertes",
     "full": "Complet ({{taken}}/{{total}})",
-    "categoryFull": "{{names}} complet"
+    "fullNoCount": "Complet"
   },
   "myRegistrations": {
     "title": "Mon espace responsable",

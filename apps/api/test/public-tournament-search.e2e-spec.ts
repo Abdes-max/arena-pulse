@@ -270,7 +270,7 @@ describe('Public tournament directory search (e2e)', () => {
     );
   });
 
-  it('names a category already full, and lists the full tournaments last under « Inscriptions ouvertes »', async () => {
+  it('lists the full tournaments last under « Inscriptions ouvertes »', async () => {
     const sportRes = await request(app.getHttpServer())
       .get('/api/v1/sports')
       .expect(200);
@@ -345,17 +345,16 @@ describe('Public tournament directory search (e2e)', () => {
           registration: {
             taken: number;
             total: number;
-            fullCategories: string[];
           };
         }[];
       }
     ).items;
     expect(items.map((i) => i.slug)).toEqual([roomy.slug, full.slug]);
     expect(items[0].registration).toEqual(
-      expect.objectContaining({ taken: 3, total: 6, fullCategories: ['U11'] }),
+      expect.objectContaining({ taken: 3, total: 6 }),
     );
     expect(items[1].registration).toEqual(
-      expect.objectContaining({ taken: 2, total: 2, fullCategories: [] }),
+      expect.objectContaining({ taken: 2, total: 2 }),
     );
   });
 });

@@ -1274,6 +1274,6 @@
     "open": "Inscripciones abiertas ({{taken}}/{{total}})",
     "openNoLimit": "Inscripciones abiertas",
     "full": "Completo ({{taken}}/{{total}})",
-    "categoryFull": "{{names}} completo"
+    "fullNoCount": "Completo"
   }
 }
