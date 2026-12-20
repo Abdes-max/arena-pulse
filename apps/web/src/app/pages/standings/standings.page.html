@@ -395,35 +395,21 @@
         }
 
         @if (finalRankingRest().length > 0) {
-          <div class="standings-page__table-scroll">
-            <table class="standings-page__table standings-page__final-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>{{ 'standings.table.team' | transloco }}</th>
-                  <th>{{ 'standings.table.bracket' | transloco }}</th>
-                  <th>{{ 'standings.table.result' | transloco }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of finalRankingRest(); track row.teamId + row.phaseId) {
-                  <tr>
-                    <td>{{ row.position }}</td>
-                    <td class="standings-page__team-cell">
-                      <span class="standings-page__team-cell-inner">
-                        @if (logoUrl(row.teamLogoUrl); as logo) {
-                          <img class="standings-page__team-logo" [src]="logo" alt="" />
-                        }
-                        {{ row.teamName }}
-                      </span>
-                    </td>
-                    <td>{{ row.phaseName }}</td>
-                    <td>{{ row.stageLabel }}</td>
-                  </tr>
+          <ol class="standings-page__final-list">
+            @for (row of finalRankingRest(); track row.teamId + row.phaseId) {
+              <li class="standings-page__final-row">
+                <span class="standings-page__final-pos">{{ row.position }}</span>
+                @if (logoUrl(row.teamLogoUrl); as logo) {
+                  <img class="standings-page__final-logo" [src]="logo" alt="" />
                 }
-              </tbody>
-            </table>
-          </div>
+                <span class="standings-page__final-team">
+                  <span class="standings-page__final-name">{{ row.teamName }}</span>
+                  <span class="standings-page__final-phase">{{ row.phaseName }}</span>
+                </span>
+                <span class="standings-page__final-stage">{{ row.stageLabel }}</span>
+              </li>
+            }
+          </ol>
         }
       }
     }

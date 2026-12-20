@@ -245,7 +245,9 @@
     @if (activeTab() === 'ranking') {
       @for (section of rankingSections(); track section.key) {
         @if (section.label) {
-          <h2 class="standings-page__group-title">{{ section.label }}</h2>
+          <h2 class="standings-page__group-title standings-page__ranking-title">
+            {{ section.label }}
+          </h2>
         }
         @if (section.podium; as p) {
           <div class="standings-page__podium">
@@ -277,22 +279,21 @@
         }
 
         @if (section.rest.length > 0) {
-          <ion-list>
+          <ol class="standings-page__final-list">
             @for (row of section.rest; track row.teamId + row.phaseId) {
-              <ion-item>
-                <ion-label>
-                  <h2>
-                    {{ row.position }}.
-                    @if (logoUrl(row.teamLogoUrl); as logo) {
-                      <img class="standings-page__team-logo" [src]="logo" alt="" />
-                    }
-                    {{ row.teamName }}
-                  </h2>
-                  <p>{{ row.phaseName }} · {{ row.stageLabel }}</p>
-                </ion-label>
-              </ion-item>
+              <li class="standings-page__final-row">
+                <span class="standings-page__final-pos">{{ row.position }}</span>
+                @if (logoUrl(row.teamLogoUrl); as logo) {
+                  <img class="standings-page__final-logo" [src]="logo" alt="" />
+                }
+                <span class="standings-page__final-team">
+                  <span class="standings-page__final-name">{{ row.teamName }}</span>
+                  <span class="standings-page__final-phase">{{ row.phaseName }}</span>
+                </span>
+                <span class="standings-page__final-stage">{{ row.stageLabel }}</span>
+              </li>
             }
-          </ion-list>
+          </ol>
         }
       } @empty {
         <p class="standings-page__empty">{{ 'standings.finalRankingEmpty' | transloco }}</p>

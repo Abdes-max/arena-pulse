@@ -242,29 +242,36 @@
   gap: 0;
 }
 
-// Fluid width (flex + max-width), not a fixed px per step -- three
-// fixed-width steps would never fit a phone viewport. Mirrors
-// apps/web's standings.page.scss podium treatment.
+// Classement final: the category title lines up with the podium below.
+.standings-page__ranking-title {
+  margin: var(--ap-space-4) var(--ap-space-4) 0;
+}
+
+// --- Classement final : podium (same block in apps/web and apps/mobile) ---
 .standings-page__podium {
   display: flex;
   align-items: flex-end;
   justify-content: center;
   gap: var(--ap-space-2);
-  margin: var(--ap-space-4) var(--ap-space-4) var(--ap-space-6);
+  margin: var(--ap-space-4) var(--ap-space-4) var(--ap-space-5);
 }
 
 .standings-page__podium-step {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--ap-space-1);
+  gap: 2px;
   flex: 1 1 0;
   min-width: 0;
-  max-width: 160px;
-  padding: var(--ap-space-4) var(--ap-space-2);
-  background: var(--ap-color-surface);
+  max-width: 200px;
+  padding: var(--ap-space-3) var(--ap-space-2);
+  background: linear-gradient(
+    180deg,
+    var(--ap-color-surface),
+    color-mix(in srgb, var(--ap-color-surface) 60%, var(--ap-color-bg))
+  );
   border: var(--ap-border-width) solid var(--ap-color-border);
-  border-radius: var(--ap-radius-lg) var(--ap-radius-lg) 0 0;
+  border-radius: 20px 20px 0 0;
   text-align: center;
 }
 
@@ -279,15 +286,19 @@
 .standings-page__podium-rank {
   font-family: var(--ap-font-heading);
   font-size: 1.75rem;
+  line-height: 1;
   font-weight: 800;
   color: var(--ap-color-signal-text);
 }
 
 .standings-page__podium-logo {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--ap-radius-sm);
-  object-fit: cover;
+  width: 44px;
+  height: 44px;
+  margin: var(--ap-space-1) 0;
+  border-radius: 50%;
+  object-fit: contain;
+  background: #fff;
+  padding: 3px;
 }
 
 .standings-page__podium-name {
@@ -299,13 +310,21 @@
   color: var(--ap-color-muted);
 }
 
+// Winner in the middle, raised, gold.
 .standings-page__podium-step--1 {
   order: 2;
-  padding-top: var(--ap-space-8);
-  border-color: var(--ap-color-signal-text);
+  padding-top: var(--ap-space-6);
+  border-color: color-mix(in srgb, #f5b942 70%, transparent);
+  box-shadow: 0 -10px 40px -18px #f5b942;
 
   .standings-page__podium-rank {
     font-size: 2.25rem;
+    color: #f5b942;
+  }
+
+  .standings-page__podium-logo {
+    width: 56px;
+    height: 56px;
   }
 }
 
@@ -315,6 +334,74 @@
 
 .standings-page__podium-step--3 {
   order: 3;
+}
+
+// --- Classement final : the places after the podium, one line per team
+// (name on one line, its final phase below, the place on the right). ---
+.standings-page__final-list {
+  margin: 0 var(--ap-space-4) var(--ap-space-6);
+  padding: 0 var(--ap-space-4);
+  list-style: none;
+  background: var(--ap-color-surface);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: var(--ap-radius-lg);
+}
+
+.standings-page__final-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-3);
+  padding: var(--ap-space-2) 0;
+  border-top: var(--ap-border-width) solid var(--ap-color-border);
+
+  &:first-child {
+    border-top: none;
+  }
+}
+
+.standings-page__final-pos {
+  min-width: 1.5em;
+  font-family: var(--ap-font-heading);
+  font-weight: 800;
+  color: var(--ap-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.standings-page__final-logo {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: var(--ap-radius-sm);
+  object-fit: contain;
+}
+
+.standings-page__final-team {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.standings-page__final-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.standings-page__final-phase {
+  font-size: 0.75rem;
+  color: var(--ap-color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.standings-page__final-stage {
+  flex: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ap-color-muted);
 }
 
 // Rank, logo and name side by side; a long name wraps beside the logo.
