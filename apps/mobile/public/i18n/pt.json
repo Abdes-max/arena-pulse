@@ -1272,8 +1272,8 @@
     "past": "Passado"
   },
   "registrationCard": {
-    "open": "Inscrições abertas ({{taken}}/{{total}})",
-    "openNoLimit": "Inscrições abertas",
+    "open": "Inscrições ({{taken}}/{{total}})",
+    "openNoLimit": "Inscrições",
     "full": "Completo ({{taken}}/{{total}})",
     "fullNoCount": "Completo",
     "shortOpen": "Aberto",

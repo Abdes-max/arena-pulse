@@ -1953,8 +1953,8 @@
     "scrollTop": "Torna su"
   },
   "registrationCard": {
-    "open": "Iscrizioni aperte ({{taken}}/{{total}})",
-    "openNoLimit": "Iscrizioni aperte",
+    "open": "Iscrizioni ({{taken}}/{{total}})",
+    "openNoLimit": "Iscrizioni",
     "full": "Completo ({{taken}}/{{total}})",
     "fullNoCount": "Completo",
     "shortOpen": "Aperto",
