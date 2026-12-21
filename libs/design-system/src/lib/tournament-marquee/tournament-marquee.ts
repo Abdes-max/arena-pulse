@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TimingPill } from '../tournament-timing/timing-pill';
+import { shortLocation } from '../short-location/short-location';
 
 export interface TournamentMarqueeItem {
   id: string;
@@ -73,7 +74,7 @@ export class TournamentMarquee {
   }
 
   protected locationLabel(t: TournamentMarqueeItem): string | null {
-    return t.isOnline ? 'En ligne' : t.location;
+    return t.isOnline ? 'En ligne' : shortLocation(t.location);
   }
 
   protected dateRangeLabel(t: TournamentMarqueeItem): string | null {
