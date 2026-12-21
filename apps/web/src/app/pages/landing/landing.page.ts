@@ -153,6 +153,35 @@ export class LandingPage {
       : { label: null, price: null, full: false };
   }
 
+  /** The marquee's one word: Ouvert, Complet (red) or Fermé (grey). */
+  /** The open-registrations search answered: until then (or if it fails), no word at all. */
+  private readonly registrationsKnown = signal(false);
+
+  private marqueeRegistration(id: string): {
+    registrationLabel: string | null;
+    registrationFull: boolean;
+    registrationClosed: boolean;
+  } {
+    if (!this.registrationsKnown()) {
+      return { registrationLabel: null, registrationFull: false, registrationClosed: false };
+    }
+    const lang = this.languageService.language();
+    const t = (key: string) => this.transloco.translate(`registrationCard.${key}`, {}, lang);
+    if (!this.openRegistrations()?.get(id)) {
+      return {
+        registrationLabel: t('shortClosed'),
+        registrationFull: false,
+        registrationClosed: true,
+      };
+    }
+    const full = this.registrationBand(id).full;
+    return {
+      registrationLabel: t(full ? 'fullNoCount' : 'shortOpen'),
+      registrationFull: full,
+      registrationClosed: false,
+    };
+  }
+
   protected readonly filteredTournaments = computed(() => {
     const time = this.timeFilter();
     const openIds = this.registrationOnly() ? this.openRegistrationIds() : null;
@@ -206,9 +235,8 @@ export class LandingPage {
         ...t,
         logoUrl: this.logoUrl(t.logoUrl),
         format: gameFormatLabel(t.format, t.sportName, this.gameFormatLang()) || null,
-        // Same « Inscriptions ouvertes (12/15) » / « Complet » as the cards.
-        registrationLabel: this.registrationBand(t.id).label,
-        registrationFull: this.registrationBand(t.id).full,
+        // Short « Ouvert » / « Complet » / « Fermé » (the cards give the places).
+        ...this.marqueeRegistration(t.id),
       })),
   );
 
@@ -221,7 +249,10 @@ export class LandingPage {
   constructor() {
     void this.api
       .searchTournaments({ registration: 'open', page: 1, pageSize: 50 })
-      .then((result) => this.openRegistrations.set(new Map(result.items.map((t) => [t.id, t]))))
+      .then((result) => {
+        this.openRegistrations.set(new Map(result.items.map((t) => [t.id, t])));
+        this.registrationsKnown.set(true);
+      })
       .catch(() => this.openRegistrations.set(new Map()));
     const tournamentsLoaded = this.api
       .listTournaments(50)

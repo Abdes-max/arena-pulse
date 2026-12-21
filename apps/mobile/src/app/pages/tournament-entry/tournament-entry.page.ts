@@ -122,7 +122,7 @@ export class TournamentEntryPage {
         ...t,
         logoUrl: this.logoUrl(t.logoUrl),
         format: gameFormatLabel(t.format, t.sportName, this.gameFormatLang()) || null,
-        // Same « Inscriptions ouvertes (12/15) » / « Complet » as the cards.
+        // Short « Ouvert » / « Complet » / « Fermé » (the cards give the places).
         ...this.marqueeRegistration(t.id),
       })),
   );
@@ -133,21 +133,37 @@ export class TournamentEntryPage {
     new Map(),
   );
 
+  /** The open-registrations search answered: until then (or if it fails), no word at all. */
+  private readonly registrationsKnown = signal(false);
+
   private marqueeRegistration(id: string): {
     registrationLabel: string | null;
     registrationFull: boolean;
+    registrationClosed: boolean;
   } {
+    if (!this.registrationsKnown()) {
+      return { registrationLabel: null, registrationFull: false, registrationClosed: false };
+    }
     const item = this.openRegistrations().get(id);
     this.language();
+    const t = (key: string) => this.transloco.translate(`registrationCard.${key}`);
     if (!item) {
-      return { registrationLabel: null, registrationFull: false };
+      return {
+        registrationLabel: t('shortClosed'),
+        registrationFull: false,
+        registrationClosed: true,
+      };
     }
-    const band = registrationCard(
+    const full = registrationCard(
       item,
       (key, params) => this.transloco.translate(key, params),
       this.transloco.getActiveLang(),
-    );
-    return { registrationLabel: band.label, registrationFull: band.full };
+    ).full;
+    return {
+      registrationLabel: t(full ? 'fullNoCount' : 'shortOpen'),
+      registrationFull: full,
+      registrationClosed: false,
+    };
   }
 
   // --- "Événements publiés" section: server-side directory search (mirrors
@@ -189,7 +205,10 @@ export class TournamentEntryPage {
     void this.api.listTournaments(50).then((tournaments) => this.tournaments.set(tournaments));
     void this.api
       .searchTournaments({ registration: 'open', page: 1, pageSize: 50 })
-      .then((result) => this.openRegistrations.set(new Map(result.items.map((t) => [t.id, t]))))
+      .then((result) => {
+        this.openRegistrations.set(new Map(result.items.map((t) => [t.id, t])));
+        this.registrationsKnown.set(true);
+      })
       .catch(() => undefined);
     void this.api
       .listSports()

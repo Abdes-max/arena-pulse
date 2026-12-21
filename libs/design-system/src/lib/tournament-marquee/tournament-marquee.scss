@@ -186,3 +186,11 @@
     background: var(--ap-color-error);
   }
 }
+
+.ap-tournament-marquee__registration--closed {
+  color: var(--ap-color-muted);
+
+  &::before {
+    background: var(--ap-color-muted);
+  }
+}

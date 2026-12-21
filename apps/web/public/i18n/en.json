@@ -2058,7 +2058,9 @@
     "open": "Registration open ({{taken}}/{{total}})",
     "openNoLimit": "Registration open",
     "full": "Full ({{taken}}/{{total}})",
-    "fullNoCount": "Full"
+    "fullNoCount": "Full",
+    "shortOpen": "Open",
+    "shortClosed": "Closed"
   },
   "myRegistrations": {
     "title": "My team manager space",
