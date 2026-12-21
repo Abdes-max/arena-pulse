@@ -139,10 +139,12 @@
   color: var(--ap-color-signal-text);
 }
 
+// Status pill, then the registration line always below it: the same layout
+// on every card, whatever the length of « Complet (10/10) ».
 .ap-tournament-marquee__status {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--ap-space-2);
   margin-top: var(--ap-space-1);
 }
