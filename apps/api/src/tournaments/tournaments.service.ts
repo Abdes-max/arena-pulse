@@ -28,7 +28,11 @@ import { SuperAdminNotificationService } from '../super-admin/notifications/supe
 import { OrganizationsService } from '../organizations/organizations.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClubDirectoryService } from '../club-directory/club-directory.service';
-import { PublicTimeFilter, publicTimeWhere } from './public-time-filter.util';
+import {
+  comparePublicChronological,
+  PublicTimeFilter,
+  publicTimeWhere,
+} from './public-time-filter.util';
 import { StripeService } from '../payments/stripe.service';
 import {
   IAP_PRODUCT_IDS,
@@ -1682,12 +1686,13 @@ export class TournamentsService {
    * organization. isListed is the organizer's own opt-out of discoverability
    * only — a tournament with isListed: false is still fully reachable by
    * anyone who has its direct slug link (see getPublicBySlug below, which is
-   * not gated by this field), it just doesn't appear here. Most recent
-   * first, capped well below "everything" so a homepage card list stays a
-   * list, not a dump.
+   * not gated by this field), it just doesn't appear here. To come / under
+   * way first (soonest start first), then the finished ones (most recent
+   * first) -- see comparePublicChronological -- capped well below
+   * "everything" so a homepage card list stays a list, not a dump.
    */
   async listPublished(limit = 20) {
-    const tournaments = await this.prisma.tournament.findMany({
+    const all = await this.prisma.tournament.findMany({
       where: { status: TournamentStatus.PUBLISHED, isListed: true },
       include: {
         sport: true,
@@ -1698,8 +1703,11 @@ export class TournamentsService {
         categories: { select: { name: true }, orderBy: { position: 'asc' } },
       },
       orderBy: { createdAt: 'desc' },
-      take: limit,
     });
+    const now = new Date();
+    const tournaments = [...all]
+      .sort((a, b) => comparePublicChronological(a, b, now))
+      .slice(0, limit);
     const [lastMatchDates, organizerClubNames] = await Promise.all([
       this.lastMatchEndTimes(tournaments.map((tournament) => tournament.id)),
       this.organizerClubNames(tournaments),
@@ -1812,12 +1820,13 @@ export class TournamentsService {
         : {}),
     };
 
-    // « Inscriptions ouvertes » filter: the full ones go last (a team looks
-    // for a place), so the whole -- small -- open set is sorted before
-    // paging; otherwise the database pages as usual.
+    // Chronological order (comparePublicChronological): the whole -- small
+    // -- matching set is sorted before paging. « Inscriptions » filter: the
+    // full ones also go last (a team looks for a place).
     const fullLast = params.registration === 'open';
-    const [found, total] = await Promise.all([
-      this.prisma.tournament.findMany({
+    const now = new Date();
+    const found = (
+      await this.prisma.tournament.findMany({
         where,
         include: {
           sport: true,
@@ -1825,13 +1834,15 @@ export class TournamentsService {
           categories: { select: { name: true }, orderBy: { position: 'asc' } },
         },
         orderBy: { createdAt: 'desc' },
-        ...(fullLast ? {} : { skip: (page - 1) * pageSize, take: pageSize }),
-      }),
-      this.prisma.tournament.count({ where }),
-    ]);
+      })
+    ).sort((a, b) => comparePublicChronological(a, b, now));
+    const total = found.length;
 
     const registration = await this.registrationCardInfo(
-      found.map((t) => t.id),
+      (fullLast
+        ? found
+        : found.slice((page - 1) * pageSize, page * pageSize)
+      ).map((t) => t.id),
     );
     const isFull = (id: string) => {
       const info = registration.get(id);
@@ -1846,7 +1857,7 @@ export class TournamentsService {
       ? [...stillOpen]
           .sort((a, b) => Number(isFull(a.id)) - Number(isFull(b.id)))
           .slice((page - 1) * pageSize, page * pageSize)
-      : found;
+      : found.slice((page - 1) * pageSize, page * pageSize);
     const organizerClubNames = await this.organizerClubNames(tournaments);
     return {
       items: tournaments.map((tournament) => ({

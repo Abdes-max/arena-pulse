@@ -44,3 +44,33 @@ export function publicTimeWhere(
     ],
   };
 }
+
+/**
+ * Order of the public lists (directory, search, « En ce moment »): the
+ * tournaments still to come or under way first, the soonest start first
+ * (undated ones after them), then the finished ones, the most recent first.
+ * Same "finished" reading as publicTimeWhere('past').
+ */
+export function comparePublicChronological(
+  a: { startDate: Date | null; endDate: Date | null },
+  b: { startDate: Date | null; endDate: Date | null },
+  now: Date = new Date(),
+): number {
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+  const isPast = (t: { startDate: Date | null; endDate: Date | null }) => {
+    const last = t.endDate ?? t.startDate;
+    return !!last && last < todayStart;
+  };
+  const pastA = isPast(a);
+  const pastB = isPast(b);
+  if (pastA !== pastB) {
+    return pastA ? 1 : -1;
+  }
+  const startA = (a.startDate ?? a.endDate)?.getTime() ?? null;
+  const startB = (b.startDate ?? b.endDate)?.getTime() ?? null;
+  if (startA === null || startB === null) {
+    return startA === startB ? 0 : startA === null ? 1 : -1;
+  }
+  return pastA ? startB - startA : startA - startB;
+}
