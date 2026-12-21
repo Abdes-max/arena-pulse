@@ -148,6 +148,10 @@
   justify-content: space-between;
   gap: var(--ap-space-2);
   margin-top: var(--ap-space-1);
+  // The card's column hugs its content: stretch so the label sits on the
+  // card's right edge, not just after the pill.
+  align-self: stretch;
+  width: 100%;
 }
 
 .ap-tournament-marquee__status > ap-timing-pill {
@@ -162,6 +166,9 @@
   align-items: center;
   flex: 0 1 auto;
   min-width: 0;
+  // Pushed to the right edge whatever the engine does with space-between
+  // inside a <button> (iOS Safari left it just after the pill).
+  margin-left: auto;
   padding: 1px var(--ap-space-2);
   border-radius: 999px;
   border: var(--ap-border-width) solid transparent;
