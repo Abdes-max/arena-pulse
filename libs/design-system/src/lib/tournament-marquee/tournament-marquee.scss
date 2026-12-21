@@ -139,26 +139,32 @@
   color: var(--ap-color-signal-text);
 }
 
-// Status pill, then the registration line always below it: the same layout
-// on every card, whatever the length of « Complet (10/10) ».
+// Status pill on the left, registration on the same line on the right, on
+// every card: a long label wraps within its own box, never under the pill.
 .ap-tournament-marquee__status {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--ap-space-2);
   margin-top: var(--ap-space-1);
+}
+
+.ap-tournament-marquee__status > ap-timing-pill {
+  flex: none;
 }
 
 // Same reading as the search cards' registration band: dot + text, red when full.
 .ap-tournament-marquee__registration {
   display: block;
+  flex: 0 1 auto;
   min-width: 0;
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.35;
   // Wraps rather than being cut by the fixed-width card (« … · U11 complet »).
   white-space: normal;
-  text-align: left;
+  text-align: right;
   color: var(--ap-color-fg);
 
   &::before {
