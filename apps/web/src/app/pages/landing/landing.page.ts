@@ -167,17 +167,29 @@ export class LandingPage {
     }
     const lang = this.languageService.language();
     const t = (key: string) => this.transloco.translate(`registrationCard.${key}`, {}, lang);
-    if (!this.openRegistrations()?.get(id)) {
+    const item = this.openRegistrations()?.get(id);
+    if (!item) {
       return {
         registrationLabel: t('shortClosed'),
         registrationFull: false,
         registrationClosed: true,
       };
     }
-    const full = this.registrationBand(id).full;
+    // The cards' band in short: « Ouvert 9/10 », « Complet 10/10 » (no count
+    // when unlimited or several categories, same rule as the cards).
+    const SHORT: Record<string, string> = {
+      'registrationCard.open': 'registrationCard.shortOpenCount',
+      'registrationCard.openNoLimit': 'registrationCard.shortOpen',
+      'registrationCard.full': 'registrationCard.shortFullCount',
+    };
+    const band = registrationCard(
+      item,
+      (key, params) => this.transloco.translate(SHORT[key] ?? key, params, lang),
+      lang,
+    );
     return {
-      registrationLabel: t(full ? 'fullNoCount' : 'shortOpen'),
-      registrationFull: full,
+      registrationLabel: band.label,
+      registrationFull: band.full,
       registrationClosed: false,
     };
   }

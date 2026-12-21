@@ -1277,6 +1277,8 @@
     "full": "Completo ({{taken}}/{{total}})",
     "fullNoCount": "Completo",
     "shortOpen": "Aperto",
-    "shortClosed": "Chiuso"
+    "shortClosed": "Chiuso",
+    "shortOpenCount": "Aperto {{taken}}/{{total}}",
+    "shortFullCount": "Completo {{taken}}/{{total}}"
   }
 }

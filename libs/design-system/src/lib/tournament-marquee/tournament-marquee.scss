@@ -154,43 +154,29 @@
   flex: none;
 }
 
-// Same reading as the search cards' registration band: dot + text, red when full.
+// Registration label: a light-background chip, same height as the status
+// pill -- green « Ouvert 9/10 », red « Complet 10/10 », grey « Fermé ».
 .ap-tournament-marquee__registration {
-  display: block;
+  --reg-color: #15803d;
+  display: inline-flex;
+  align-items: center;
   flex: 0 1 auto;
   min-width: 0;
-  font-size: 0.72rem;
+  padding: 1px var(--ap-space-2);
+  border-radius: 999px;
+  border: var(--ap-border-width) solid transparent;
+  font-size: 0.7rem;
   font-weight: 700;
-  line-height: 1.35;
-  // Wraps rather than being cut by the fixed-width card (« … · U11 complet »).
-  white-space: normal;
-  text-align: right;
-  color: var(--ap-color-fg);
-
-  &::before {
-    content: '';
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin-right: 6px;
-    vertical-align: 1px;
-    border-radius: 50%;
-    background: var(--ap-color-ember);
-  }
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--reg-color);
+  background: color-mix(in srgb, var(--reg-color) 14%, #fff);
 }
 
 .ap-tournament-marquee__registration--full {
-  color: var(--ap-color-error);
-
-  &::before {
-    background: var(--ap-color-error);
-  }
+  --reg-color: #b91c1c;
 }
 
 .ap-tournament-marquee__registration--closed {
-  color: var(--ap-color-muted);
-
-  &::before {
-    background: var(--ap-color-muted);
-  }
+  --reg-color: #475569;
 }

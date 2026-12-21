@@ -1958,7 +1958,9 @@
     "full": "Completo ({{taken}}/{{total}})",
     "fullNoCount": "Completo",
     "shortOpen": "Abierto",
-    "shortClosed": "Cerrado"
+    "shortClosed": "Cerrado",
+    "shortOpenCount": "Abierto {{taken}}/{{total}}",
+    "shortFullCount": "Completo {{taken}}/{{total}}"
   },
   "myRegistrations": {
     "title": "Mi espacio de responsable",
