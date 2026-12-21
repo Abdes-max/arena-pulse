@@ -1272,8 +1272,8 @@
     "past": "Past"
   },
   "registrationCard": {
-    "open": "Registration open ({{taken}}/{{total}})",
-    "openNoLimit": "Registration open",
+    "open": "Registration ({{taken}}/{{total}})",
+    "openNoLimit": "Registration",
     "full": "Full ({{taken}}/{{total}})",
     "fullNoCount": "Full",
     "shortOpen": "Open",

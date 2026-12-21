@@ -153,12 +153,27 @@
 .ap-tournament-card__foot {
   display: flex;
   align-items: flex-end;
-  gap: var(--ap-space-2);
+  gap: 6px;
   margin-top: auto;
 
+  // The chips stay together on one line (iOS renders the text a touch wider
+  // and was splitting « Senior » / « Rugby à 5 »); when the tag no longer
+  // fits beside them, the tag moves to its own line, still on the right.
+  flex-wrap: wrap;
+  row-gap: var(--ap-space-2);
+
   .ap-tournament-card__chips {
-    flex: 1;
+    flex: 1 0 auto;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .ap-tournament-card__chip {
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 

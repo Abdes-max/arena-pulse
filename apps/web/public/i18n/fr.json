@@ -2055,8 +2055,8 @@
     "scrollTop": "Remonter en haut"
   },
   "registrationCard": {
-    "open": "Inscriptions ouvertes ({{taken}}/{{total}})",
-    "openNoLimit": "Inscriptions ouvertes",
+    "open": "Inscriptions ({{taken}}/{{total}})",
+    "openNoLimit": "Inscriptions",
     "full": "Complet ({{taken}}/{{total}})",
     "fullNoCount": "Complet",
     "shortOpen": "Ouvert",
