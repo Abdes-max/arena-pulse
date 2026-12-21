@@ -1275,6 +1275,10 @@
     "open": "Iscrizioni aperte ({{taken}}/{{total}})",
     "openNoLimit": "Iscrizioni aperte",
     "full": "Completo ({{taken}}/{{total}})",
-    "fullNoCount": "Completo"
+    "fullNoCount": "Completo",
+    "shortOpen": "Aperto",
+    "shortClosed": "Chiuso",
+    "shortOpenCount": "Aperto {{taken}}/{{total}}",
+    "shortFullCount": "Completo {{taken}}/{{total}}"
   }
 }

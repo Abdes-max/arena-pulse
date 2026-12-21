@@ -2058,7 +2058,11 @@
     "open": "Inscriptions ouvertes ({{taken}}/{{total}})",
     "openNoLimit": "Inscriptions ouvertes",
     "full": "Complet ({{taken}}/{{total}})",
-    "fullNoCount": "Complet"
+    "fullNoCount": "Complet",
+    "shortOpen": "Ouvert",
+    "shortClosed": "Fermé",
+    "shortOpenCount": "Ouvert {{taken}}/{{total}}",
+    "shortFullCount": "Complet {{taken}}/{{total}}"
   },
   "myRegistrations": {
     "title": "Mon espace responsable",

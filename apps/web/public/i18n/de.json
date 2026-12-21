@@ -1956,7 +1956,11 @@
     "open": "Anmeldung offen ({{taken}}/{{total}})",
     "openNoLimit": "Anmeldung offen",
     "full": "Ausgebucht ({{taken}}/{{total}})",
-    "fullNoCount": "Ausgebucht"
+    "fullNoCount": "Ausgebucht",
+    "shortOpen": "Offen",
+    "shortClosed": "Geschlossen",
+    "shortOpenCount": "Offen {{taken}}/{{total}}",
+    "shortFullCount": "Ausgebucht {{taken}}/{{total}}"
   },
   "myRegistrations": {
     "title": "Mein Teamverantwortlichen-Bereich",

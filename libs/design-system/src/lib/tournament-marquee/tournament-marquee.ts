@@ -22,6 +22,8 @@ export interface TournamentMarqueeItem {
   registrationLabel?: string | null;
   /** Full: the registration line turns red. */
   registrationFull?: boolean;
+  /** Registrations closed (grey dot). */
+  registrationClosed?: boolean;
 }
 
 /**
