@@ -98,6 +98,15 @@ describe('TournamentCard', () => {
     expect(location.textContent.trim()).toBe('En ligne');
   });
 
+  it('keeps only the postal code and town of a full address', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.location = "68 Rue de l'Épine, 73160 Cognin, France";
+    fixture.detectChanges();
+
+    const location = fixture.nativeElement.querySelector('.ap-tournament-card__location');
+    expect(location.textContent.trim()).toBe('73160 Cognin');
+  });
+
   it('shows the physical location when not online', () => {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.location = 'Gymnase municipal';
