@@ -107,3 +107,17 @@ www.{$KELTO_DOMAIN} {
 www.{$EVOLYFOOT_DOMAIN} {
 	redir https://{$EVOLYFOOT_DOMAIN}{uri} permanent
 }
+
+# EvolyFoot Vision -- a separate app (repo evolyfoot-vision) with its own
+# container, `evolyfoot-vision-app`, on the same external `edge` network.
+# Kept here because `restart caddy` (deploy-prod.yml) re-reads only this file:
+# a block added by hand on the host was lost on every deploy. If that
+# container is down, only this subdomain answers 502.
+# max_size: educators upload phone videos.
+vision.{$EVOLYFOOT_DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 500MiB
+	}
+	reverse_proxy evolyfoot-vision-app:8200
+}
