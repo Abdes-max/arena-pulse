@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DESIGN_SYSTEM_LABEL } from 'design-tokens';
 import { TimingPill } from '../tournament-timing/timing-pill';
+import { shortLocation } from '../short-location/short-location';
 
 /**
  * One tournament in a public directory (web landing page, mobile
@@ -51,7 +52,7 @@ export class TournamentCard {
   private readonly appLabel = inject(DESIGN_SYSTEM_LABEL, { optional: true });
 
   protected readonly locationLabel = computed(() =>
-    this.isOnline() ? 'En ligne' : this.location(),
+    this.isOnline() ? 'En ligne' : shortLocation(this.location()),
   );
 
   protected readonly dateRangeLabel = computed(() => {

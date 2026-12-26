@@ -2433,8 +2433,6 @@ describe('TournamentsService', () => {
               },
             },
           },
-          skip: 0,
-          take: 20,
         }),
       );
       expect(result).toEqual({
@@ -2528,27 +2526,40 @@ describe('TournamentsService', () => {
       ]);
     });
 
-    it('paginates with skip = (page - 1) * pageSize and reports the unpaginated total', async () => {
-      prisma.tournament.findMany.mockResolvedValue([]);
-      prisma.tournament.count.mockResolvedValue(45);
+    // The matching set is sorted chronologically, then paged in memory.
+    const dated = (count: number) =>
+      Array.from({ length: count }, (_, i) =>
+        tournamentFixture({
+          id: `t-${i}`,
+          slug: `t-${i}`,
+          status: TournamentStatus.PUBLISHED,
+          startDate: new Date(Date.UTC(2099, 0, 1 + i)),
+          endDate: null,
+          venues: [],
+        }),
+      );
+
+    it('pages the sorted list ((page - 1) * pageSize) and reports the unpaginated total', async () => {
+      prisma.tournament.findMany.mockResolvedValue(dated(45).reverse());
 
       const result = await service.searchPublished({ page: 3, pageSize: 20 });
 
-      expect(prisma.tournament.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ skip: 40, take: 20 }),
-      );
       expect(result.total).toBe(45);
+      expect(result.items.map((item) => item.slug)).toEqual([
+        't-40',
+        't-41',
+        't-42',
+        't-43',
+        't-44',
+      ]);
     });
 
     it('caps pageSize at 50 regardless of what is requested', async () => {
-      prisma.tournament.findMany.mockResolvedValue([]);
-      prisma.tournament.count.mockResolvedValue(0);
+      prisma.tournament.findMany.mockResolvedValue(dated(60));
 
-      await service.searchPublished({ page: 1, pageSize: 500 });
+      const result = await service.searchPublished({ page: 1, pageSize: 500 });
 
-      expect(prisma.tournament.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 50 }),
-      );
+      expect(result.items).toHaveLength(50);
     });
   });
 });
