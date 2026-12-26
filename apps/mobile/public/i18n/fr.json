@@ -56,7 +56,7 @@
       "events": "événements publiés",
       "sports": "sports couverts",
       "languages": "langues",
-      "freeTeams": "équipes gratuites par tournoi"
+      "freeTournaments": "premiers tournois offerts en Grand format"
     }
   },
   "organizer": {
@@ -1085,6 +1085,7 @@
     "organize": "Organiser un tournoi"
   },
   "shell": {
+    "previewBanner": "Aperçu : ce tournoi n'est pas encore publié, seuls les organisateurs le voient.",
     "loading": "Chargement…",
     "error": {
       "notFound": "Ce tournoi n'existe pas ou n'est pas publié.",

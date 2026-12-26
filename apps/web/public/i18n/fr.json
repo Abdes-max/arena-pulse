@@ -37,7 +37,7 @@
       "events": "événements publiés",
       "sports": "sports couverts",
       "languages": "langues",
-      "freeTeams": "équipes gratuites par tournoi"
+      "freeTournaments": "premiers tournois offerts en Grand format"
     },
     "tournaments": {
       "title": "Événements publiés",
@@ -104,7 +104,7 @@
     },
     "pricing": {
       "title": "Une tarification qui suit la taille de votre compétition",
-      "lead": "La création d'un tournoi et sa préparation sont toujours gratuites. Le tarif ne s'applique qu'au moment de la publication, selon le nombre d'équipes inscrites.",
+      "lead": "La création d'un tournoi et sa préparation sont toujours gratuites. Le tarif ne s'applique qu'au moment de la publication, selon le nombre d'équipes inscrites. Vos 3 premiers tournois publiés sont offerts en Grand format.",
       "perPublication": "par publication",
       "perYear": "par an",
       "free": {
@@ -351,6 +351,7 @@
     "finalRanking": "Classement final"
   },
   "shell": {
+    "previewBanner": "Aperçu : ce tournoi n'est pas encore publié, seuls les organisateurs le voient.",
     "loading": "Chargement…",
     "error": {
       "notFound": "Ce tournoi n'existe pas ou n'est pas publié.",
@@ -549,6 +550,7 @@
       "organization": "Organisation"
     },
     "submenu": {
+      "previewSite": "Aperçu du site",
       "live": "Jour J",
       "review": "Vérifier & publier",
       "general": "Général",
@@ -990,6 +992,8 @@
         "viewReceipt": "Voir le reçu"
       },
       "plan": {
+        "welcomeBadge": "Offre de bienvenue",
+        "welcomeOffer": "Ce tournoi fait partie de vos 3 premiers tournois publiés : Grand format offert (équipes illimitées, QR code, export PDF, thème).",
         "title": "Plan",
         "loading": "Chargement…",
         "active": "Abonnement annuel actif jusqu'au {{date}}. Toutes les publications de tournois sont gratuites.",

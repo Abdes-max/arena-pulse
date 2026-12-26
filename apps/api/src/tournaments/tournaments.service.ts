@@ -109,9 +109,14 @@ export class TournamentsService {
     // is always free (see assertPremiumFeaturesUnlocked's own comment on
     // why this only gates *changing* it).
     if (dto.theme && dto.theme !== PublicTheme.INK_SIGNAL) {
-      const hasActiveSubscription =
-        await this.organizationsService.hasActiveSubscription(organizationId);
-      if (!hasActiveSubscription) {
+      const unlocked =
+        (await this.organizationsService.hasActiveSubscription(
+          organizationId,
+        )) ||
+        (await this.organizationsService.welcomeOffersRemaining(
+          organizationId,
+        )) > 0;
+      if (!unlocked) {
         throw new ForbiddenException(
           `Le choix du thème est réservé aux tournois de plus de ${this.freeMaxTeams()} équipes ou à une organisation avec un abonnement annuel actif. Créez d'abord le tournoi avec le thème par défaut, puis ajoutez vos équipes.`,
         );
@@ -174,18 +179,17 @@ export class TournamentsService {
             },
           },
           publicationOrders: {
-            where: {
-              status: TournamentPublicationOrderStatus.PAID,
-              tierCents: { gt: 0 },
-            },
-            select: { id: true },
-            take: 1,
+            where: { status: TournamentPublicationOrderStatus.PAID },
+            select: { tierCents: true, welcomeOffer: true },
           },
         },
         orderBy: { createdAt: 'desc' },
       }),
       this.organizationsService.hasActiveSubscription(organizationId),
     ]);
+    const welcomeOffersLeft =
+      (await this.organizationsService.welcomeOffersRemaining(organizationId)) >
+      0;
     // venueName: shown in small under each name in the admin list, next to
     // the dates, so tournaments with similar names can be told apart.
     // premiumUnlocked: the list's Partager menu only offers QR code and
@@ -211,10 +215,16 @@ export class TournamentsService {
               0,
             )
           : null,
+      // Same rule as hasPremiumFeatures (welcome offer included: one already
+      // granted, or a never-published one while a slot remains).
       premiumUnlocked:
         hasActiveSubscription ||
         (tournament._count?.teams ?? 0) > this.freeMaxTeams() ||
-        (tournament.publicationOrders?.length ?? 0) > 0,
+        (tournament.publicationOrders ?? []).some(
+          (order) => order.tierCents > 0 || order.welcomeOffer,
+        ) ||
+        ((tournament.publicationOrders ?? []).length === 0 &&
+          welcomeOffersLeft),
     }));
   }
 
@@ -402,17 +412,24 @@ export class TournamentsService {
       : this.computePublicationFeeCents(teamsCount);
     const alreadyPaidCents = paidTotal._sum.tierCents ?? 0;
     const gapCents = Math.max(0, requiredCents - alreadyPaidCents);
-    // Same check publish() makes before charging -- a gap the launch promo
-    // will cover costs the organizer nothing.
+    // Same checks publish() makes before charging -- a gap the welcome offer
+    // (very first publish, a slot left) or the launch promo will cover costs
+    // the organizer nothing.
+    const coveredByWelcomeOffer =
+      gapCents > 0 &&
+      paidTotal._sum.tierCents === null &&
+      (await this.organizationsService.welcomeOffersRemaining(organizationId)) >
+        0;
     const coveredByLaunchPromo =
       gapCents > 0 &&
+      !coveredByWelcomeOffer &&
       (await this.organizationsService.launchPromoCoversTournament(
         organizationId,
         tournamentId,
       ));
     return {
       teamsCount,
-      amountCents: coveredByLaunchPromo ? 0 : gapCents,
+      amountCents: coveredByWelcomeOffer || coveredByLaunchPromo ? 0 : gapCents,
       currency: 'eur',
     };
   }
@@ -468,6 +485,24 @@ export class TournamentsService {
     // exists yet there) -- that one still falls through and records its own
     // $0 PAID order below, same as always.
     if (hasPriorPaidOrder && requiredCents <= alreadyPaidCents) {
+      return this.setStatus(tournamentId, TournamentStatus.PUBLISHED);
+    }
+
+    // Welcome offer: the very first publish of one of the organization's
+    // first 3 tournaments -- Grand format for free (see
+    // recordWelcomeOfferOrder). Not taken under a subscription, which
+    // already covers everything.
+    if (
+      !hasActiveSubscription &&
+      !hasPriorPaidOrder &&
+      (await this.organizationsService.consumeWelcomeOffer(organizationId))
+    ) {
+      await this.recordWelcomeOfferOrder(tournamentId, {
+        categoriesCount,
+        teamsCount,
+        requiredCents,
+        currency,
+      });
       return this.setStatus(tournamentId, TournamentStatus.PUBLISHED);
     }
 
@@ -792,6 +827,61 @@ export class TournamentsService {
       },
     });
     return true;
+  }
+
+  /**
+   * Welcome offer (see OrganizationsService.consumeWelcomeOffer): a $0 PAID
+   * order carrying the Grand format's full tierCents, so the tier counts as
+   * unlocked everywhere it's summed -- unlimited teams, QR code, PDF,
+   * thème -- exactly like a 100%-off coupon on the Grand format.
+   */
+  private async recordWelcomeOfferOrder(
+    tournamentId: string,
+    data: {
+      categoriesCount: number;
+      teamsCount: number;
+      requiredCents: number;
+      currency: string;
+    },
+  ): Promise<void> {
+    await this.prisma.tournamentPublicationOrder.create({
+      data: {
+        tournamentId,
+        status: TournamentPublicationOrderStatus.PAID,
+        categoriesCount: data.categoriesCount,
+        teamsCount: data.teamsCount,
+        amountCents: 0,
+        tierCents: Math.max(this.tierPriceCents('LARGE'), data.requiredCents),
+        discountPercent: 100,
+        welcomeOffer: true,
+        currency: data.currency,
+        paidAt: new Date(),
+      },
+    });
+  }
+
+  /**
+   * Whether the welcome offer covers this tournament: it already got one,
+   * or it was never published (no PAID order yet) and the organization
+   * still has a slot -- then a draft has everything unlocked to prepare it.
+   */
+  async welcomeOfferCovers(
+    organizationId: string,
+    tournamentId: string,
+  ): Promise<boolean> {
+    const orders =
+      (await this.prisma.tournamentPublicationOrder.findMany({
+        where: { tournamentId, status: TournamentPublicationOrderStatus.PAID },
+        select: { welcomeOffer: true },
+      })) ?? [];
+    if (orders.some((order) => order.welcomeOffer)) {
+      return true;
+    }
+    return (
+      orders.length === 0 &&
+      (await this.organizationsService.welcomeOffersRemaining(organizationId)) >
+        0
+    );
   }
 
   /** Called by PaymentsWebhookController after Stripe signature verification. */
@@ -2040,12 +2130,34 @@ export class TournamentsService {
    * archived, or no such slug) reads identically as "not found" so the public
    * site never leaks whether a private tournament exists.
    */
-  async getPublicBySlug(slug: string) {
+  async getPublicBySlug(
+    slug: string,
+    options: { previewerUserId?: string | null } = {},
+  ) {
     const tournament = await this.prisma.tournament.findUnique({
       where: { slug },
       include: { sport: true },
     });
-    if (!tournament || tournament.status !== TournamentStatus.PUBLISHED) {
+    if (!tournament) {
+      throw new NotFoundException('Tournoi introuvable.');
+    }
+    // Not published: a visitor gets the same « introuvable » as for an
+    // unknown slug; a signed-in member of its organization may preview it
+    // (site, diaporama) before publishing. Only the public site passes a
+    // previewer -- registrations and the récap keep the published rule.
+    if (
+      tournament.status !== TournamentStatus.PUBLISHED &&
+      !(
+        options.previewerUserId &&
+        (await this.prisma.organizationMember.findFirst({
+          where: {
+            userId: options.previewerUserId,
+            organizationId: tournament.organizationId,
+          },
+          select: { id: true },
+        }))
+      )
+    ) {
       throw new NotFoundException('Tournoi introuvable.');
     }
     return {
@@ -2396,7 +2508,8 @@ export class TournamentsService {
     return (
       hasActiveSubscription ||
       teamsCount > this.freeMaxTeams() ||
-      paidTierCents > 0
+      paidTierCents > 0 ||
+      (await this.welcomeOfferCovers(organizationId, tournamentId))
     );
   }
 

@@ -236,12 +236,15 @@ export class TournamentsController {
     @Param('organizationId') organizationId: string,
     @Param('tournamentId') tournamentId: string,
   ) {
-    const unlocked = await this.tournamentsService.hasPremiumFeatures(
-      organizationId,
-      tournamentId,
-    );
+    const [unlocked, welcomeOffer] = await Promise.all([
+      this.tournamentsService.hasPremiumFeatures(organizationId, tournamentId),
+      this.tournamentsService.welcomeOfferCovers(organizationId, tournamentId),
+    ]);
     return {
       unlocked,
+      // The tournament is (or will be, once published) one of the
+      // organization's 3 free Grand format tournaments.
+      welcomeOffer,
       ...this.tournamentsService.publicationTierConfig(),
     };
   }

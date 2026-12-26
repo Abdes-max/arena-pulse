@@ -17,6 +17,12 @@
     [attr.data-theme]="heroTheme(t.theme)"
     data-mode="dark"
   >
+    @if (t.status !== 'PUBLISHED') {
+      <!-- Organizer preview before publishing (a visitor gets « introuvable »). -->
+      <p class="tournament-shell__preview" role="status">
+        {{ 'shell.previewBanner' | transloco }}
+      </p>
+    }
     <ion-toolbar>
       <div class="tournament-shell__start" slot="start">
         <a

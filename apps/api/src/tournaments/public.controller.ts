@@ -6,10 +6,14 @@ import {
   Param,
   Query,
   Sse,
+  UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Observable } from 'rxjs';
 import { Public } from '../auth/decorators/public.decorator';
+import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
+import { PublicViewerInterceptor } from './public-viewer.context';
 import { PublicService } from './public.service';
 
 function parseDivisionFilter(divisionId: unknown): string | null | undefined {
@@ -23,10 +27,14 @@ function parseDivisionFilter(divisionId: unknown): string | null | undefined {
 /**
  * Read-only, unauthenticated endpoints for the public tournament site —
  * everything is looked up by slug (never id/organizationId, which visitors
- * don't know), and only a PUBLISHED tournament is ever reachable here.
+ * don't know), and only a PUBLISHED tournament is ever reachable here --
+ * except for a signed-in member of its organization, who may preview it
+ * before publishing (the optional token is read for that alone).
  */
 @ApiTags('public')
 @Public()
+@UseGuards(OptionalJwtAuthGuard)
+@UseInterceptors(PublicViewerInterceptor)
 @Controller('public/tournaments')
 export class PublicController {
   constructor(private readonly publicService: PublicService) {}

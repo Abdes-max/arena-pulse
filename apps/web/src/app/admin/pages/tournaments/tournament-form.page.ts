@@ -321,6 +321,9 @@ export class TournamentFormPage {
   // Launch offer, same as the subscription page and the mobile wizard: null
   // while loading or for a non-admin (the endpoint is ORG_ADMIN only).
   protected readonly launchPromo = signal<LaunchPromoStatus | null>(null);
+  // Welcome offer: one of the organization's first 3 published tournaments,
+  // Grand format for free (see the API's welcomeOfferCovers).
+  protected readonly welcomeOffer = signal(false);
 
   // Cards for the Plan section's grid (template, below the payment table) --
   // name/description text stays the landing page's own copy
@@ -428,6 +431,10 @@ export class TournamentFormPage {
   // charged below the tier's sticker price, down to 0 for a 100%-off
   // coupon, but the tier itself was still genuinely unlocked.
   protected readonly currentTierCode = computed<'FREE' | 'STANDARD' | 'LARGE'>(() => {
+    // Welcome offer: Grand format from the draft on (it's granted on publish).
+    if (this.welcomeOffer()) {
+      return 'LARGE';
+    }
     const totalPaidTierCents = this.publicationOrders()
       .filter((order) => order.status === 'PAID')
       .reduce((sum, order) => sum + order.tierCents, 0);
@@ -687,6 +694,7 @@ export class TournamentFormPage {
           tournamentId,
         );
         this.premiumUnlocked.set(status.unlocked);
+        this.welcomeOffer.set(status.welcomeOffer ?? false);
         this.freeMaxTeams.set(status.freeMaxTeams);
         this.midMaxTeams.set(status.midMaxTeams);
         this.midPriceCents.set(status.midPriceCents);

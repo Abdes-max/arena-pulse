@@ -95,6 +95,9 @@ describe('Paid tournament publication (e2e)', () => {
     process.env['TOURNAMENT_PUBLICATION_TIER_MID_MAX_TEAMS'] = '100';
     process.env['TOURNAMENT_PUBLICATION_TIER_MID_PRICE_CENTS'] = '1000';
     process.env['ORGANIZATION_ANNUAL_SUBSCRIPTION_PRICE_CENTS'] = '20000';
+    // No welcome offer here (see its own test below): these cases are about
+    // the paid tiers.
+    process.env['WELCOME_OFFER_TOURNAMENTS'] = '0';
     app = await createTestApp((builder) =>
       builder
         .overrideProvider(StripeService)
@@ -111,6 +114,7 @@ describe('Paid tournament publication (e2e)', () => {
     delete process.env['TOURNAMENT_PUBLICATION_TIER_MID_MAX_TEAMS'];
     delete process.env['TOURNAMENT_PUBLICATION_TIER_MID_PRICE_CENTS'];
     delete process.env['ORGANIZATION_ANNUAL_SUBSCRIPTION_PRICE_CENTS'];
+    delete process.env['WELCOME_OFFER_TOURNAMENTS'];
     await resetDatabase(prisma);
     await app.close();
   });
@@ -124,7 +128,9 @@ describe('Paid tournament publication (e2e)', () => {
     const sportRes = await auth(
       request(app.getHttpServer()).get('/api/v1/sports'),
     ).expect(200);
-    const sportId = (sportRes.body as { id: string; scoreFormat: string }[]).find((sport) => sport.scoreFormat === 'GOALS')!.id;
+    const sportId = (
+      sportRes.body as { id: string; scoreFormat: string }[]
+    ).find((sport) => sport.scoreFormat === 'GOALS')!.id;
 
     const tournamentRes = await auth(request(app.getHttpServer()).post(base))
       .send({ name: 'Coupe Payante', sportId })
@@ -217,7 +223,9 @@ describe('Paid tournament publication (e2e)', () => {
     const sportRes = await auth(
       request(app.getHttpServer()).get('/api/v1/sports'),
     ).expect(200);
-    const sportId = (sportRes.body as { id: string; scoreFormat: string }[]).find((sport) => sport.scoreFormat === 'GOALS')!.id;
+    const sportId = (
+      sportRes.body as { id: string; scoreFormat: string }[]
+    ).find((sport) => sport.scoreFormat === 'GOALS')!.id;
 
     const tournamentRes = await auth(request(app.getHttpServer()).post(base))
       .send({ name: 'Coupe Republiee', sportId })
@@ -255,7 +263,9 @@ describe('Paid tournament publication (e2e)', () => {
     const sportRes = await auth(
       request(app.getHttpServer()).get('/api/v1/sports'),
     ).expect(200);
-    const sportId = (sportRes.body as { id: string; scoreFormat: string }[]).find((sport) => sport.scoreFormat === 'GOALS')!.id;
+    const sportId = (
+      sportRes.body as { id: string; scoreFormat: string }[]
+    ).find((sport) => sport.scoreFormat === 'GOALS')!.id;
 
     const tournamentRes = await auth(request(app.getHttpServer()).post(base))
       .send({ name: 'Coupe des Reçus', sportId })
@@ -347,7 +357,9 @@ describe('Paid tournament publication (e2e)', () => {
     const sportRes = await auth(
       request(app.getHttpServer()).get('/api/v1/sports'),
     ).expect(200);
-    const sportId = (sportRes.body as { id: string; scoreFormat: string }[]).find((sport) => sport.scoreFormat === 'GOALS')!.id;
+    const sportId = (
+      sportRes.body as { id: string; scoreFormat: string }[]
+    ).find((sport) => sport.scoreFormat === 'GOALS')!.id;
     const tournamentRes = await auth(
       request(app.getHttpServer()).post(tournamentsBase),
     )
@@ -393,5 +405,136 @@ describe('Paid tournament publication (e2e)', () => {
       'PUBLISHED',
     );
     expect(stripeService.createCheckoutSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('Welcome offer: the first 3 published tournaments in Grand format (e2e)', () => {
+  let app: INestApplication<App>;
+  let prisma: PrismaService;
+
+  beforeEach(async () => {
+    stripeService.createCheckoutSession.mockClear();
+    process.env['TOURNAMENT_PUBLICATION_TIER_FREE_MAX_TEAMS'] = '0';
+    process.env['TOURNAMENT_PUBLICATION_TIER_MID_MAX_TEAMS'] = '100';
+    process.env['TOURNAMENT_PUBLICATION_TIER_MID_PRICE_CENTS'] = '1000';
+    process.env['TOURNAMENT_PUBLICATION_TIER_HIGH_PRICE_CENTS'] = '5000';
+    app = await createTestApp((builder) =>
+      builder
+        .overrideProvider(StripeService)
+        .useValue(stripeService)
+        .overrideProvider(MailService)
+        .useValue(mailService),
+    );
+    prisma = app.get(PrismaService);
+    await resetDatabase(prisma);
+  });
+
+  afterEach(async () => {
+    delete process.env['TOURNAMENT_PUBLICATION_TIER_FREE_MAX_TEAMS'];
+    delete process.env['TOURNAMENT_PUBLICATION_TIER_MID_MAX_TEAMS'];
+    delete process.env['TOURNAMENT_PUBLICATION_TIER_MID_PRICE_CENTS'];
+    delete process.env['TOURNAMENT_PUBLICATION_TIER_HIGH_PRICE_CENTS'];
+    await resetDatabase(prisma);
+    await app.close();
+  });
+
+  it('publishes the first 3 for free with everything unlocked, then charges the 4th -- deleting one gives no slot back', async () => {
+    const { accessToken, organizationId } = await registerOrganizer(app);
+    const auth = (req: request.Test) =>
+      req.set('Authorization', `Bearer ${accessToken}`);
+    const base = `/api/v1/organizations/${organizationId}/tournaments`;
+    const sportId = (
+      (
+        await auth(request(app.getHttpServer()).get('/api/v1/sports')).expect(
+          200,
+        )
+      ).body as { id: string; scoreFormat: string }[]
+    ).find((sport) => sport.scoreFormat === 'GOALS')!.id;
+
+    const createPublishable = async (name: string) => {
+      const tournamentId = (
+        (
+          await auth(request(app.getHttpServer()).post(base))
+            .send({ name, sportId })
+            .expect(201)
+        ).body as { id: string }
+      ).id;
+      const categoryId = (
+        (
+          await auth(
+            request(app.getHttpServer()).post(
+              `${base}/${tournamentId}/categories`,
+            ),
+          )
+            .send({ name: 'Senior' })
+            .expect(201)
+        ).body as { id: string }
+      ).id;
+      await auth(
+        request(app.getHttpServer()).post(`${base}/${tournamentId}/teams`),
+      )
+        .send({ name: 'Lions', categoryId })
+        .expect(201);
+      await makeTournamentPublishable(
+        app,
+        auth,
+        base,
+        tournamentId,
+        categoryId,
+      );
+      return tournamentId;
+    };
+
+    const first = await createPublishable('Premier');
+    // A draft already has everything unlocked to prepare it (QR, PDF...).
+    const draftPremium = await auth(
+      request(app.getHttpServer()).get(`${base}/${first}/premium-features`),
+    ).expect(200);
+    expect(draftPremium.body).toMatchObject({
+      unlocked: true,
+      welcomeOffer: true,
+    });
+    const quote = await auth(
+      request(app.getHttpServer()).get(`${base}/${first}/publish/quote`),
+    ).expect(200);
+    expect((quote.body as { amountCents: number }).amountCents).toBe(0);
+
+    for (const tournamentId of [
+      first,
+      await createPublishable('Deuxième'),
+      await createPublishable('Troisième'),
+    ]) {
+      const res = await auth(
+        request(app.getHttpServer()).post(`${base}/${tournamentId}/publish`),
+      ).expect(200);
+      expect((res.body as PublishResponseBody).status).toBe('PUBLISHED');
+      const orders = await prisma.tournamentPublicationOrder.findMany({
+        where: { tournamentId },
+      });
+      expect(orders).toEqual([
+        expect.objectContaining({
+          amountCents: 0,
+          tierCents: 5000,
+          welcomeOffer: true,
+        }),
+      ]);
+    }
+    expect(stripeService.createCheckoutSession).not.toHaveBeenCalled();
+
+    // Deleting one of them does not give its slot back.
+    await prisma.tournament.delete({ where: { id: first } });
+
+    const fourth = await createPublishable('Quatrième');
+    const fourthPremium = await auth(
+      request(app.getHttpServer()).get(`${base}/${fourth}/premium-features`),
+    ).expect(200);
+    expect(fourthPremium.body).toMatchObject({ welcomeOffer: false });
+    const res = await auth(
+      request(app.getHttpServer()).post(`${base}/${fourth}/publish`),
+    ).expect(200);
+    expect((res.body as PublishResponseBody).status).toBe('PENDING_PAYMENT');
+    expect(stripeService.createCheckoutSession).toHaveBeenCalledWith(
+      expect.objectContaining({ amountCents: 1000 }),
+    );
   });
 });

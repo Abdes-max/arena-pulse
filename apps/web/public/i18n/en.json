@@ -37,7 +37,7 @@
       "events": "published events",
       "sports": "sports covered",
       "languages": "languages",
-      "freeTeams": "free teams per tournament"
+      "freeTournaments": "first tournaments free in Grand format"
     },
     "tournaments": {
       "title": "Published events",
@@ -104,7 +104,7 @@
     },
     "pricing": {
       "title": "Pricing that scales with your competition",
-      "lead": "Creating and setting up a tournament is always free. The fee only applies at publication, based on the number of registered teams.",
+      "lead": "Creating and setting up a tournament is always free. The fee only applies at publication, based on the number of registered teams. Your first 3 published tournaments are free in Grand format.",
       "perPublication": "per publication",
       "perYear": "per year",
       "free": {
@@ -351,6 +351,7 @@
     "finalRanking": "Final ranking"
   },
   "shell": {
+    "previewBanner": "Preview: this tournament isn't published yet, only its organizers can see it.",
     "loading": "Loading…",
     "error": {
       "notFound": "This tournament doesn't exist or isn't published.",
@@ -549,6 +550,7 @@
       "organization": "Organization"
     },
     "submenu": {
+      "previewSite": "Site preview",
       "live": "Match day",
       "review": "Review & publish",
       "general": "General",
@@ -990,6 +992,8 @@
         "viewReceipt": "View receipt"
       },
       "plan": {
+        "welcomeBadge": "Welcome offer",
+        "welcomeOffer": "This tournament is one of your first 3 published tournaments: Grand format for free (unlimited teams, QR code, PDF export, theme).",
         "title": "Plan",
         "loading": "Loading…",
         "active": "Annual subscription active until {{date}}. Every tournament publication is free.",

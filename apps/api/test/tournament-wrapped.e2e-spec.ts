@@ -66,7 +66,9 @@ describe('Tournoi Wrapped (e2e)', () => {
     const sportRes = await auth(
       request(app.getHttpServer()).get('/api/v1/sports'),
     ).expect(200);
-    const sportId = (sportRes.body as { id: string; scoreFormat: string }[]).find((sport) => sport.scoreFormat === 'GOALS')!.id;
+    const sportId = (
+      sportRes.body as { id: string; scoreFormat: string }[]
+    ).find((sport) => sport.scoreFormat === 'GOALS')!.id;
 
     const tournamentRes = await auth(request(app.getHttpServer()).post(base))
       .send({ name: `${name} Cup`, sportId })
@@ -109,6 +111,11 @@ describe('Tournoi Wrapped (e2e)', () => {
     // time, so 0 teams means free/immediate) -- getPublicBySlug 404s on a
     // non-published tournament regardless of the premium gate below.
     await makeTournamentPublishable(app, auth, base, tournamentId, categoryId);
+    // The organization's 3 welcome-offer slots (Grand format for free) are
+    // already used -- otherwise this first tournament would be unlocked.
+    await app.get(PrismaService).organization.updateMany({
+      data: { welcomeOffersUsed: 3 },
+    });
     await auth(
       request(app.getHttpServer()).post(`${base}/${tournamentId}/publish`),
     ).expect(200);

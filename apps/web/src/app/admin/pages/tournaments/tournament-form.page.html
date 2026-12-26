@@ -263,6 +263,15 @@
               {{ 'admin.tournamentForm.plan.none' | transloco: { count: freeMaxTeams() } }}
             </p>
           }
+          @if (welcomeOffer()) {
+            <ap-badge
+              status="published"
+              [label]="'admin.tournamentForm.plan.welcomeBadge' | transloco"
+            />
+            <p class="tournament-form-page__note">
+              {{ 'admin.tournamentForm.plan.welcomeOffer' | transloco }}
+            </p>
+          }
           @if (launchPromo(); as promo) {
             @if (promo.redeemed) {
               <ap-badge

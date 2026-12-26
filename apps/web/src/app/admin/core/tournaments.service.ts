@@ -99,6 +99,9 @@ export type PayForTeamAdditionResult = { status: 'PUBLISHED' } | PublishPendingP
 // (TOURNAMENT_PUBLICATION_TIER_FREE_MAX_TEAMS).
 export interface PremiumFeaturesStatus {
   unlocked: boolean;
+  // One of the organization's first 3 published tournaments (or a draft
+  // that will be, a slot being left): Grand format for free.
+  welcomeOffer?: boolean;
   freeMaxTeams: number;
   // Same reasoning as freeMaxTeams above -- server-sourced so the "Plan"
   // section's card list (tournament-form.page.ts) never hardcodes a price

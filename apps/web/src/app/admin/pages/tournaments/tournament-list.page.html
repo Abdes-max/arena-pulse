@@ -346,7 +346,7 @@
                             [attr.aria-label]="'admin.submenu.close' | transloco"
                           ></button>
                           <div class="tournament-list-page__share-menu" role="menu">
-                            @if (actions.link) {
+                            @if (actions.share) {
                               <!-- The link with its message (share sheet, else copied). -->
                               <button
                                 type="button"
@@ -384,6 +384,8 @@
                                 </svg>
                                 {{ 'admin.submenu.shareLink' | transloco }}
                               </button>
+                            }
+                            @if (actions.link) {
                               <a
                                 class="tournament-list-page__share-item"
                                 role="menuitem"
@@ -407,7 +409,12 @@
                                     stroke-linejoin="round"
                                   />
                                 </svg>
-                                {{ 'admin.tournamentList.publicLink' | transloco }}
+                                {{
+                                  (isPublished(tournament)
+                                    ? 'admin.tournamentList.publicLink'
+                                    : 'admin.submenu.previewSite'
+                                  ) | transloco
+                                }}
                               </a>
                             }
                             @if (actions.tv) {
