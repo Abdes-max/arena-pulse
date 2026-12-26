@@ -84,6 +84,52 @@ describe('Public tournament site (e2e)', () => {
       .get('/api/v1/public/tournaments/does-not-exist')
       .expect(404);
 
+    // Its organizer, signed in, may preview it (site, diaporama) before
+    // publishing -- the response says it isn't published yet.
+    const previewRes = await auth(
+      request(app.getHttpServer()).get(`/api/v1/public/tournaments/${slug}`),
+    ).expect(200);
+    expect((previewRes.body as { status: string }).status).toBe('DRAFT');
+    await auth(
+      request(app.getHttpServer()).get(
+        `/api/v1/public/tournaments/${slug}/categories`,
+      ),
+    ).expect(200);
+
+    // Someone signed in to another organization still gets the 404.
+    const otherEmail = 'other@example.com';
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/register')
+      .send({
+        email: otherEmail,
+        password,
+        firstName: 'Grace',
+        lastName: 'Hopper',
+        organizationName: 'Other Club',
+      })
+      .expect(201);
+    await prisma.user.update({
+      where: { email: otherEmail },
+      data: { emailVerifiedAt: new Date() },
+    });
+    const otherToken = (
+      (
+        await request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .send({ email: otherEmail, password })
+          .expect(200)
+      ).body as AuthResponseBody
+    ).accessToken;
+    await request(app.getHttpServer())
+      .get(`/api/v1/public/tournaments/${slug}`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .expect(404);
+    // An invalid token is just ignored: anonymous, so 404 too.
+    await request(app.getHttpServer())
+      .get(`/api/v1/public/tournaments/${slug}`)
+      .set('Authorization', 'Bearer not-a-token')
+      .expect(404);
+
     const categoryRes = await auth(
       request(app.getHttpServer()).post(`${base}/${tournamentId}/categories`),
     )

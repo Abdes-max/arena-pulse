@@ -313,6 +313,41 @@ export class OrganizationsService {
     return organization?.launchPromoRedeemedAt ? couponId : null;
   }
 
+  /**
+   * Welcome offer: an organization's first WELCOME_OFFER_TOURNAMENTS (3)
+   * published tournaments are in Grand format for free, no code needed
+   * (Organization.welcomeOffersUsed counts them; deleting a tournament never
+   * gives a slot back). See TournamentsService.publish().
+   */
+  welcomeOfferTotal(): number {
+    return Number(
+      this.configService.get<string>('WELCOME_OFFER_TOURNAMENTS', '3'),
+    );
+  }
+
+  async welcomeOffersRemaining(organizationId: string): Promise<number> {
+    const organization = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { welcomeOffersUsed: true },
+    });
+    return Math.max(
+      0,
+      this.welcomeOfferTotal() - (organization?.welcomeOffersUsed ?? 0),
+    );
+  }
+
+  /** Takes one welcome slot if any is left -- atomic, so two publishes can't share the last one. */
+  async consumeWelcomeOffer(organizationId: string): Promise<boolean> {
+    const { count } = await this.prisma.organization.updateMany({
+      where: {
+        id: organizationId,
+        welcomeOffersUsed: { lt: this.welcomeOfferTotal() },
+      },
+      data: { welcomeOffersUsed: { increment: 1 } },
+    });
+    return count === 1;
+  }
+
   private launchPromoFreeTournaments(): number {
     return Number(
       this.configService.get<string>('LAUNCH_PROMO_FREE_TOURNAMENTS', '3'),

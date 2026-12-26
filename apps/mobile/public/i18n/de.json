@@ -56,7 +56,7 @@
       "events": "veröffentlichte Veranstaltungen",
       "sports": "Sportarten",
       "languages": "Sprachen",
-      "freeTeams": "kostenlose Teams pro Turnier"
+      "freeTournaments": "erste Turniere im Großformat geschenkt"
     }
   },
   "organizer": {
@@ -1085,6 +1085,7 @@
     "organize": "Ein Turnier veranstalten"
   },
   "shell": {
+    "previewBanner": "Vorschau: Dieses Turnier ist noch nicht veröffentlicht, nur die Veranstalter sehen es.",
     "loading": "Wird geladen…",
     "error": {
       "notFound": "Dieses Turnier existiert nicht oder ist nicht veröffentlicht.",

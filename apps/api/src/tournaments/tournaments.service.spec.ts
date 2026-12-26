@@ -161,6 +161,8 @@ function createOrganizationsServiceMock() {
   return {
     hasActiveSubscription: jest.fn().mockResolvedValue(false),
     launchPromoCoversTournament: jest.fn().mockResolvedValue(false),
+    welcomeOffersRemaining: jest.fn().mockResolvedValue(0),
+    consumeWelcomeOffer: jest.fn().mockResolvedValue(false),
     getAdminEmails: jest.fn().mockResolvedValue([]),
     assertNotSuspended: jest.fn().mockResolvedValue(undefined),
   };
@@ -1371,6 +1373,56 @@ describe('TournamentsService', () => {
       expect(prisma.tournament.update).not.toHaveBeenCalled();
     });
 
+    it('publishes one of the first 3 tournaments for free in Grand format (welcome offer)', async () => {
+      const paidService = new TournamentsService(
+        prisma as unknown as PrismaService,
+        stripeService as unknown as StripeService,
+        createRevenueCatServiceMock() as unknown as RevenueCatService,
+        createConfigServiceMock({
+          TOURNAMENT_PUBLICATION_TIER_MID_PRICE_CENTS: '2500',
+          TOURNAMENT_PUBLICATION_TIER_HIGH_PRICE_CENTS: '8000',
+        }),
+        organizationsService as unknown as OrganizationsService,
+        mailService as unknown as MailService,
+      );
+      organizationsService.consumeWelcomeOffer.mockResolvedValue(true);
+      prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
+      prisma.category.count.mockResolvedValue(2);
+      prisma.team.count.mockResolvedValue(10); // a paid tier otherwise
+      prisma.tournament.update.mockResolvedValue(
+        tournamentFixture({ status: TournamentStatus.PUBLISHED }),
+      );
+
+      await paidService.publish('org-1', 'tournament-1');
+
+      expect(stripeService.createCheckoutSession).not.toHaveBeenCalled();
+      expect(prisma.tournamentPublicationOrder.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          status: 'PAID',
+          amountCents: 0,
+          tierCents: 8000,
+          welcomeOffer: true,
+        }) as unknown,
+      });
+      expect(prisma.tournament.update).toHaveBeenCalled();
+    });
+
+    it('does not take a welcome slot for a tournament already published once', async () => {
+      prisma.tournament.findUnique.mockResolvedValue(tournamentFixture());
+      prisma.category.count.mockResolvedValue(1);
+      prisma.team.count.mockResolvedValue(4);
+      prisma.tournament.update.mockResolvedValue(
+        tournamentFixture({ status: TournamentStatus.PUBLISHED }),
+      );
+      prisma.tournamentPublicationOrder.aggregate.mockResolvedValue({
+        _sum: { tierCents: 0 },
+      });
+
+      await service.publish('org-1', 'tournament-1');
+
+      expect(organizationsService.consumeWelcomeOffer).not.toHaveBeenCalled();
+    });
+
     it.each([
       [8, 0], // free tier upper bound
       [9, 2500], // just above it -> mid tier
@@ -2240,10 +2292,22 @@ describe('TournamentsService', () => {
           id: 'paid',
           venues: [],
           _count: { teams: 4 },
-          publicationOrders: [{ id: 'order-1' }],
+          publicationOrders: [{ tierCents: 2500, welcomeOffer: false }],
         }),
         tournamentFixture({
           id: 'small',
+          venues: [],
+          _count: { teams: 4 },
+          publicationOrders: [{ tierCents: 0, welcomeOffer: false }],
+        }),
+        tournamentFixture({
+          id: 'welcome',
+          venues: [],
+          _count: { teams: 4 },
+          publicationOrders: [{ tierCents: 0, welcomeOffer: true }],
+        }),
+        tournamentFixture({
+          id: 'draft',
           venues: [],
           _count: { teams: 4 },
           publicationOrders: [],
@@ -2252,9 +2316,37 @@ describe('TournamentsService', () => {
 
       const result = await service.list('org-1');
 
+      // No welcome slot left (mock): the never-published draft stays locked.
       expect(result.map((t) => [t.id, t.premiumUnlocked])).toEqual([
         ['big', true],
         ['paid', true],
+        ['small', false],
+        ['welcome', true],
+        ['draft', false],
+      ]);
+    });
+
+    it('unlocks a never-published draft while a welcome slot remains', async () => {
+      organizationsService.welcomeOffersRemaining.mockResolvedValue(2);
+      prisma.tournament.findMany.mockResolvedValue([
+        tournamentFixture({
+          id: 'draft',
+          venues: [],
+          _count: { teams: 4 },
+          publicationOrders: [],
+        }),
+        tournamentFixture({
+          id: 'small',
+          venues: [],
+          _count: { teams: 4 },
+          publicationOrders: [{ tierCents: 0, welcomeOffer: false }],
+        }),
+      ]);
+
+      const result = await service.list('org-1');
+
+      expect(result.map((t) => [t.id, t.premiumUnlocked])).toEqual([
+        ['draft', true],
         ['small', false],
       ]);
     });

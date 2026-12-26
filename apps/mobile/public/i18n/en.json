@@ -56,7 +56,7 @@
       "events": "published events",
       "sports": "sports covered",
       "languages": "languages",
-      "freeTeams": "free teams per tournament"
+      "freeTournaments": "first tournaments free in Grand format"
     }
   },
   "organizer": {
@@ -1085,6 +1085,7 @@
     "organize": "Organize a tournament"
   },
   "shell": {
+    "previewBanner": "Preview: this tournament isn't published yet, only its organizers can see it.",
     "loading": "Loading…",
     "error": {
       "notFound": "This tournament doesn't exist or isn't published.",

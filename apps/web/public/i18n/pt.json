@@ -37,7 +37,7 @@
       "events": "eventos publicados",
       "sports": "desportos abrangidos",
       "languages": "idiomas",
-      "freeTeams": "equipas grátis por torneio"
+      "freeTournaments": "primeiros torneios oferecidos em Grande formato"
     },
     "tournaments": {
       "title": "Eventos publicados",
@@ -104,7 +104,7 @@
     },
     "pricing": {
       "title": "Um preço que acompanha o tamanho da sua competição",
-      "lead": "Criar e preparar um torneio é sempre gratuito. O preço só se aplica no momento da publicação, consoante o número de equipas inscritas.",
+      "lead": "Criar e preparar um torneio é sempre gratuito. O preço só se aplica no momento da publicação, consoante o número de equipas inscritas. Os seus 3 primeiros torneios publicados são oferecidos em Grande formato.",
       "perPublication": "por publicação",
       "perYear": "por ano",
       "free": {
@@ -249,6 +249,7 @@
     "finalRanking": "Classificação final"
   },
   "shell": {
+    "previewBanner": "Pré-visualização: este torneio ainda não foi publicado, só os organizadores o veem.",
     "loading": "A carregar…",
     "error": {
       "notFound": "Este torneio não existe ou não está publicado.",
@@ -447,6 +448,7 @@
       "organization": "Organização"
     },
     "submenu": {
+      "previewSite": "Pré-visualização do site",
       "live": "Match day",
       "review": "Review & publish",
       "general": "Geral",
@@ -888,6 +890,8 @@
         "viewReceipt": "Ver o recibo"
       },
       "plan": {
+        "welcomeBadge": "Oferta de boas-vindas",
+        "welcomeOffer": "Este torneio é um dos seus 3 primeiros torneios publicados: Grande formato oferecido (equipas ilimitadas, código QR, exportação PDF, tema).",
         "title": "Plano",
         "loading": "A carregar…",
         "active": "Subscrição anual ativa até {{date}}. Todas as publicações de torneios são gratuitas.",

@@ -94,6 +94,12 @@ model Organization {
   // only describe real customers.
   isTest Boolean @default(false)
 
+  // Welcome offer: the organization's first WELCOME_OFFER_TOURNAMENTS (3)
+  // published tournaments are in Grand format for free, without any code.
+  // A counter rather than a count of orders, so deleting a tournament never
+  // gives a slot back. Backfilled with the tournaments already published.
+  welcomeOffersUsed Int @default(0)
+
   members       OrganizationMember[]
   invitations   Invitation[]
   tournaments   Tournament[]
@@ -195,25 +201,25 @@ model SuperAdminAuditLog {
 }
 
 model Invitation {
-  id             String           @id @default(uuid())
-  organizationId String
-  email          String
-  role           OrganizationRole
-  tokenHash      String           @unique
-  status         InvitationStatus @default(PENDING)
+  id               String           @id @default(uuid())
+  organizationId   String
+  email            String
+  role             OrganizationRole
+  tokenHash        String           @unique
+  status           InvitationStatus @default(PENDING)
   // Nullable + SetNull (feat/171): lets the inviting User be deleted (account
   // deletion) without blocking on this FK -- same rationale/pattern as
   // MatchScore.validatedBy/recordedBy below. A pending invitation stays
   // valid for its recipient even if the person who sent it deletes their
   // account; only the "invited by" attribution is lost.
-  invitedById    String?
+  invitedById      String?
   // Collaborator (ORG_MEMBER) invitations: tournaments and permission keys
   // granted on acceptance -- [{ tournamentId, permissionKeys }]. Null for an
   // ORG_ADMIN invitation (full access) or one sent before this existed.
   tournamentGrants Json?
-  createdAt      DateTime         @default(now())
-  expiresAt      DateTime
-  acceptedAt     DateTime?
+  createdAt        DateTime         @default(now())
+  expiresAt        DateTime
+  acceptedAt       DateTime?
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   invitedBy    User?        @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
@@ -304,82 +310,82 @@ model SportClub {
 }
 
 model Sport {
-  id               String      @id @default(uuid())
-  name             String      @unique
-  scoreFormat      ScoreFormat @default(GOALS)
+  id               String          @id @default(uuid())
+  name             String          @unique
+  scoreFormat      ScoreFormat     @default(GOALS)
   participantType  ParticipantType @default(TEAM)
   // Sets a side must win to take a match (best of 2n-1); SETS sports only.
   defaultSetsToWin Int?
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
   tournaments Tournament[]
 }
 
 model Tournament {
-  id                  String           @id @default(uuid())
-  organizationId      String
-  sportId             String
-  name                String
-  slug                String           @unique
-  status              TournamentStatus @default(DRAFT)
-  startDate           DateTime?
-  endDate             DateTime?
-  isOnline            Boolean          @default(false)
-  teamsCanReferee     Boolean          @default(false)
+  id                              String           @id @default(uuid())
+  organizationId                  String
+  sportId                         String
+  name                            String
+  slug                            String           @unique
+  status                          TournamentStatus @default(DRAFT)
+  startDate                       DateTime?
+  endDate                         DateTime?
+  isOnline                        Boolean          @default(false)
+  teamsCanReferee                 Boolean          @default(false)
   // Keep each division's competition structure independent when enabled.
-  divisionsAsSeparateCompetitions Boolean @default(false)
+  divisionsAsSeparateCompetitions Boolean          @default(false)
   // Pre-registration (no online payment): open to new requests between the
   // two optional dates; every request is validated by hand by the organizer.
-  registrationsOpen   Boolean          @default(false)
-  registrationOpensAt DateTime?
-  registrationClosesAt DateTime?
+  registrationsOpen               Boolean          @default(false)
+  registrationOpensAt             DateTime?
+  registrationClosesAt            DateTime?
   // Free text shown with the form: price, how and when to pay (on site, bank
   // transfer...). The organizer collects the money themselves.
-  registrationPaymentInfo String?
+  registrationPaymentInfo         String?
   // Teams one team manager (account) may register for this tournament --
   // set by the organizer; 1 unless raised.
-  maxTeamsPerRegistrant Int @default(1)
+  maxTeamsPerRegistrant           Int              @default(1)
   // Team sports: only clubs picked from the club directory may register
   // (no free-typed team name).
-  registrationClubDirectoryOnly Boolean @default(false)
+  registrationClubDirectoryOnly   Boolean          @default(false)
   // Shown on the tournament card (e.g. "5 contre 5", "Elite"); free text.
-  format              String?
-  level               String?
+  format                          String?
+  level                           String?
   // Whether a PUBLISHED tournament appears in the public directory search
   // (GET /public/tournaments, /public/tournaments/search) -- independent
   // from `status`. A private tournament (false) stays reachable by its
   // direct slug link (getPublicBySlug is not gated by this field) but is
   // absent from every listing. Defaults to true so every tournament
   // published before this field existed keeps its current behavior.
-  isListed            Boolean          @default(true)
-  theme               PublicTheme      @default(INK_SIGNAL)
+  isListed                        Boolean          @default(true)
+  theme                           PublicTheme      @default(INK_SIGNAL)
   // Public path served by the API (e.g. /uploads/tournament-logos/<file>) --
   // see TournamentsService.uploadLogo. Null until an organizer uploads one.
-  logoUrl             String?
+  logoUrl                         String?
   // Organizing club picked from the club directory (same "fff:<n°>" /
   // "club:<sport>:<slug>" / "siren:<n°>" link as Team.externalClubId); its
   // crest is imported as the tournament logo.
-  organizerClubId     String?
+  organizerClubId                 String?
   // Wide photo shown behind the public site's header (TournamentShell hero)
   // -- see TournamentsService.uploadHeaderBackground. Same
   // premium-feature gate and storage pattern as logoUrl, own
   // tournament-header-backgrounds subfolder.
-  headerBackgroundUrl String?
+  headerBackgroundUrl             String?
   // Portrait poster/flyer shown on the public "Tournoi" page -- see
   // TournamentsService.uploadPoster. Same gate/pattern as logoUrl, own
   // tournament-posters subfolder.
-  posterUrl           String?
+  posterUrl                       String?
   // Free-text content shown on the tournament's public "Tournoi" page --
   // null until the organizer fills them in. Markdown-free plain text on
   // purpose (rendered with white-space: pre-line), same as every other
   // organizer-authored text field in this schema.
-  description         String?
-  rules               String?
-  practicalInfo       String?
-  archivedAt          DateTime?
-  createdAt           DateTime         @default(now())
-  updatedAt           DateTime         @updatedAt
+  description                     String?
+  rules                           String?
+  practicalInfo                   String?
+  archivedAt                      DateTime?
+  createdAt                       DateTime         @default(now())
+  updatedAt                       DateTime         @updatedAt
 
   organization      Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   sport             Sport                        @relation(fields: [sportId], references: [id], onDelete: Restrict)
@@ -448,7 +454,7 @@ model Division {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  category Category           @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   teams    Team[]
   phases   CompetitionPhase[]
 
@@ -456,29 +462,29 @@ model Division {
 }
 
 model Team {
-  id           String   @id @default(uuid())
-  tournamentId String
-  categoryId   String
-  divisionId   String?
-  groupId      String?
-  name         String
-  managerName  String?
-  managerEmail String?
-  managerPhone String?
+  id             String   @id @default(uuid())
+  tournamentId   String
+  categoryId     String
+  divisionId     String?
+  groupId        String?
+  name           String
+  managerName    String?
+  managerEmail   String?
+  managerPhone   String?
   // Public path served by the API (e.g. /uploads/team-logos/<file>) -- see
   // TeamsService.uploadLogo. Null until an organizer uploads one.
-  logoUrl      String?
+  logoUrl        String?
   // Link to a club directory entry ("fff:<affiliation n°>",
   // "club:<sport>:<slug>" or "siren:<n°>"),
   // set when the team was picked from ClubDirectoryService's search.
   externalClubId String?
-  position     Int      @default(0)
+  position       Int      @default(0)
   // Order inside its pool (Structure: a team added to a pool goes last, so
   // the organizer chooses the display order). Null when not in a pool, or
   // for pools filled before this existed -- those stay alphabetical.
-  groupPosition Int?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  groupPosition  Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   tournament        Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   category          Category        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
@@ -943,7 +949,7 @@ enum RegistrationPaymentStatus {
 // materialize (Team + Player rows, the pre-existing organizer-facing
 // models) only once status reaches PAID -- see RegistrationsService.
 model Registration {
-  id                      String             @id @default(uuid())
+  id                      String                    @id @default(uuid())
   tournamentId            String
   categoryId              String
   // The TournArena account that sent the request (one account for team
@@ -955,23 +961,23 @@ model Registration {
   externalClubId          String?
   managerEmail            String
   managerPhone            String?
-  status                  RegistrationStatus @default(PENDING_PAYMENT)
+  status                  RegistrationStatus        @default(PENDING_PAYMENT)
   paymentStatus           RegistrationPaymentStatus @default(UNPAID)
   rejectionReason         String?
   decidedAt               DateTime?
   amountCents             Int
   currency                String
-  stripeCheckoutSessionId String?            @unique
+  stripeCheckoutSessionId String?                   @unique
   stripePaymentIntentId   String?
-  teamId                  String?            @unique
-  createdAt               DateTime           @default(now())
+  teamId                  String?                   @unique
+  createdAt               DateTime                  @default(now())
   paidAt                  DateTime?
 
-  tournament    Tournament           @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  category      Category             @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  team          Team?                @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  players       RegistrationPlayer[]
+  tournament Tournament           @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  category   Category             @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team       Team?                @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  players    RegistrationPlayer[]
 
   @@index([tournamentId])
   @@index([categoryId])
@@ -1046,6 +1052,9 @@ model TournamentPublicationOrder {
   // discountPercent 100) rather than paid -- counted per tournament against
   // LAUNCH_PROMO_FREE_TOURNAMENTS, see OrganizationsService.launchPromoCoversTournament.
   launchPromo             Boolean                          @default(false)
+  // Welcome offer (see Organization.welcomeOffersUsed): a $0 PAID order
+  // carrying the Grand format's full tierCents.
+  welcomeOffer            Boolean                          @default(false)
   currency                String
   stripeCheckoutSessionId String?                          @unique
   stripePaymentIntentId   String?

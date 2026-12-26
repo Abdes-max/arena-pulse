@@ -496,3 +496,14 @@
   margin-top: var(--ap-space-1);
   color: var(--ap-color-fg);
 }
+
+// Organizer preview of a tournament not published yet.
+.tournament-shell__preview {
+  margin: 0;
+  padding: var(--ap-space-2) var(--ap-space-4);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+  color: #3b2a00;
+  background: #ffd166;
+}

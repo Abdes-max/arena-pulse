@@ -56,7 +56,7 @@
       "events": "eventi pubblicati",
       "sports": "sport coperti",
       "languages": "lingue",
-      "freeTeams": "squadre gratuite per torneo"
+      "freeTournaments": "primi tornei in omaggio in Grande formato"
     }
   },
   "organizer": {
@@ -1085,6 +1085,7 @@
     "organize": "Organizza un torneo"
   },
   "shell": {
+    "previewBanner": "Anteprima: questo torneo non è ancora pubblicato, lo vedono solo gli organizzatori.",
     "loading": "Caricamento…",
     "error": {
       "notFound": "Questo torneo non esiste o non è pubblicato.",

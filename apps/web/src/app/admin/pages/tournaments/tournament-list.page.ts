@@ -344,7 +344,12 @@ export class TournamentListPage {
   protected readonly shareMenuFor = signal<string | null>(null);
   protected readonly qrFor = signal<Tournament | null>(null);
 
+  // Before publishing the organizer can already preview the site and the
+  // slideshow (signed in, see the API's getPublicBySlug) and prepare the QR
+  // code (same link, it works for everyone once published); only sharing
+  // the link waits for the publication.
   protected shareActions(tournament: Tournament): {
+    share: boolean;
     link: boolean;
     tv: boolean;
     qr: boolean;
@@ -352,12 +357,16 @@ export class TournamentListPage {
   } {
     const published = tournament.status === 'PUBLISHED';
     const premium = tournament.premiumUnlocked ?? false;
-    return { link: published, tv: published, qr: published && premium, pdf: premium };
+    return { share: published, link: true, tv: true, qr: premium, pdf: premium };
+  }
+
+  protected isPublished(tournament: Tournament): boolean {
+    return tournament.status === 'PUBLISHED';
   }
 
   protected hasShareActions(tournament: Tournament): boolean {
     const actions = this.shareActions(tournament);
-    return actions.link || actions.tv || actions.qr || actions.pdf;
+    return actions.share || actions.link || actions.tv || actions.qr || actions.pdf;
   }
 
   protected toggleShareMenu(tournament: Tournament): void {

@@ -19,6 +19,7 @@ import {
 } from './tournaments.service';
 import { VenuesService } from './venues.service';
 import { WrappedService } from './wrapped.service';
+import { publicViewer } from './public-viewer.context';
 
 /** Team fields visible to the public — never a manager's personal contact details. */
 function toPublicTeam(team: {
@@ -372,7 +373,9 @@ export class PublicService {
   }
 
   private resolveTournament(slug: string) {
-    return this.tournamentsService.getPublicBySlug(slug);
+    return this.tournamentsService.getPublicBySlug(slug, {
+      previewerUserId: publicViewer.getStore()?.userId ?? null,
+    });
   }
 
   private async assertDivisionScope(

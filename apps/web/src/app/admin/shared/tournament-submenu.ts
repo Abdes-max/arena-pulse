@@ -47,8 +47,9 @@ export class TournamentSubmenu {
   // Fetched by AppShell alongside the tournament's theme -- null while
   // loading or for a tournament-scoped route with nothing to link yet.
   readonly slug = input<string | null>(null);
-  // The link only makes sense once there's something public to visit -- an
-  // unpublished tournament's site 404s for a visitor.
+  // Published or not: before publishing, the site and the slideshow are a
+  // preview only the organization's members see (the API lets a signed-in
+  // member through), and only sharing the link waits for the publication.
   readonly published = input(false);
   // Small logo+name line above the tabs -- also fetched by AppShell
   // alongside the theme, already resolved to an absolute URL (or null).
@@ -68,7 +69,7 @@ export class TournamentSubmenu {
 
   protected readonly publicUrl = computed(() => {
     const slug = this.slug();
-    return slug && this.published() ? `/${slug}` : null;
+    return slug ? `/${slug}` : null;
   });
 
   // The QR code needs a full, scannable URL -- unlike publicUrl above,
