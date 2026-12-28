@@ -1884,6 +1884,36 @@
       "submit": "Crear la organización",
       "back": "Volver a mi espacio de responsable",
       "error": "No se pudo crear la organización."
+    },
+    "prerequisites": {
+      "title": "Antes de continuar",
+      "intro": "Faltan datos para preparar los partidos. Complétalos aquí; podrás modificarlos después en el torneo.",
+      "categories": {
+        "title": "Categorías",
+        "label": "Nombres de las categorías",
+        "placeholder": "U11, U13, Sénior",
+        "hint": "Separa los nombres con comas."
+      },
+      "fields": {
+        "title": "Campos",
+        "venueLabel": "Nombre del lugar",
+        "venuePlaceholder": "Estadio municipal",
+        "countLabel": "Número de campos",
+        "hint": "Se llamarán Campo 1, Campo 2…",
+        "fieldName": "Campo {{n}}"
+      },
+      "teams": {
+        "title": "Equipos",
+        "missing": "Menos de 2 equipos en: {{categories}}.",
+        "countLabel": "Equipos por categoría",
+        "hint": "Déjalo vacío si los equipos se inscriben en línea. Se llamarán Équipe 1, Équipe 2…: pega luego los nombres reales en «Review & publish»."
+      },
+      "later": "Más tarde",
+      "submit": "Guardar",
+      "saving": "Guardando…",
+      "error": "No se pudo guardar una parte. Revisa e inténtalo de nuevo.",
+      "open": "Completar el torneo",
+      "openStructure": "Ir a Estructura"
     }
   },
   "wrapped": {

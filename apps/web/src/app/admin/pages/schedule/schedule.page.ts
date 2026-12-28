@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AssetUrlService } from 'api-client';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Button, Select, SelectOption, TextField } from 'design-system';
@@ -36,6 +36,7 @@ import { TeamsService } from '../../core/teams.service';
 import { TimeSlotsService } from '../../core/timeslots.service';
 import { TournamentsService } from '../../core/tournaments.service';
 import { FieldSelector } from '../../shared/field-selector';
+import { PrerequisitesDialog } from '../../shared/prerequisites-dialog/prerequisites-dialog';
 import { summarizeSchedule } from '../../shared/schedule-summary';
 import {
   buildCompetitionScopes,
@@ -58,6 +59,8 @@ interface TimeSlotDraft {
 @Component({
   selector: 'app-schedule-page',
   imports: [
+    PrerequisitesDialog,
+    RouterLink,
     Button,
     Select,
     TextField,
@@ -287,6 +290,27 @@ export class SchedulePage {
   // "+ Arbitre…" picker on every match is just noise, and there's nothing
   // meaningful "Arbitres par match" could generate either.
   protected readonly hasReferees = computed(() => this.referees().length > 0);
+
+  /** « Avant de continuer »: categories, fields or teams missing -- filled in right here. */
+  protected readonly prerequisitesOpen = signal(true);
+  protected readonly reviewVersion = signal(0);
+
+  protected onPrerequisitesClosed(saved: boolean): void {
+    this.prerequisitesOpen.set(false);
+    if (saved) {
+      this.reloadAfterPrerequisites();
+    }
+  }
+
+  protected onPrerequisitesCompleted(): void {
+    this.prerequisitesOpen.set(false);
+    this.reloadAfterPrerequisites();
+  }
+
+  private reloadAfterPrerequisites(): void {
+    this.reviewVersion.update((version) => version + 1);
+    void this.loadCategories();
+  }
 
   constructor() {
     this.restoreCompetitionOrder();
@@ -663,6 +687,10 @@ export class SchedulePage {
     const fieldIds = this.selectedFieldIds();
     const startDateTime = this.startDateTime();
     if (!organizationId || this.generating()) {
+      return;
+    }
+    if (this.fields().length === 0) {
+      this.prerequisitesOpen.set(true);
       return;
     }
     if (fieldIds.length === 0) {

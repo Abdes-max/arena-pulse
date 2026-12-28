@@ -1884,6 +1884,36 @@
       "submit": "Organisation erstellen",
       "back": "Zurück zu meinem Bereich",
       "error": "Die Organisation konnte nicht erstellt werden."
+    },
+    "prerequisites": {
+      "title": "Bevor es weitergeht",
+      "intro": "Für die Spiele fehlen noch Angaben. Ergänzen Sie sie hier; Sie können sie später im Turnier ändern.",
+      "categories": {
+        "title": "Kategorien",
+        "label": "Namen der Kategorien",
+        "placeholder": "U11, U13, Senioren",
+        "hint": "Namen durch Kommas trennen."
+      },
+      "fields": {
+        "title": "Spielfelder",
+        "venueLabel": "Name des Ortes",
+        "venuePlaceholder": "Stadion",
+        "countLabel": "Anzahl der Spielfelder",
+        "hint": "Sie heißen Feld 1, Feld 2…",
+        "fieldName": "Feld {{n}}"
+      },
+      "teams": {
+        "title": "Teams",
+        "missing": "Weniger als 2 Teams in: {{categories}}.",
+        "countLabel": "Teams pro Kategorie",
+        "hint": "Leer lassen, wenn sich die Teams online anmelden. Sie heißen Équipe 1, Équipe 2…: fügen Sie danach die echten Namen unter „Review & publish“ ein."
+      },
+      "later": "Später",
+      "submit": "Speichern",
+      "saving": "Wird gespeichert…",
+      "error": "Ein Teil konnte nicht gespeichert werden. Prüfen und erneut versuchen.",
+      "open": "Turnier ergänzen",
+      "openStructure": "Zur Seite Struktur"
     }
   },
   "wrapped": {

@@ -1,0 +1,89 @@
+@if (visible()) {
+  <button
+    type="button"
+    class="prerequisites__backdrop"
+    (click)="dismiss()"
+    [attr.aria-label]="'admin.prerequisites.later' | transloco"
+  ></button>
+  <div class="prerequisites" role="dialog" aria-modal="true" aria-labelledby="prerequisites-title">
+    <h2 id="prerequisites-title" class="prerequisites__title">
+      {{ 'admin.prerequisites.title' | transloco }}
+    </h2>
+    <p class="prerequisites__intro">{{ 'admin.prerequisites.intro' | transloco }}</p>
+
+    <form class="prerequisites__form" (submit)="$event.preventDefault(); submit()">
+      @if (missingCategories()) {
+        <section class="prerequisites__step">
+          <h3>{{ 'admin.prerequisites.categories.title' | transloco }}</h3>
+          <ap-text-field
+            [label]="'admin.prerequisites.categories.label' | transloco"
+            [placeholder]="'admin.prerequisites.categories.placeholder' | transloco"
+            [value]="categoryNames()"
+            (valueChange)="categoryNames.set($event)"
+          />
+          <small>{{ 'admin.prerequisites.categories.hint' | transloco }}</small>
+        </section>
+      }
+
+      @if (missingFields()) {
+        <section class="prerequisites__step">
+          <h3>{{ 'admin.prerequisites.fields.title' | transloco }}</h3>
+          @if (!hasVenue()) {
+            <ap-text-field
+              [label]="'admin.prerequisites.fields.venueLabel' | transloco"
+              [placeholder]="'admin.prerequisites.fields.venuePlaceholder' | transloco"
+              [value]="venueName()"
+              (valueChange)="venueName.set($event)"
+            />
+          }
+          <ap-text-field
+            type="number"
+            [min]="1"
+            [label]="'admin.prerequisites.fields.countLabel' | transloco"
+            [value]="fieldCount()"
+            (valueChange)="fieldCount.set($event)"
+          />
+          <small>{{ 'admin.prerequisites.fields.hint' | transloco }}</small>
+        </section>
+      }
+
+      @if (missingTeams()) {
+        <section class="prerequisites__step">
+          <h3>{{ 'admin.prerequisites.teams.title' | transloco }}</h3>
+          @if (categoriesShortOfTeams().length > 0) {
+            <p>
+              {{
+                'admin.prerequisites.teams.missing'
+                  | transloco: { categories: categoryList(categoriesShortOfTeams()) }
+              }}
+            </p>
+          }
+          <ap-text-field
+            type="number"
+            [min]="0"
+            [label]="'admin.prerequisites.teams.countLabel' | transloco"
+            [placeholder]="'8'"
+            [value]="teamCount()"
+            (valueChange)="teamCount.set($event)"
+          />
+          <small>{{ 'admin.prerequisites.teams.hint' | transloco }}</small>
+        </section>
+      }
+
+      @if (failed()) {
+        <p class="prerequisites__error" role="alert">
+          {{ 'admin.prerequisites.error' | transloco }}
+        </p>
+      }
+
+      <div class="prerequisites__actions">
+        <ap-button variant="ghost" (click)="dismiss()">
+          {{ 'admin.prerequisites.later' | transloco }}
+        </ap-button>
+        <ap-button type="submit" [disabled]="!canSubmit()">
+          {{ (saving() ? 'admin.prerequisites.saving' : 'admin.prerequisites.submit') | transloco }}
+        </ap-button>
+      </div>
+    </form>
+  </div>
+}

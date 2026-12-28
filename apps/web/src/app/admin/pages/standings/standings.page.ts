@@ -13,6 +13,7 @@ import {
 import { Category, CompetitionPhase, Match, Qualification, Standings } from '../../core/models';
 import { StandingsService } from '../../core/standings.service';
 import { TournamentsService } from '../../core/tournaments.service';
+import { PrerequisitesDialog } from '../../shared/prerequisites-dialog/prerequisites-dialog';
 import {
   BracketView,
   buildBracketView,
@@ -42,7 +43,7 @@ interface GroupStandings {
 
 @Component({
   selector: 'app-standings-page',
-  imports: [Badge, BracketMatch, Button, DecimalPipe, Select, TranslocoPipe],
+  imports: [Badge, BracketMatch, Button, DecimalPipe, PrerequisitesDialog, Select, TranslocoPipe],
   templateUrl: './standings.page.html',
   styleUrl: './standings.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -241,6 +242,21 @@ export class StandingsPage {
       return this.phases().find((phase) => phase.id === this.selectedPhaseId())?.type ?? null;
     },
   );
+
+  /** « Avant de continuer »: categories, fields or teams missing -- filled in right here. */
+  protected readonly prerequisitesOpen = signal(false);
+
+  protected onPrerequisitesClosed(saved: boolean): void {
+    this.prerequisitesOpen.set(false);
+    if (saved) {
+      void this.loadCategories();
+    }
+  }
+
+  protected onPrerequisitesCompleted(): void {
+    this.prerequisitesOpen.set(false);
+    void this.loadCategories();
+  }
 
   constructor() {
     void this.loadCategories();

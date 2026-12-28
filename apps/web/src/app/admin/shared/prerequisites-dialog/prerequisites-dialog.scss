@@ -1,0 +1,81 @@
+// Above the sticky admin header (--ap-z-sticky: 200).
+.prerequisites__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  padding: 0;
+  border: none;
+  background: rgb(0 0 0 / 50%);
+  cursor: pointer;
+}
+
+.prerequisites {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 301;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-3);
+  width: calc(100% - var(--ap-space-8));
+  max-width: 480px;
+  max-height: calc(100dvh - var(--ap-space-8));
+  padding: var(--ap-space-6);
+  overflow-y: auto;
+  background: var(--ap-color-surface);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: var(--ap-radius-lg);
+}
+
+.prerequisites__title {
+  margin: 0;
+  font-family: var(--ap-font-heading);
+  font-size: 1.2rem;
+  color: var(--ap-color-fg);
+}
+
+.prerequisites__intro {
+  margin: 0;
+  color: var(--ap-color-muted);
+}
+
+.prerequisites__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-4);
+}
+
+.prerequisites__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-2);
+  padding: var(--ap-space-4);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: var(--ap-radius-md);
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--ap-color-fg);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  small {
+    color: var(--ap-color-muted);
+  }
+}
+
+.prerequisites__error {
+  margin: 0;
+  color: var(--ap-color-error);
+}
+
+.prerequisites__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ap-space-2);
+}

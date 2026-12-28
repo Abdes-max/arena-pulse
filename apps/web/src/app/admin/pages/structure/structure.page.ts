@@ -30,6 +30,7 @@ import {
 } from '../../core/models';
 import { TeamsService } from '../../core/teams.service';
 import { TournamentsService } from '../../core/tournaments.service';
+import { PrerequisitesDialog } from '../../shared/prerequisites-dialog/prerequisites-dialog';
 import { showErrorsInSnackbar } from '../../../core/error-snackbar';
 
 /**
@@ -52,7 +53,7 @@ interface QualificationRuleGroup {
 
 @Component({
   selector: 'app-structure-page',
-  imports: [Button, Select, TextField, TranslocoPipe],
+  imports: [Button, PrerequisitesDialog, Select, TextField, TranslocoPipe],
   templateUrl: './structure.page.html',
   styleUrl: './structure.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -431,6 +432,21 @@ export class StructurePage {
   // Sets sports (padel, tennis, volleyball, badminton): each phase can set
   // how many sets win a match (best of 3 in pools, best of 5 in the final...).
   protected readonly isSets = signal(false);
+
+  /** « Avant de continuer »: categories, fields or teams missing -- filled in right here. */
+  protected readonly prerequisitesOpen = signal(true);
+
+  protected onPrerequisitesClosed(saved: boolean): void {
+    this.prerequisitesOpen.set(false);
+    if (saved) {
+      void this.loadCategories();
+    }
+  }
+
+  protected onPrerequisitesCompleted(): void {
+    this.prerequisitesOpen.set(false);
+    void this.loadCategories();
+  }
 
   constructor() {
     void this.loadCategories();
