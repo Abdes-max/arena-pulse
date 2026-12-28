@@ -1,7 +1,7 @@
 import { ViewportScroller } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AssetUrlService, PublicApiService } from 'api-client';
+import { AssetUrlService, PublicApiService, PublicLaunchOffer } from 'api-client';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   Button,
@@ -258,7 +258,30 @@ export class LandingPage {
     this.tournaments().length >= 50 ? '+' : '',
   );
 
+  /** Pricing card while the launch offer lasts: « 79,50 € » and « 159 € » struck through. */
+  protected readonly launchOfferPrices = computed(() => {
+    const offer = this.launchOffer();
+    if (!offer?.available || offer.priceCents == null || offer.discountedPriceCents == null) {
+      return null;
+    }
+    const format = (cents: number) =>
+      new Intl.NumberFormat(this.languageService.language(), {
+        style: 'currency',
+        currency: (offer.currency ?? 'eur').toUpperCase(),
+      }).format(cents / 100);
+    return {
+      discounted: format(offer.discountedPriceCents),
+      full: format(offer.priceCents),
+      percent: offer.percent,
+    };
+  });
+  private readonly launchOffer = signal<PublicLaunchOffer | null>(null);
+
   constructor() {
+    void this.api
+      .getLaunchOffer()
+      .then((offer) => this.launchOffer.set(offer))
+      .catch(() => this.launchOffer.set(null));
     void this.api
       .searchTournaments({ registration: 'open', page: 1, pageSize: 50 })
       .then((result) => {

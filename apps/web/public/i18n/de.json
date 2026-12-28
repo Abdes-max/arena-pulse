@@ -151,7 +151,8 @@
         "feature1": "Unbegrenzte Veröffentlichungen für ein Jahr",
         "feature1Info": "Die gesamte Organisation, unabhängig von der Teamanzahl jedes Turniers.",
         "feature2": "Manuelle Verlängerung",
-        "feature2Info": "Keine automatische Verlängerung, keine Überraschungsabbuchung."
+        "feature2Info": "Keine automatische Verlängerung, keine Überraschungsabbuchung.",
+        "firstYear": "im ersten Jahr (-{{percent}} %), danach {{fullPrice}} pro Jahr"
       }
     },
     "stores": {
@@ -1764,7 +1765,9 @@
       },
       "launchDiscount": {
         "limited": "Startangebot: -{{percent}} % im ersten Jahr, automatisch bei der Zahlung abgezogen, ohne Code. Nur noch {{remaining}} Plätze.",
-        "unlimited": "Startangebot: -{{percent}} % im ersten Jahr, automatisch bei der Zahlung abgezogen, ohne Code."
+        "unlimited": "Startangebot: -{{percent}} % im ersten Jahr, automatisch bei der Zahlung abgezogen, ohne Code.",
+        "subscribeButton": "Abonnieren: {{price}} im ersten Jahr statt {{fullPrice}}",
+        "retryButton": "Zahlung erneut starten: {{price}} im ersten Jahr statt {{fullPrice}}"
       }
     },
     "subscriptionSuccess": {

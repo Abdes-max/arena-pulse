@@ -151,7 +151,8 @@
         "feature1": "Publications illimitées pendant un an",
         "feature1Info": "Toute l'organisation, quel que soit le nombre d'équipes de chaque tournoi.",
         "feature2": "Renouvellement manuel",
-        "feature2Info": "Pas de reconduction automatique ni de prélèvement surprise."
+        "feature2Info": "Pas de reconduction automatique ni de prélèvement surprise.",
+        "firstYear": "la première année (-{{percent}} %), puis {{fullPrice}} par an"
       }
     },
     "stores": {
@@ -1866,7 +1867,9 @@
       },
       "launchDiscount": {
         "limited": "Offre de lancement : -{{percent}} % sur la première année, appliqué automatiquement au paiement, sans code. Plus que {{remaining}} places.",
-        "unlimited": "Offre de lancement : -{{percent}} % sur la première année, appliqué automatiquement au paiement, sans code."
+        "unlimited": "Offre de lancement : -{{percent}} % sur la première année, appliqué automatiquement au paiement, sans code.",
+        "subscribeButton": "Souscrire : {{price}} la 1re année au lieu de {{fullPrice}}",
+        "retryButton": "Relancer le paiement : {{price}} la 1re année au lieu de {{fullPrice}}"
       }
     },
     "subscriptionSuccess": {

@@ -30,6 +30,15 @@ const SUBSCRIPTION_DURATION_YEARS = 1;
 /** How long launchSubscriptionDiscount trusts its last Stripe read. */
 const LAUNCH_DISCOUNT_CACHE_MS = 5 * 60 * 1000;
 
+export interface PublicLaunchDiscount {
+  percent: number;
+  remaining: number | null;
+  /** Annual price without, then with the discount (first year). */
+  priceCents: number;
+  discountedPriceCents: number;
+  currency: string;
+}
+
 export interface LaunchSubscriptionDiscount {
   couponId: string;
   percent: number;
@@ -398,15 +407,34 @@ export class OrganizationsService {
     return { state: 'ACTIVE', discount: { couponId, percent, remaining } };
   }
 
-  /** What the apps show and the store follow-up reads -- no coupon id. */
-  async publicLaunchDiscount(): Promise<{
-    percent: number;
-    remaining: number | null;
-  } | null> {
+  /**
+   * What the apps show -- no coupon id: the percentage, the places left,
+   * and the annual price before/after it (159 € -> 79,50 €, rounded to the
+   * cent like Stripe's percent_off).
+   */
+  async publicLaunchDiscount(): Promise<PublicLaunchDiscount | null> {
     const discount = await this.launchSubscriptionDiscount();
-    return discount
-      ? { percent: discount.percent, remaining: discount.remaining }
-      : null;
+    return discount ? this.toPublicLaunchDiscount(discount) : null;
+  }
+
+  toPublicLaunchDiscount(
+    discount: LaunchSubscriptionDiscount,
+  ): PublicLaunchDiscount {
+    const priceCents = Number(
+      this.configService.get<string>(
+        'ORGANIZATION_ANNUAL_SUBSCRIPTION_PRICE_CENTS',
+        '0',
+      ),
+    );
+    return {
+      percent: discount.percent,
+      remaining: discount.remaining,
+      priceCents,
+      discountedPriceCents: Math.round(
+        (priceCents * (100 - discount.percent)) / 100,
+      ),
+      currency: 'eur',
+    };
   }
 
   /**

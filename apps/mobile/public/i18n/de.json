@@ -473,7 +473,8 @@
         "launchDiscount": {
           "limited": "Startangebot: -{{percent}} % im ersten Jahr, automatisch bei der Zahlung abgezogen, ohne Code. Nur noch {{remaining}} Plätze.",
           "unlimited": "Startangebot: -{{percent}} % im ersten Jahr, automatisch bei der Zahlung abgezogen, ohne Code."
-        }
+        },
+        "planSubscribeLaunch": "Abonnieren: {{price}} im ersten Jahr statt {{fullPrice}}"
       },
       "done": {
         "title": "Turnier veröffentlicht!",

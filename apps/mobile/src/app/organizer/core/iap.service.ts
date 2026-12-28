@@ -134,17 +134,30 @@ export class IapService {
   }
 
   /**
-   * iOS: the introductory offer Apple applies by itself to an eligible new
-   * subscriber (the launch offer, -50 % on the first year -- see
-   * infra/scripts/ios-launch-intro-offer.mjs), formatted by the store
-   * ("79,99 €"); null when there is none, or off iOS.
+   * The launch offer's prices as the store formats them -- first year, then
+   * the regular price ("79,99 €" / "159,99 €"): iOS, Apple's introductory
+   * offer, applied by Apple itself to an eligible new subscriber (see
+   * infra/scripts/ios-launch-intro-offer.mjs); Android, Google Play's
+   * `launch-50` offer (ANDROID_LAUNCH_OFFER_ID). Null when the store has no
+   * such offer, or off the stores.
    */
-  async iosIntroPrice(productId: IapProductId): Promise<string | null> {
-    if (!isIosNative(this.platform())) {
-      return null;
-    }
+  async launchOfferPrices(
+    productId: IapProductId,
+  ): Promise<{ discounted: string; full: string } | null> {
     try {
-      return (await this.storeProduct(productId))?.introPrice?.priceString ?? null;
+      const product = await this.storeProduct(productId);
+      if (!product) {
+        return null;
+      }
+      if (isIosNative(this.platform())) {
+        return product.introPrice
+          ? { discounted: product.introPrice.priceString, full: product.priceString }
+          : null;
+      }
+      const offer = this.androidLaunchOffer(product);
+      const discounted = offer?.introPhase?.price.formatted;
+      const full = offer?.fullPricePhase?.price.formatted ?? product.priceString;
+      return discounted ? { discounted, full } : null;
     } catch {
       return null;
     }

@@ -24,6 +24,16 @@ import {
 } from 'shared-models';
 import { API_CLIENT_CONFIG } from './api-client.config';
 
+export interface PublicLaunchOffer {
+  state: 'ACTIVE' | 'OVER' | 'UNKNOWN';
+  available: boolean;
+  percent: number | null;
+  remaining: number | null;
+  priceCents: number | null;
+  discountedPriceCents: number | null;
+  currency: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PublicApiService {
   private readonly http = inject(HttpClient);
@@ -31,6 +41,17 @@ export class PublicApiService {
 
   private base(slug: string): string {
     return `${this.config.apiUrl}/public/tournaments/${slug}`;
+  }
+
+  /**
+   * Launch offer on the annual subscription (the API's
+   * LaunchOfferController): while `available`, the price to show is
+   * `discountedPriceCents` for the first year instead of `priceCents`.
+   */
+  getLaunchOffer(): Promise<PublicLaunchOffer> {
+    return firstValueFrom(
+      this.http.get<PublicLaunchOffer>(`${this.config.apiUrl}/public/launch-offer`),
+    );
   }
 
   listSports(): Promise<PublicSport[]> {

@@ -473,7 +473,8 @@
         "launchDiscount": {
           "limited": "Offre de lancement : -{{percent}} % sur la première année, appliqué automatiquement au paiement, sans code. Plus que {{remaining}} places.",
           "unlimited": "Offre de lancement : -{{percent}} % sur la première année, appliqué automatiquement au paiement, sans code."
-        }
+        },
+        "planSubscribeLaunch": "S'abonner : {{price}} la 1re année au lieu de {{fullPrice}}"
       },
       "done": {
         "title": "Tournoi publié !",

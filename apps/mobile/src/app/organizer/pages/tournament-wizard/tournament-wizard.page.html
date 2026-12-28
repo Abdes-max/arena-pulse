@@ -1454,7 +1454,7 @@
             <!-- Automatic everywhere except an iPhone without Apple's
                  introductory offer (Apple's offer-code sheet below then). -->
             @if (launchDiscount(); as discount) {
-              @if (!isIosNative || !storeBilling || iosIntroPrice()) {
+              @if (!isIosNative || !storeBilling || storeLaunchPrices()) {
                 <p class="wizard-page__launch-discount">
                   {{
                     (discount.remaining === null
@@ -1468,7 +1468,14 @@
             @if (storeBilling) {
               @if (sub.status !== 'ACTIVE') {
                 <ap-button type="button" [disabled]="submitting()" (click)="subscribeInApp()">
-                  {{ 'organizer.wizard.publish.planSubscribe' | transloco }}
+                  @if (launchPrices(); as prices) {
+                    {{
+                      'organizer.wizard.publish.planSubscribeLaunch'
+                        | transloco: { price: prices.discounted, fullPrice: prices.full }
+                    }}
+                  } @else {
+                    {{ 'organizer.wizard.publish.planSubscribe' | transloco }}
+                  }
                 </ap-button>
               } @else if (isAndroidNative) {
                 <ap-button type="button" variant="secondary" (click)="openSubscriptionManagement()">
@@ -1550,7 +1557,7 @@
               }
               @if (
                 isIosNative &&
-                !iosIntroPrice() &&
+                !storeLaunchPrices() &&
                 subscriptionStatus() &&
                 subscriptionStatus()?.status !== 'ACTIVE'
               ) {

@@ -473,7 +473,8 @@
         "launchDiscount": {
           "limited": "Offerta di lancio: -{{percent}}% sul primo anno, applicato automaticamente al pagamento, senza codice. Restano solo {{remaining}} posti.",
           "unlimited": "Offerta di lancio: -{{percent}}% sul primo anno, applicato automaticamente al pagamento, senza codice."
-        }
+        },
+        "planSubscribeLaunch": "Abbonati: {{price}} il primo anno invece di {{fullPrice}}"
       },
       "done": {
         "title": "Torneo pubblicato!",

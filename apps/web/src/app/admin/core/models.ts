@@ -87,6 +87,10 @@ export interface LaunchDiscount {
   percent: number;
   /** Places left; null = no cap. */
   remaining: number | null;
+  /** Annual price without, then with the discount (first year). */
+  priceCents: number;
+  discountedPriceCents: number;
+  currency: string;
 }
 
 export interface OrganizationSubscriptionActive {

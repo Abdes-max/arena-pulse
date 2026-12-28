@@ -1131,6 +1131,16 @@ describe('OrganizationsService', () => {
         });
       });
 
+      it('gives the apps the annual price before and after the discount', async () => {
+        await expect(promoService().publicLaunchDiscount()).resolves.toEqual({
+          percent: 50,
+          remaining: 50,
+          priceCents: 15900,
+          discountedPriceCents: 7950,
+          currency: 'eur',
+        });
+      });
+
       it('is off without a configured coupon', async () => {
         await expect(
           promoService({

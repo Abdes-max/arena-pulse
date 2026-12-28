@@ -151,7 +151,8 @@
         "feature1": "Pubblicazioni illimitate per un anno",
         "feature1Info": "Tutta l'organizzazione, indipendentemente dal numero di squadre di ogni torneo.",
         "feature2": "Rinnovo manuale",
-        "feature2Info": "Nessun rinnovo automatico né addebito a sorpresa."
+        "feature2Info": "Nessun rinnovo automatico né addebito a sorpresa.",
+        "firstYear": "il primo anno (-{{percent}}%), poi {{fullPrice}} all'anno"
       }
     },
     "stores": {
@@ -1764,7 +1765,9 @@
       },
       "launchDiscount": {
         "limited": "Offerta di lancio: -{{percent}}% sul primo anno, applicato automaticamente al pagamento, senza codice. Restano solo {{remaining}} posti.",
-        "unlimited": "Offerta di lancio: -{{percent}}% sul primo anno, applicato automaticamente al pagamento, senza codice."
+        "unlimited": "Offerta di lancio: -{{percent}}% sul primo anno, applicato automaticamente al pagamento, senza codice.",
+        "subscribeButton": "Sottoscrivi: {{price}} il primo anno invece di {{fullPrice}}",
+        "retryButton": "Riprova il pagamento: {{price}} il primo anno invece di {{fullPrice}}"
       }
     },
     "subscriptionSuccess": {
