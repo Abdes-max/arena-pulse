@@ -2132,7 +2132,10 @@ export class TournamentsService {
    */
   async getPublicBySlug(
     slug: string,
-    options: { previewerUserId?: string | null } = {},
+    options: {
+      previewerUserId?: string | null;
+      previewerIsSuperAdmin?: boolean;
+    } = {},
   ) {
     const tournament = await this.prisma.tournament.findUnique({
       where: { slug },
@@ -2143,10 +2146,12 @@ export class TournamentsService {
     }
     // Not published: a visitor gets the same « introuvable » as for an
     // unknown slug; a signed-in member of its organization may preview it
-    // (site, diaporama) before publishing. Only the public site passes a
-    // previewer -- registrations and the récap keep the published rule.
+    // (site, diaporama) before publishing, and so may a super-admin (any
+    // organization's tournament). Only the public site passes a previewer --
+    // registrations and the récap keep the published rule.
     if (
       tournament.status !== TournamentStatus.PUBLISHED &&
+      !options.previewerIsSuperAdmin &&
       !(
         options.previewerUserId &&
         (await this.prisma.organizationMember.findFirst({

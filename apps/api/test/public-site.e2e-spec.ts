@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { OrganizationSubscriptionStatus } from '../generated/prisma/client';
+import { PasswordService } from '../src/auth/password.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp } from './utils/bootstrap-app';
 import { makeTournamentPublishable } from './utils/make-tournament-publishable';
@@ -128,6 +129,36 @@ describe('Public tournament site (e2e)', () => {
     await request(app.getHttpServer())
       .get(`/api/v1/public/tournaments/${slug}`)
       .set('Authorization', 'Bearer not-a-token')
+      .expect(404);
+
+    // A signed-in super-admin may preview any organization's draft, through
+    // its own header (the browser keeps the organizer token in
+    // Authorization); an organizer token there doesn't count.
+    await prisma.superAdminAccount.create({
+      data: {
+        email: 'superadmin@example.com',
+        passwordHash: await app.get(PasswordService).hash(password),
+        firstName: 'Super',
+        lastName: 'Admin',
+      },
+    });
+    const superAdminToken = (
+      (
+        await request(app.getHttpServer())
+          .post('/api/v1/super-admin-auth/login')
+          .send({ email: 'superadmin@example.com', password })
+          .expect(200)
+      ).body as AuthResponseBody
+    ).accessToken;
+    const superAdminPreview = await request(app.getHttpServer())
+      .get(`/api/v1/public/tournaments/${slug}`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .set('X-Super-Admin-Authorization', `Bearer ${superAdminToken}`)
+      .expect(200);
+    expect((superAdminPreview.body as { status: string }).status).toBe('DRAFT');
+    await request(app.getHttpServer())
+      .get(`/api/v1/public/tournaments/${slug}`)
+      .set('X-Super-Admin-Authorization', `Bearer ${otherToken}`)
       .expect(404);
 
     const categoryRes = await auth(
