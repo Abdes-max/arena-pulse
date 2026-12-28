@@ -163,7 +163,10 @@ describe('PrerequisitesDialog', () => {
       venues: [{ id: 'v1', name: 'Stade', fields: [{ id: 'f1' }] }],
       teams: [team('t1', 'c1', 'Équipe 1'), team('t2', 'c2'), team('t3', 'c2')],
     });
+    // Only teams are missing: nothing to save until a count is given.
+    expect(dialog.canSubmit()).toBe(false);
     dialog.teamCount.set('4');
+    expect(dialog.canSubmit()).toBe(true);
     await dialog.submit();
     expect(teams.createTeam.mock.calls.map((call) => call[2])).toEqual([
       { name: 'Équipe 2', categoryId: 'c1' },

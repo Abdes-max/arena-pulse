@@ -110,7 +110,12 @@ export class PrerequisitesDialog {
         return false;
       }
     }
-    return this.teamCountValue() !== null;
+    const teamCount = this.teamCountValue();
+    if (teamCount === null) {
+      return false;
+    }
+    // Only teams missing and no count: nothing to save, « Plus tard » closes.
+    return this.missingCategories() || this.missingFields() || teamCount > 0;
   });
 
   constructor() {
