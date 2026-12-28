@@ -53,6 +53,22 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: node infra/scripts/store-daily.mjs
 
+      # Once the launch discount is over (API: valid Stripe coupon, places
+      # left), withdraws the stores' own launch offers. Reported, never
+      # blocking the rest of the follow-up.
+      - name: Launch offer follow-up
+        if: always()
+        continue-on-error: true
+        env:
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          BUNDLE_ID: com.arenapulse.mobile
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          PACKAGE_NAME: com.arenapulse.mobile
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: node infra/scripts/launch-offer-follow-up.mjs
+
       - name: Comment the report on the tracking issue
         if: always()
         env:

@@ -1863,6 +1863,10 @@
         "activeBadge": "Launch offer active",
         "freeTournaments": "Free tournaments left: {{remaining}} of {{total}} (published for free, whatever the number of teams).",
         "subscriptionDiscount": "-{{percent}}% applied automatically when paying for the annual subscription (first 50 subscriptions only)."
+      },
+      "launchDiscount": {
+        "limited": "Launch offer: {{percent}}% off the first year, applied automatically at payment, no code needed. Only {{remaining}} places left.",
+        "unlimited": "Launch offer: {{percent}}% off the first year, applied automatically at payment, no code needed."
       }
     },
     "subscriptionSuccess": {

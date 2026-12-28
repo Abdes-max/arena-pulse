@@ -15,12 +15,26 @@ import { environment } from '../../../environments/environment';
 // iOS, is the one exception -- see confirmSubscriptionPaymentViaIap below.
 export interface OrganizationSubscriptionNone {
   status: 'NONE';
+  launchDiscount?: LaunchDiscount | null;
 }
 
 export interface OrganizationSubscriptionPending {
   status: 'PENDING_PAYMENT';
   amountCents: number;
   currency: string;
+  launchDiscount?: LaunchDiscount | null;
+}
+
+/**
+ * Launch offer on the annual subscription, applied automatically while it
+ * lasts (the API's OrganizationsService.launchSubscriptionDiscount): Stripe
+ * coupon on the web, Google Play `launch-50` and Apple's introductory offer
+ * in the stores.
+ */
+export interface LaunchDiscount {
+  percent: number;
+  /** Places left; null = no cap. */
+  remaining: number | null;
 }
 
 export interface OrganizationSubscriptionActive {

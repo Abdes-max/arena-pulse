@@ -1108,6 +1108,9 @@ model OrganizationSubscription {
   // same name -- set for an iOS annual-subscription In-App Purchase
   // instead of the stripe* fields above.
   revenueCatTransactionId String?                        @unique
+  // Paid with the launch discount (-50 %): the Stripe coupon, or the
+  // stores' own launch offer -- see OrganizationsService.launchSubscriptionDiscount.
+  launchDiscount          Boolean                        @default(false)
   createdAt               DateTime                       @default(now())
   paidAt                  DateTime?
 

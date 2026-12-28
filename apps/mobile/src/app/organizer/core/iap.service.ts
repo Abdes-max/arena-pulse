@@ -134,6 +134,23 @@ export class IapService {
   }
 
   /**
+   * iOS: the introductory offer Apple applies by itself to an eligible new
+   * subscriber (the launch offer, -50 % on the first year -- see
+   * infra/scripts/ios-launch-intro-offer.mjs), formatted by the store
+   * ("79,99 €"); null when there is none, or off iOS.
+   */
+  async iosIntroPrice(productId: IapProductId): Promise<string | null> {
+    if (!isIosNative(this.platform())) {
+      return null;
+    }
+    try {
+      return (await this.storeProduct(productId))?.introPrice?.priceString ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * The product's price as the store will charge it, formatted by the store
    * ("18,99 €"): the store's price points differ slightly from the web
    * prices (Stripe), and the price shown before the native sheet must be

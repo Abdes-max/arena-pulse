@@ -469,6 +469,10 @@
             "title": "Veröffentlichung zurückziehen?",
             "body": "Das Turnier ist nicht mehr öffentlich sichtbar, bis Sie es erneut veröffentlichen. Teams, Spielplan und Ergebnisse bleiben erhalten."
           }
+        },
+        "launchDiscount": {
+          "limited": "Startangebot: -{{percent}} % im ersten Jahr, automatisch bei der Zahlung abgezogen, ohne Code. Nur noch {{remaining}} Plätze.",
+          "unlimited": "Startangebot: -{{percent}} % im ersten Jahr, automatisch bei der Zahlung abgezogen, ohne Code."
         }
       },
       "done": {

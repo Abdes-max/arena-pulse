@@ -33,6 +33,16 @@
               <p>
                 {{ 'admin.subscription.status.pendingPayment.body' | transloco }}
               </p>
+              @if (s.launchDiscount; as discount) {
+                <p class="subscription-page__launch-discount">
+                  {{
+                    (discount.remaining === null
+                      ? 'admin.subscription.launchDiscount.unlimited'
+                      : 'admin.subscription.launchDiscount.limited'
+                    ) | transloco: { percent: discount.percent, remaining: discount.remaining }
+                  }}
+                </p>
+              }
               <ap-button type="button" [disabled]="subscribing()" (click)="subscribe()">
                 {{ 'admin.subscription.status.pendingPayment.retryButton' | transloco }}
               </ap-button>
@@ -41,6 +51,16 @@
           @case ('NONE') {
             <section class="subscription-page__card">
               <p>{{ 'admin.subscription.status.none.body' | transloco }}</p>
+              @if (s.launchDiscount; as discount) {
+                <p class="subscription-page__launch-discount">
+                  {{
+                    (discount.remaining === null
+                      ? 'admin.subscription.launchDiscount.unlimited'
+                      : 'admin.subscription.launchDiscount.limited'
+                    ) | transloco: { percent: discount.percent, remaining: discount.remaining }
+                  }}
+                </p>
+              }
               <ap-button type="button" [disabled]="subscribing()" (click)="subscribe()">
                 {{ 'admin.subscription.status.none.subscribeButton' | transloco }}
               </ap-button>

@@ -469,6 +469,10 @@
             "title": "Despublicar o torneio?",
             "body": "O torneio deixará de estar visível ao público até o voltar a publicar. As equipas, o calendário e os resultados são mantidos."
           }
+        },
+        "launchDiscount": {
+          "limited": "Oferta de lançamento: -{{percent}}% no primeiro ano, aplicado automaticamente no pagamento, sem código. Restam apenas {{remaining}} lugares.",
+          "unlimited": "Oferta de lançamento: -{{percent}}% no primeiro ano, aplicado automaticamente no pagamento, sem código."
         }
       },
       "done": {

@@ -1761,6 +1761,10 @@
         "activeBadge": "Launch-Angebot aktiv",
         "freeTournaments": "Verbleibende Gratis-Turniere: {{remaining}} von {{total}} (kostenlos veröffentlicht, unabhängig von der Teamanzahl).",
         "subscriptionDiscount": "-{{percent}} % werden beim Bezahlen des Jahresabos automatisch abgezogen (nur für die ersten 50 Abos)."
+      },
+      "launchDiscount": {
+        "limited": "Startangebot: -{{percent}} % im ersten Jahr, automatisch bei der Zahlung abgezogen, ohne Code. Nur noch {{remaining}} Plätze.",
+        "unlimited": "Startangebot: -{{percent}} % im ersten Jahr, automatisch bei der Zahlung abgezogen, ohne Code."
       }
     },
     "subscriptionSuccess": {

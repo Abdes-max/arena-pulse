@@ -469,6 +469,10 @@
             "title": "Unpublish the tournament?",
             "body": "The tournament will no longer be visible to the public until you publish it again. Teams, schedule and scores are kept."
           }
+        },
+        "launchDiscount": {
+          "limited": "Launch offer: {{percent}}% off the first year, applied automatically at payment, no code needed. Only {{remaining}} places left.",
+          "unlimited": "Launch offer: {{percent}}% off the first year, applied automatically at payment, no code needed."
         }
       },
       "done": {

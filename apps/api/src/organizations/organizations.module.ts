@@ -7,6 +7,7 @@ import { PermissionsModule } from '../permissions/permissions.module';
 import { InvitationsController } from './invitations.controller';
 import { InvitationsService } from './invitations.service';
 import { OrganizationInvitationsController } from './organization-invitations.controller';
+import { LaunchOfferController } from './launch-offer.controller';
 import { OrganizationLaunchPromoController } from './organization-launch-promo.controller';
 import { OrganizationSubscriptionController } from './organization-subscription.controller';
 import { OrganizationsController } from './organizations.controller';
@@ -29,6 +30,7 @@ import { MyOrganizationController } from './my-organization.controller';
     InvitationsController,
     OrganizationSubscriptionController,
     OrganizationLaunchPromoController,
+    LaunchOfferController,
   ],
   providers: [OrganizationsService, InvitationsService, OrganizationRoleGuard],
   exports: [OrganizationRoleGuard, OrganizationsService],

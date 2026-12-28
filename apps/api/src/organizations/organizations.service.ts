@@ -27,6 +27,15 @@ import {
 } from '../payments/revenuecat.service';
 
 const SUBSCRIPTION_DURATION_YEARS = 1;
+/** How long launchSubscriptionDiscount trusts its last Stripe read. */
+const LAUNCH_DISCOUNT_CACHE_MS = 5 * 60 * 1000;
+
+export interface LaunchSubscriptionDiscount {
+  couponId: string;
+  percent: number;
+  /** Places left out of the coupon's max_redemptions; null = no cap. */
+  remaining: number | null;
+}
 
 /**
  * Where an active subscription is billed, so each app opens the right
@@ -49,6 +58,13 @@ export function subscriptionBilledBy(
 @Injectable()
 export class OrganizationsService {
   private readonly logger = new Logger(OrganizationsService.name);
+  private launchDiscountCache: {
+    value: {
+      state: 'ACTIVE' | 'OVER' | 'UNKNOWN';
+      discount: LaunchSubscriptionDiscount | null;
+    };
+    at: number;
+  } | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -297,20 +313,100 @@ export class OrganizationsService {
     );
   }
 
-  private async launchPromoSubscriptionCouponId(
-    organizationId: string,
-  ): Promise<string | null> {
+  /**
+   * Launch discount on the annual subscription (-50 %, the Stripe coupon
+   * STRIPE_LAUNCH_SUBSCRIPTION_COUPON_ID), applied automatically to every
+   * organization, no code needed, as long as it is viable: the coupon is
+   * valid in Stripe, places remain out of its max_redemptions (50) --
+   * counting the Stripe redemptions *and* the store subscriptions that got
+   * the stores' own launch offer (Apple introductory offer, Google Play
+   * `launch-50`, see applyPaidSubscriptionViaIap) -- and
+   * LAUNCH_PROMO_ENDS_AT hasn't passed. Read from Stripe at most every
+   * LAUNCH_DISCOUNT_CACHE_MS; reset after each paid subscription. Also
+   * public (GET /public/launch-offer): the daily store follow-up withdraws
+   * the stores' offers once it is over.
+   */
+  async launchSubscriptionDiscount(): Promise<LaunchSubscriptionDiscount | null> {
+    return (await this.launchOfferState()).discount;
+  }
+
+  /**
+   * ACTIVE (discount on), OVER (for good: coupon invalid or used up, end
+   * date passed) or UNKNOWN (no coupon configured, Stripe unreachable):
+   * the store follow-up only withdraws the stores' offers on OVER, never
+   * on a passing Stripe outage.
+   */
+  async launchOfferState(): Promise<{
+    state: 'ACTIVE' | 'OVER' | 'UNKNOWN';
+    discount: LaunchSubscriptionDiscount | null;
+  }> {
+    const cached = this.launchDiscountCache;
+    if (cached && Date.now() - cached.at < LAUNCH_DISCOUNT_CACHE_MS) {
+      return cached.value;
+    }
+    const value = await this.computeLaunchOfferState();
+    this.launchDiscountCache = { value, at: Date.now() };
+    return value;
+  }
+
+  private async computeLaunchOfferState(): Promise<{
+    state: 'ACTIVE' | 'OVER' | 'UNKNOWN';
+    discount: LaunchSubscriptionDiscount | null;
+  }> {
+    const over = { state: 'OVER' as const, discount: null };
     const couponId = this.configService.get<string>(
       'STRIPE_LAUNCH_SUBSCRIPTION_COUPON_ID',
     );
     if (!couponId) {
-      return null;
+      return { state: 'UNKNOWN', discount: null };
     }
-    const organization = await this.prisma.organization.findUnique({
-      where: { id: organizationId },
-      select: { launchPromoRedeemedAt: true },
-    });
-    return organization?.launchPromoRedeemedAt ? couponId : null;
+    const endsAt = this.configService.get<string>('LAUNCH_PROMO_ENDS_AT');
+    if (endsAt && new Date(endsAt).getTime() < Date.now()) {
+      return over;
+    }
+    let coupon: Stripe.Coupon;
+    try {
+      coupon = await this.stripeService.retrieveCoupon(couponId);
+    } catch (error) {
+      // Stripe unreachable or the coupon deleted: regular price, never a
+      // failed checkout.
+      this.logger.warn(
+        `Launch coupon ${couponId} unavailable: ${(error as Error).message}`,
+      );
+      return { state: 'UNKNOWN', discount: null };
+    }
+    const percent = coupon.percent_off ?? 0;
+    if (!coupon.valid || percent <= 0) {
+      return over;
+    }
+    let remaining: number | null = null;
+    if (coupon.max_redemptions != null) {
+      const storeRedemptions = await this.prisma.organizationSubscription.count(
+        {
+          where: {
+            launchDiscount: true,
+            revenueCatTransactionId: { not: null },
+          },
+        },
+      );
+      remaining =
+        coupon.max_redemptions - coupon.times_redeemed - storeRedemptions;
+      if (remaining <= 0) {
+        return over;
+      }
+    }
+    return { state: 'ACTIVE', discount: { couponId, percent, remaining } };
+  }
+
+  /** What the apps show and the store follow-up reads -- no coupon id. */
+  async publicLaunchDiscount(): Promise<{
+    percent: number;
+    remaining: number | null;
+  } | null> {
+    const discount = await this.launchSubscriptionDiscount();
+    return discount
+      ? { percent: discount.percent, remaining: discount.remaining }
+      : null;
   }
 
   /**
@@ -426,14 +522,16 @@ export class OrganizationsService {
       },
       orderBy: { createdAt: 'desc' },
     });
+    const launchDiscount = await this.publicLaunchDiscount();
     if (pending) {
       return {
         status: 'PENDING_PAYMENT' as const,
         amountCents: pending.amountCents,
         currency: pending.currency,
+        launchDiscount,
       };
     }
-    return { status: 'NONE' as const };
+    return { status: 'NONE' as const, launchDiscount };
   }
 
   /**
@@ -491,15 +589,19 @@ export class OrganizationsService {
       // coupon actually gets created and managed.
       allowPromotionCodes: true,
     };
+    // The launch discount needs no code anymore: every organization gets
+    // it while it is viable (see launchSubscriptionDiscount).
     const launchCouponId =
-      await this.launchPromoSubscriptionCouponId(organizationId);
+      (await this.launchSubscriptionDiscount())?.couponId ?? null;
     let session: Stripe.Checkout.Session;
+    let launchDiscount = false;
     if (launchCouponId) {
       try {
         session = await this.stripeService.createCheckoutSession({
           ...checkoutParams,
           couponId: launchCouponId,
         });
+        launchDiscount = true;
       } catch (error) {
         // The coupon's own max_redemptions (the "50 premiers" cap) is
         // reached, or it was deleted/expired in the Dashboard -- the offer
@@ -516,7 +618,7 @@ export class OrganizationsService {
 
     await this.prisma.organizationSubscription.update({
       where: { id: subscription.id },
-      data: { stripeCheckoutSessionId: session.id },
+      data: { stripeCheckoutSessionId: session.id, launchDiscount },
     });
 
     return { status: 'PENDING_PAYMENT' as const, checkoutUrl: session.url! };
@@ -617,6 +719,8 @@ export class OrganizationsService {
         ...this.activePeriod(),
       },
     });
+    // One launch place fewer, possibly the last.
+    this.launchDiscountCache = null;
 
     await this.sendSubscriptionReceipt(updated, lang);
     void this.notifySubscriptionPaid(updated);
@@ -789,18 +893,34 @@ export class OrganizationsService {
         '0',
       ),
     );
+    // The stores' launch offers (Apple introductory offer, Play
+    // `launch-50`) only ever apply to an organization's first store
+    // subscription, and the apps only pick them while the discount is
+    // viable -- counted against the same 50 places as the Stripe coupon.
+    const previousStoreSubscription =
+      await this.prisma.organizationSubscription.findFirst({
+        where: { organizationId, revenueCatTransactionId: { not: null } },
+        select: { id: true },
+      });
+    const launchDiscount =
+      !previousStoreSubscription && !!(await this.launchSubscriptionDiscount());
     const subscription = await this.prisma.organizationSubscription.create({
       data: {
         organizationId,
         status: OrganizationSubscriptionStatus.ACTIVE,
         amountCents,
         currency: 'eur',
+        launchDiscount,
         revenueCatTransactionId,
         startsAt: new Date(),
         expiresAt,
         paidAt: new Date(),
       },
     });
+
+    if (launchDiscount) {
+      this.launchDiscountCache = null;
+    }
 
     await this.sendSubscriptionReceipt(subscription, lang);
     void this.notifySubscriptionPaid(subscription);

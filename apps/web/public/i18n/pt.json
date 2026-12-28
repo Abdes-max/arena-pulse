@@ -1761,6 +1761,10 @@
         "activeBadge": "Oferta de lançamento ativa",
         "freeTournaments": "Torneios gratuitos restantes: {{remaining}} de {{total}} (publicados gratuitamente, seja qual for o número de equipas).",
         "subscriptionDiscount": "-{{percent}}% aplicado automaticamente no pagamento da assinatura anual (apenas as 50 primeiras assinaturas)."
+      },
+      "launchDiscount": {
+        "limited": "Oferta de lançamento: -{{percent}}% no primeiro ano, aplicado automaticamente no pagamento, sem código. Restam apenas {{remaining}} lugares.",
+        "unlimited": "Oferta de lançamento: -{{percent}}% no primeiro ano, aplicado automaticamente no pagamento, sem código."
       }
     },
     "subscriptionSuccess": {
