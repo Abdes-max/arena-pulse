@@ -27,12 +27,12 @@
         <span class="super-admin-tournament-detail-page__tag">Démo / test</span>
       }
     </p>
-    @if (t.status === 'PUBLISHED') {
-      <p class="super-admin-tournament-detail-page__meta">
-        Page publique :
-        <a [href]="publicUrl(t.slug)" target="_blank" rel="noopener">{{ publicUrl(t.slug) }}</a>
-      </p>
-    }
+    <p class="super-admin-tournament-detail-page__meta">
+      <!-- Not published yet: a super-admin still sees it (preview banner),
+           visitors get « Tournoi introuvable ». -->
+      {{ t.status === 'PUBLISHED' ? 'Page publique' : 'Aperçu du site (non publié)' }} :
+      <a [href]="publicUrl(t.slug)" target="_blank" rel="noopener">{{ publicUrl(t.slug) }}</a>
+    </p>
 
     @if (dangerZoneOpen()) {
       <section class="super-admin-tournament-detail-page__danger-zone">

@@ -373,8 +373,10 @@ export class PublicService {
   }
 
   private resolveTournament(slug: string) {
+    const viewer = publicViewer.getStore();
     return this.tournamentsService.getPublicBySlug(slug, {
-      previewerUserId: publicViewer.getStore()?.userId ?? null,
+      previewerUserId: viewer?.userId ?? null,
+      previewerIsSuperAdmin: viewer?.superAdmin ?? false,
     });
   }
 
