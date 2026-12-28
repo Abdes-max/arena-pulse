@@ -6,6 +6,9 @@
   } @else {
     @if (categories().length === 0) {
       <p>{{ 'admin.schedule.addCategoryFirst' | transloco }}</p>
+      <ap-button size="sm" (click)="prerequisitesOpen.set(true)">
+        {{ 'admin.prerequisites.open' | transloco }}
+      </ap-button>
     } @else {
       <div class="schedule-page__selects-row">
         @if (categoryOptions().length > 1) {
@@ -36,6 +39,12 @@
 
       @if (phaseTypeOptions().length === 0) {
         <p>{{ 'admin.schedule.addPhaseFirst' | transloco }}</p>
+        <a
+          class="schedule-page__structure-link"
+          [routerLink]="['/admin/tournaments', tournamentId, 'structure']"
+        >
+          {{ 'admin.prerequisites.openStructure' | transloco }} →
+        </a>
       } @else {
         <!-- One generation for pools and knockouts: the whole tournament in
              the organizer's order (categories take turns on every field), or
@@ -86,6 +95,11 @@
               </ol>
             }
 
+            @if (fields().length === 0) {
+              <ap-button size="sm" variant="secondary" (click)="prerequisitesOpen.set(true)">
+                {{ 'admin.prerequisites.open' | transloco }}
+              </ap-button>
+            }
             <app-field-selector
               [fields]="fields()"
               [selectedIds]="selectedFieldIds()"
@@ -581,5 +595,18 @@
       }
     }
   }
-  <app-tournament-review-page [compact]="true" />
+  <!-- Recreated after the « Avant de continuer » dialog saved, so its
+       counts (teams, fields) are re-read. -->
+  @for (version of [reviewVersion()]; track version) {
+    <app-tournament-review-page [compact]="true" />
+  }
+  @if (prerequisitesOpen() && organization(); as org) {
+    <app-prerequisites-dialog
+      [organizationId]="org.id"
+      [tournamentId]="tournamentId"
+      [requireFields]="true"
+      (closed)="onPrerequisitesClosed($event)"
+      (completed)="onPrerequisitesCompleted()"
+    />
+  }
 </main>

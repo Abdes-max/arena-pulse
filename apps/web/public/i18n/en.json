@@ -1986,6 +1986,36 @@
       "submit": "Create the organization",
       "back": "Back to my team manager space",
       "error": "Could not create the organization."
+    },
+    "prerequisites": {
+      "title": "Before you continue",
+      "intro": "A few things are missing to prepare the matches. Fill them in here; you can edit them later in the tournament.",
+      "categories": {
+        "title": "Categories",
+        "label": "Category names",
+        "placeholder": "U11, U13, Seniors",
+        "hint": "Separate names with commas."
+      },
+      "fields": {
+        "title": "Fields",
+        "venueLabel": "Venue name",
+        "venuePlaceholder": "Municipal stadium",
+        "countLabel": "Number of fields",
+        "hint": "They will be named Field 1, Field 2…",
+        "fieldName": "Field {{n}}"
+      },
+      "teams": {
+        "title": "Teams",
+        "missing": "Fewer than 2 teams in: {{categories}}.",
+        "countLabel": "Teams per category",
+        "hint": "Leave empty if teams register online. They will be named Équipe 1, Équipe 2…: then paste the real names in \"Review & publish\"."
+      },
+      "later": "Later",
+      "submit": "Save",
+      "saving": "Saving…",
+      "error": "Part of it could not be saved. Check and try again.",
+      "open": "Complete the tournament",
+      "openStructure": "Go to Structure"
     }
   },
   "wrapped": {

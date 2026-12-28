@@ -594,3 +594,10 @@
     width: 6rem;
   }
 }
+
+.schedule-page__structure-link {
+  display: inline-block;
+  margin-bottom: var(--ap-space-4);
+  font-weight: 600;
+  color: var(--ap-color-primary);
+}

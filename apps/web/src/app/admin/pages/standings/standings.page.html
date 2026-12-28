@@ -6,6 +6,9 @@
   } @else {
     @if (categories().length === 0) {
       <p>{{ 'admin.standings.addCategoryFirst' | transloco }}</p>
+      <ap-button size="sm" (click)="prerequisitesOpen.set(true)">
+        {{ 'admin.prerequisites.open' | transloco }}
+      </ap-button>
     } @else {
       <div class="standings-page__selects-row">
         @if (scopeOptions().length > 1) {
@@ -381,5 +384,14 @@
         }
       }
     }
+  }
+  @if (prerequisitesOpen() && organization(); as org) {
+    <app-prerequisites-dialog
+      [organizationId]="org.id"
+      [tournamentId]="tournamentId"
+      [requireFields]="false"
+      (closed)="onPrerequisitesClosed($event)"
+      (completed)="onPrerequisitesCompleted()"
+    />
   }
 </main>

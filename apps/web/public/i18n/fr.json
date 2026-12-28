@@ -1986,6 +1986,36 @@
       "submit": "Créer l'organisation",
       "back": "Retour à mon espace responsable",
       "error": "Impossible de créer l'organisation."
+    },
+    "prerequisites": {
+      "title": "Avant de continuer",
+      "intro": "Il manque des éléments pour préparer les matchs. Renseignez-les ici, vous pourrez les modifier ensuite dans le tournoi.",
+      "categories": {
+        "title": "Catégories",
+        "label": "Noms des catégories",
+        "placeholder": "U11, U13, Seniors",
+        "hint": "Séparez les noms par des virgules."
+      },
+      "fields": {
+        "title": "Terrains",
+        "venueLabel": "Nom du lieu",
+        "venuePlaceholder": "Stade municipal",
+        "countLabel": "Nombre de terrains",
+        "hint": "Ils s'appelleront Terrain 1, Terrain 2…",
+        "fieldName": "Terrain {{n}}"
+      },
+      "teams": {
+        "title": "Équipes",
+        "missing": "Moins de 2 équipes dans : {{categories}}.",
+        "countLabel": "Équipes par catégorie",
+        "hint": "Laissez vide si les équipes s'inscrivent en ligne. Elles s'appelleront Équipe 1, Équipe 2… : collez ensuite la liste des vrais noms dans « Vérifier & publier »."
+      },
+      "later": "Plus tard",
+      "submit": "Enregistrer",
+      "saving": "Enregistrement…",
+      "error": "Une partie n'a pas pu être enregistrée. Vérifiez puis réessayez.",
+      "open": "Compléter le tournoi",
+      "openStructure": "Aller à la page Structure"
     }
   },
   "wrapped": {
