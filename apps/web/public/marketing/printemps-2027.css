@@ -1,0 +1,5 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0a101a; color: #fff; }
+body { margin: 0; }
+main { max-width: 700px; margin: auto; padding: 16px; }
+img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.cta { display: block; margin-top: 16px; padding: 14px; text-align: center; color: #09121c; background: #37c4eb; font-weight: 700; border-radius: 8px; text-decoration: none; }
