@@ -1174,3 +1174,12 @@ ion-title {
   display: flex;
   gap: var(--ap-space-2);
 }
+
+.wizard-page__launch-discount {
+  margin: 0 0 var(--ap-space-3);
+  padding: var(--ap-space-3) var(--ap-space-4);
+  border-left: 3px solid var(--ap-color-success);
+  border-radius: var(--ap-radius-sm);
+  background: color-mix(in srgb, var(--ap-color-success) 12%, transparent);
+  font-weight: 600;
+}

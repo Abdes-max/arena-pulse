@@ -1451,10 +1451,31 @@
             } @else {
               <p class="wizard-page__hint">{{ 'organizer.wizard.publish.planNone' | transloco }}</p>
             }
+            <!-- Automatic everywhere except an iPhone without Apple's
+                 introductory offer (Apple's offer-code sheet below then). -->
+            @if (launchDiscount(); as discount) {
+              @if (!isIosNative || !storeBilling || storeLaunchPrices()) {
+                <p class="wizard-page__launch-discount">
+                  {{
+                    (discount.remaining === null
+                      ? 'organizer.wizard.publish.launchDiscount.unlimited'
+                      : 'organizer.wizard.publish.launchDiscount.limited'
+                    ) | transloco: { percent: discount.percent, remaining: discount.remaining }
+                  }}
+                </p>
+              }
+            }
             @if (storeBilling) {
               @if (sub.status !== 'ACTIVE') {
                 <ap-button type="button" [disabled]="submitting()" (click)="subscribeInApp()">
-                  {{ 'organizer.wizard.publish.planSubscribe' | transloco }}
+                  @if (launchPrices(); as prices) {
+                    {{
+                      'organizer.wizard.publish.planSubscribeLaunch'
+                        | transloco: { price: prices.discounted, fullPrice: prices.full }
+                    }}
+                  } @else {
+                    {{ 'organizer.wizard.publish.planSubscribe' | transloco }}
+                  }
                 </ap-button>
               } @else if (isAndroidNative) {
                 <ap-button type="button" variant="secondary" (click)="openSubscriptionManagement()">
@@ -1535,7 +1556,10 @@
                 </p>
               }
               @if (
-                isIosNative && subscriptionStatus() && subscriptionStatus()?.status !== 'ACTIVE'
+                isIosNative &&
+                !storeLaunchPrices() &&
+                subscriptionStatus() &&
+                subscriptionStatus()?.status !== 'ACTIVE'
               ) {
                 <p class="ap-launch-promo__note">
                   {{

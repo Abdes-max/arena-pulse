@@ -822,6 +822,13 @@ ap-tournament-marquee {
   color: var(--accent-tag);
 }
 
+.landing-page__pricing-tier-price-old {
+  margin-left: var(--ap-space-2);
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: var(--ap-color-muted);
+}
+
 .landing-page__pricing-tier-unit {
   margin: 0;
   font-size: 0.75rem;

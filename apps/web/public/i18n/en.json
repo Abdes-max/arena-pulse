@@ -151,7 +151,8 @@
         "feature1": "Unlimited publications for a year",
         "feature1Info": "The whole organization, regardless of each tournament's team count.",
         "feature2": "Manual renewal",
-        "feature2Info": "No automatic renewal, no surprise charge."
+        "feature2Info": "No automatic renewal, no surprise charge.",
+        "firstYear": "the first year ({{percent}}% off), then {{fullPrice}} a year"
       }
     },
     "stores": {
@@ -1863,6 +1864,12 @@
         "activeBadge": "Launch offer active",
         "freeTournaments": "Free tournaments left: {{remaining}} of {{total}} (published for free, whatever the number of teams).",
         "subscriptionDiscount": "-{{percent}}% applied automatically when paying for the annual subscription (first 50 subscriptions only)."
+      },
+      "launchDiscount": {
+        "limited": "Launch offer: {{percent}}% off the first year, applied automatically at payment, no code needed. Only {{remaining}} places left.",
+        "unlimited": "Launch offer: {{percent}}% off the first year, applied automatically at payment, no code needed.",
+        "subscribeButton": "Subscribe: {{price}} the first year instead of {{fullPrice}}",
+        "retryButton": "Retry the payment: {{price}} the first year instead of {{fullPrice}}"
       }
     },
     "subscriptionSuccess": {

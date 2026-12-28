@@ -1,0 +1,33 @@
+# Launch offer on iOS with no code: Apple introductory offer (-50 % on the
+# first year of annual_subscription) -- see
+# infra/scripts/ios-launch-intro-offer.mjs. Dry run by default. Withdrawn
+# automatically by the daily store follow-up once the launch discount is over.
+name: iOS launch introductory offer
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only print the computed prices, create nothing.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Create the introductory offer
+        env:
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          BUNDLE_ID: com.arenapulse.mobile
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: node infra/scripts/ios-launch-intro-offer.mjs

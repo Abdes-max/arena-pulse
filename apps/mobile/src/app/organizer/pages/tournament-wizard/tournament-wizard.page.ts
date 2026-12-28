@@ -679,6 +679,41 @@ export class OrganizerTournamentWizardPage {
   protected readonly promoError = signal(false);
   protected readonly offerCodeOpened = signal(false);
   protected readonly launchOfferCode = IapService.LAUNCH_OFFER_CODE;
+  /**
+   * Launch discount on the annual subscription, applied with no code while
+   * it lasts: the web (Stripe) and Google Play pick it from the API; on iOS
+   * Apple applies its introductory offer by itself (storeLaunchPrices), else
+   * the organizer still goes through Apple's offer-code sheet.
+   */
+  protected readonly launchDiscount = computed(() => {
+    const status = this.subscriptionStatus();
+    return status && status.status !== 'ACTIVE' ? (status.launchDiscount ?? null) : null;
+  });
+  /**
+   * The store's own launch prices (Apple's introductory offer, Play's
+   * `launch-50`), null when the store has none -- on iOS that means no
+   * automatic discount (Apple's offer-code sheet then).
+   */
+  protected readonly storeLaunchPrices = signal<{ discounted: string; full: string } | null>(null);
+  /** What the subscribe button says during the launch offer: store prices, else the web's. */
+  protected readonly launchPrices = computed(() => {
+    const discount = this.launchDiscount();
+    if (!discount) {
+      return null;
+    }
+    if (this.storeBilling) {
+      return this.storeLaunchPrices();
+    }
+    const format = (cents: number) =>
+      new Intl.NumberFormat(this.transloco.getActiveLang(), {
+        style: 'currency',
+        currency: discount.currency.toUpperCase(),
+      }).format(cents / 100);
+    return {
+      discounted: format(discount.discountedPriceCents),
+      full: format(discount.priceCents),
+    };
+  });
   /** Popup offering the next plan when an added team crosses the paid tier (9th, 49th team). */
   protected readonly tierModal = signal<PublicationTierExceeded | null>(null);
   /** The store's own price for the tier modal's product (iOS/Android), null until known. */
@@ -1211,6 +1246,11 @@ export class OrganizerTournamentWizardPage {
       void this.organizationsApi
         .getSubscriptionStatus(organizationId)
         .then((status) => this.subscriptionStatus.set(status));
+      if (this.storeBilling) {
+        void this.iap
+          .launchOfferPrices('annual_subscription')
+          .then((prices) => this.storeLaunchPrices.set(prices));
+      }
       void this.organizationsApi
         .getLaunchPromoStatus(organizationId)
         .then((promo) => this.launchPromo.set(promo))
@@ -1633,11 +1673,11 @@ export class OrganizerTournamentWizardPage {
     this.errorMessage.set(null);
     this.errorDetail.set(null);
     try {
-      // Android: an organization that redeemed the launch code buys through
-      // Google Play's launch offer (-50%); on iOS that's Apple's offer code.
-      const promo = this.launchPromo();
+      // Android: Google Play's launch offer (-50 %) while the launch discount
+      // lasts, no code needed; on iOS Apple applies its introductory offer
+      // by itself.
       await this.iap.purchase('annual_subscription', {
-        launchOffer: !!promo?.redeemed && !!promo.subscriptionDiscountPercent,
+        launchOffer: !!this.launchDiscount(),
       });
     } catch (error) {
       this.submitting.set(false);

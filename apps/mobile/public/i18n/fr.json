@@ -469,7 +469,12 @@
             "title": "Dépublier le tournoi ?",
             "body": "Le tournoi ne sera plus visible par le public tant que vous ne l'aurez pas republié. Les équipes, le calendrier et les scores sont conservés."
           }
-        }
+        },
+        "launchDiscount": {
+          "limited": "Offre de lancement : -{{percent}} % sur la première année, appliqué automatiquement au paiement, sans code. Plus que {{remaining}} places.",
+          "unlimited": "Offre de lancement : -{{percent}} % sur la première année, appliqué automatiquement au paiement, sans code."
+        },
+        "planSubscribeLaunch": "S'abonner : {{price}} la 1re année au lieu de {{fullPrice}}"
       },
       "done": {
         "title": "Tournoi publié !",

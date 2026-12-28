@@ -84,6 +84,11 @@ export class StripeService {
     );
   }
 
+  /** The launch offer's coupon: still valid, and how many places it has used (OrganizationsService.launchSubscriptionDiscount). */
+  retrieveCoupon(couponId: string): Promise<Stripe.Coupon> {
+    return this.getClient().coupons.retrieve(couponId);
+  }
+
   /**
    * Stripe's own hosted receipt URL for the Charge underlying a
    * PaymentIntent (Charge.receipt_url) -- used to link the admin UI and the

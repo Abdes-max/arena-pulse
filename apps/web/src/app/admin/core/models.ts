@@ -69,11 +69,27 @@ export interface InvitationLookup {
 // docs/architecture/adr/0006-paid-tournament-publication.md.
 export interface OrganizationSubscriptionNone {
   status: 'NONE';
+  launchDiscount?: LaunchDiscount | null;
 }
 
 export interface OrganizationSubscriptionPending {
   status: 'PENDING_PAYMENT';
   amountCents: number;
+  currency: string;
+  launchDiscount?: LaunchDiscount | null;
+}
+
+/**
+ * Launch offer on the annual subscription, applied automatically at payment
+ * while it lasts (the API's OrganizationsService.launchSubscriptionDiscount).
+ */
+export interface LaunchDiscount {
+  percent: number;
+  /** Places left; null = no cap. */
+  remaining: number | null;
+  /** Annual price without, then with the discount (first year). */
+  priceCents: number;
+  discountedPriceCents: number;
   currency: string;
 }
 

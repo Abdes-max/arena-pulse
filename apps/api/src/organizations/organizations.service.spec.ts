@@ -35,6 +35,7 @@ type PrismaMock = {
     findUnique: jest.Mock;
     create: jest.Mock;
     update: jest.Mock;
+    count: jest.Mock;
   };
 };
 
@@ -55,6 +56,7 @@ function createPrismaMock(): PrismaMock {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
   };
 }
@@ -90,6 +92,13 @@ function createStripeServiceMock() {
     }),
     constructWebhookEvent: jest.fn(),
     retrieveCheckoutSession: jest.fn(),
+    retrieveCoupon: jest.fn().mockResolvedValue({
+      id: 'coupon_launch50',
+      valid: true,
+      percent_off: 50,
+      max_redemptions: 50,
+      times_redeemed: 0,
+    }),
   };
 }
 
@@ -329,7 +338,10 @@ describe('OrganizationsService', () => {
       });
       expect(prisma.organizationSubscription.update).toHaveBeenCalledWith({
         where: { id: 'sub-1' },
-        data: { stripeCheckoutSessionId: 'cs_test_subscription_123' },
+        data: {
+          stripeCheckoutSessionId: 'cs_test_subscription_123',
+          launchDiscount: false,
+        },
       });
     });
 
@@ -624,8 +636,10 @@ describe('OrganizationsService', () => {
       prisma.organizationSubscription.findFirst
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce(null);
+      // No launch coupon configured here: no discount to show.
       expect(await service.getSubscriptionStatus('org-1')).toEqual({
         status: 'NONE',
+        launchDiscount: null,
       });
     });
 
@@ -975,11 +989,11 @@ describe('OrganizationsService', () => {
         });
       });
 
-      it('pre-applies the launch coupon for an organization that redeemed the code', async () => {
+      it('applies the launch coupon automatically, with no code redeemed', async () => {
         prisma.organization.findUnique.mockResolvedValue({
           id: 'org-1',
           suspendedAt: null,
-          launchPromoRedeemedAt: new Date(),
+          launchPromoRedeemedAt: null,
         });
 
         await promoService().subscribe('org-1');
@@ -991,6 +1005,9 @@ describe('OrganizationsService', () => {
             couponId: 'coupon_launch50',
           }),
         );
+        const [[updateCall]] = prisma.organizationSubscription.update.mock
+          .calls as [[{ data: { launchDiscount?: boolean } }]];
+        expect(updateCall.data.launchDiscount).toBe(true);
       });
 
       it('falls back to the regular price when Stripe refuses the coupon (50 redemptions reached)', async () => {
@@ -1012,12 +1029,124 @@ describe('OrganizationsService', () => {
         expect(result).toMatchObject({ status: 'PENDING_PAYMENT' });
       });
 
-      it('does not apply the coupon to an organization that never redeemed the code', async () => {
+      it('does not apply the coupon once it is no longer valid in Stripe', async () => {
+        stripeService.retrieveCoupon.mockResolvedValueOnce({
+          id: 'coupon_launch50',
+          valid: false,
+          percent_off: 50,
+          max_redemptions: 50,
+          times_redeemed: 50,
+        });
+
         await promoService().subscribe('org-1');
 
         expect(
           (stripeService.createCheckoutSession.mock.calls as unknown[][])[0][0],
         ).not.toHaveProperty('couponId');
+      });
+    });
+
+    describe('launchSubscriptionDiscount', () => {
+      it('counts the Stripe redemptions and the store launch offers against the 50 places', async () => {
+        stripeService.retrieveCoupon.mockResolvedValueOnce({
+          id: 'coupon_launch50',
+          valid: true,
+          percent_off: 50,
+          max_redemptions: 50,
+          times_redeemed: 10,
+        });
+        prisma.organizationSubscription.count.mockResolvedValueOnce(5);
+
+        await expect(
+          promoService().launchSubscriptionDiscount(),
+        ).resolves.toEqual({
+          couponId: 'coupon_launch50',
+          percent: 50,
+          remaining: 35,
+        });
+        expect(prisma.organizationSubscription.count).toHaveBeenCalledWith({
+          where: {
+            launchDiscount: true,
+            revenueCatTransactionId: { not: null },
+          },
+        });
+      });
+
+      it('is over once the places are all taken, Stripe and stores together', async () => {
+        stripeService.retrieveCoupon.mockResolvedValueOnce({
+          id: 'coupon_launch50',
+          valid: true,
+          percent_off: 50,
+          max_redemptions: 50,
+          times_redeemed: 45,
+        });
+        prisma.organizationSubscription.count.mockResolvedValueOnce(5);
+
+        await expect(
+          promoService().launchSubscriptionDiscount(),
+        ).resolves.toBeNull();
+      });
+
+      it('is over after LAUNCH_PROMO_ENDS_AT, without asking Stripe', async () => {
+        await expect(
+          promoService({
+            LAUNCH_PROMO_ENDS_AT: '2020-01-01T00:00:00Z',
+          }).launchSubscriptionDiscount(),
+        ).resolves.toBeNull();
+        expect(stripeService.retrieveCoupon).not.toHaveBeenCalled();
+      });
+
+      it('is off when Stripe cannot be reached, and reads Stripe once per cache window', async () => {
+        stripeService.retrieveCoupon.mockRejectedValueOnce(new Error('down'));
+        const service = promoService();
+
+        await expect(service.launchSubscriptionDiscount()).resolves.toBeNull();
+        await expect(service.launchSubscriptionDiscount()).resolves.toBeNull();
+        expect(stripeService.retrieveCoupon).toHaveBeenCalledTimes(1);
+      });
+
+      it('tells the store follow-up OVER (for good) from UNKNOWN (Stripe down)', async () => {
+        await expect(
+          promoService({
+            LAUNCH_PROMO_ENDS_AT: '2020-01-01T00:00:00Z',
+          }).launchOfferState(),
+        ).resolves.toEqual({ state: 'OVER', discount: null });
+
+        stripeService.retrieveCoupon.mockRejectedValueOnce(new Error('down'));
+        await expect(promoService().launchOfferState()).resolves.toEqual({
+          state: 'UNKNOWN',
+          discount: null,
+        });
+
+        stripeService.retrieveCoupon.mockResolvedValueOnce({
+          id: 'coupon_launch50',
+          valid: false,
+          percent_off: 50,
+          max_redemptions: 50,
+          times_redeemed: 50,
+        });
+        await expect(promoService().launchOfferState()).resolves.toEqual({
+          state: 'OVER',
+          discount: null,
+        });
+      });
+
+      it('gives the apps the annual price before and after the discount', async () => {
+        await expect(promoService().publicLaunchDiscount()).resolves.toEqual({
+          percent: 50,
+          remaining: 50,
+          priceCents: 15900,
+          discountedPriceCents: 7950,
+          currency: 'eur',
+        });
+      });
+
+      it('is off without a configured coupon', async () => {
+        await expect(
+          promoService({
+            STRIPE_LAUNCH_SUBSCRIPTION_COUPON_ID: '',
+          }).launchSubscriptionDiscount(),
+        ).resolves.toBeNull();
       });
     });
   });

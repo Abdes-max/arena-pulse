@@ -134,6 +134,36 @@ export class IapService {
   }
 
   /**
+   * The launch offer's prices as the store formats them -- first year, then
+   * the regular price ("79,99 €" / "159,99 €"): iOS, Apple's introductory
+   * offer, applied by Apple itself to an eligible new subscriber (see
+   * infra/scripts/ios-launch-intro-offer.mjs); Android, Google Play's
+   * `launch-50` offer (ANDROID_LAUNCH_OFFER_ID). Null when the store has no
+   * such offer, or off the stores.
+   */
+  async launchOfferPrices(
+    productId: IapProductId,
+  ): Promise<{ discounted: string; full: string } | null> {
+    try {
+      const product = await this.storeProduct(productId);
+      if (!product) {
+        return null;
+      }
+      if (isIosNative(this.platform())) {
+        return product.introPrice
+          ? { discounted: product.introPrice.priceString, full: product.priceString }
+          : null;
+      }
+      const offer = this.androidLaunchOffer(product);
+      const discounted = offer?.introPhase?.price.formatted;
+      const full = offer?.fullPricePhase?.price.formatted ?? product.priceString;
+      return discounted ? { discounted, full } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * The product's price as the store will charge it, formatted by the store
    * ("18,99 €"): the store's price points differ slightly from the web
    * prices (Stripe), and the price shown before the native sheet must be

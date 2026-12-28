@@ -816,10 +816,24 @@
       <span class="landing-page__pricing-tier-tag">{{
         'landing.pricing.subscription.tag' | transloco
       }}</span>
-      <p class="landing-page__pricing-tier-price">
-        {{ 'landing.pricing.subscription.price' | transloco }}
-      </p>
-      <p class="landing-page__pricing-tier-unit">{{ 'landing.pricing.perYear' | transloco }}</p>
+      @if (launchOfferPrices(); as prices) {
+        <!-- Launch offer on: « 79,50 € la 1re année », the regular price struck through. -->
+        <p class="landing-page__pricing-tier-price">
+          {{ prices.discounted }}
+          <s class="landing-page__pricing-tier-price-old">{{ prices.full }}</s>
+        </p>
+        <p class="landing-page__pricing-tier-unit">
+          {{
+            'landing.pricing.subscription.firstYear'
+              | transloco: { percent: prices.percent, fullPrice: prices.full }
+          }}
+        </p>
+      } @else {
+        <p class="landing-page__pricing-tier-price">
+          {{ 'landing.pricing.subscription.price' | transloco }}
+        </p>
+        <p class="landing-page__pricing-tier-unit">{{ 'landing.pricing.perYear' | transloco }}</p>
+      }
       <p class="landing-page__pricing-tier-desc">
         {{ 'landing.pricing.subscription.desc' | transloco }}
       </p>

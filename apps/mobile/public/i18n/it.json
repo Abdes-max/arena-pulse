@@ -469,7 +469,12 @@
             "title": "Ritirare la pubblicazione del torneo?",
             "body": "Il torneo non sarà più visibile al pubblico finché non lo ripubblicherai. Squadre, calendario e risultati vengono conservati."
           }
-        }
+        },
+        "launchDiscount": {
+          "limited": "Offerta di lancio: -{{percent}}% sul primo anno, applicato automaticamente al pagamento, senza codice. Restano solo {{remaining}} posti.",
+          "unlimited": "Offerta di lancio: -{{percent}}% sul primo anno, applicato automaticamente al pagamento, senza codice."
+        },
+        "planSubscribeLaunch": "Abbonati: {{price}} il primo anno invece di {{fullPrice}}"
       },
       "done": {
         "title": "Torneo pubblicato!",
