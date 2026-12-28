@@ -1,0 +1,38 @@
+# Manual: seeds the 10 football tournaments of "Tournois Foot France" in
+# production (apps/api/prisma/seed-football-tournaments.ts) -- same mechanics
+# as seed-padel-example.yml: the already-built `migrate` image (script
+# compiled into dist/), API_URL pointed at the api service on the Compose
+# network. Re-running it replaces the previous run's organization and
+# tournaments (never anything else).
+#
+# The organizer account's sign-in comes from the repository secrets
+# SEED_ORGANIZER_EMAIL and SEED_ORGANIZER_PASSWORD (this repository is public).
+name: Seed football tournaments
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  seed:
+    name: Seed on Hostinger VPS
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Run seed-football-tournaments.ts inside the migrate image
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        env:
+          SEED_ORGANIZER_EMAIL: ${{ secrets.SEED_ORGANIZER_EMAIL }}
+          SEED_ORGANIZER_PASSWORD: ${{ secrets.SEED_ORGANIZER_PASSWORD }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          timeout: 90s
+          envs: SEED_ORGANIZER_EMAIL,SEED_ORGANIZER_PASSWORD
+          # ~1,000 API calls paced 250ms apart -- a few minutes.
+          command_timeout: 30m
+          script: |
+            set -euo pipefail
+            cd "${{ secrets.DEPLOY_PATH }}"
+            docker compose -f infra/deployment/docker-compose.prod.yml --env-file infra/deployment/.env run --rm -e API_URL=http://api:3000/api/v1 -e SEED_ORGANIZER_EMAIL -e SEED_ORGANIZER_PASSWORD migrate node dist/prisma/seed-football-tournaments.js
