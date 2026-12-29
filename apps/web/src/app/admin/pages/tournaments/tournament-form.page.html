@@ -248,7 +248,14 @@
                     </span>
                   }
                   <span class="tournament-form-page__plan-name">{{ card.name }}</span>
-                  <span class="tournament-form-page__plan-price">{{ card.price }}</span>
+                  @if (welcomeOffer() && card.tier === currentTierCode()) {
+                    <span class="tournament-form-page__plan-price">
+                      <s class="tournament-form-page__plan-price-was">{{ card.price }}</s>
+                      {{ 'admin.tournamentForm.plan.offered' | transloco }}
+                    </span>
+                  } @else {
+                    <span class="tournament-form-page__plan-price">{{ card.price }}</span>
+                  }
                   <span class="tournament-form-page__plan-desc">{{ card.desc }}</span>
                 </button>
               }
@@ -272,8 +279,24 @@
               {{ 'admin.tournamentForm.plan.welcomeOffer' | transloco }}
             </p>
           }
+          <!-- The launch code no longer gives free tournaments (only the
+               welcome offer's 3): its block only shows while it still does. -->
           @if (launchPromo(); as promo) {
-            @if (promo.redeemed) {
+            @if (promo.freeTournamentsTotal === 0) {
+              @if (promo.welcomeOffersTotal && sub.status !== 'ACTIVE') {
+                <p class="tournament-form-page__note">
+                  <strong>{{
+                    'admin.subscription.welcomeCount'
+                      | transloco
+                        : {
+                            used: promo.welcomeOffersUsed ?? 0,
+                            total: promo.welcomeOffersTotal,
+                            remaining: promo.welcomeOffersTotal - (promo.welcomeOffersUsed ?? 0),
+                          }
+                  }}</strong>
+                </p>
+              }
+            } @else if (promo.redeemed) {
               <ap-badge
                 status="published"
                 [label]="'admin.subscription.promo.activeBadge' | transloco"

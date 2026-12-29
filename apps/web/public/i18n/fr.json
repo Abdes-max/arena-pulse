@@ -1009,7 +1009,7 @@
       },
       "plan": {
         "welcomeBadge": "Offre de bienvenue",
-        "welcomeOffer": "Ce tournoi fait partie de vos 3 premiers tournois publiés : Grand format offert (équipes illimitées, QR code, export PDF, thème).",
+        "welcomeOffer": "Ce tournoi vous est offert : il fait partie de vos 3 premiers tournois publiés (Grand format : équipes illimitées, QR code, export PDF, thème).",
         "title": "Plan",
         "loading": "Chargement…",
         "active": "Abonnement annuel actif jusqu'au {{date}}. Toutes les publications de tournois sont gratuites.",
@@ -1017,6 +1017,7 @@
         "none": "Facturation à l'acte selon le nombre d'équipes (gratuit jusqu'à {{count}} équipes). L'abonnement annuel rend toutes les publications gratuites.",
         "manage": "Gérer mon abonnement",
         "current": "Plan actuel",
+        "offered": "Offert",
         "confirmTitle": "Changer de plan",
         "confirmChange": "Voulez-vous vraiment changer de plan de {{from}} à {{to}} ? Vous serez redirigé vers le paiement.",
         "cancel": "Annuler",
@@ -1907,7 +1908,7 @@
       },
       "promo": {
         "title": "Code promo",
-        "intro": "Vous avez un code de lancement ? Saisissez-le pour débloquer vos avantages.",
+        "intro": "Vous avez un code de lancement ? Il donne une réduction sur l'abonnement annuel.",
         "label": "Code promo",
         "apply": "Appliquer",
         "invalid": "Code promo invalide ou expiré.",
@@ -1920,7 +1921,8 @@
         "unlimited": "Offre de lancement : -{{percent}} % sur la première année, appliqué automatiquement au paiement, sans code.",
         "subscribeButton": "Souscrire : {{price}} la 1re année au lieu de {{fullPrice}}",
         "retryButton": "Relancer le paiement : {{price}} la 1re année au lieu de {{fullPrice}}"
-      }
+      },
+      "welcomeCount": "Tournois offerts utilisés : {{used}}/{{total}}"
     },
     "subscriptionSuccess": {
       "verifying": "Vérification du paiement…",

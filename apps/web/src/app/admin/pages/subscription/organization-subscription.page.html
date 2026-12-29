@@ -62,6 +62,19 @@
           @case ('NONE') {
             <section class="subscription-page__card">
               <p>{{ 'admin.subscription.status.none.body' | transloco }}</p>
+              @if (launchPromo()?.welcomeOffersTotal; as total) {
+                <p>
+                  <strong>{{
+                    'admin.subscription.welcomeCount'
+                      | transloco
+                        : {
+                            used: launchPromo()!.welcomeOffersUsed ?? 0,
+                            total,
+                            remaining: total - (launchPromo()!.welcomeOffersUsed ?? 0),
+                          }
+                  }}</strong>
+                </p>
+              }
               @if (s.launchDiscount; as discount) {
                 <p class="subscription-page__launch-discount">
                   {{
@@ -99,16 +112,18 @@
               status="published"
               [label]="'admin.subscription.promo.activeBadge' | transloco"
             />
-            <p>
-              {{
-                'admin.subscription.promo.freeTournaments'
-                  | transloco
-                    : {
-                        remaining: launchPromo()!.freeTournamentsRemaining,
-                        total: launchPromo()!.freeTournamentsTotal,
-                      }
-              }}
-            </p>
+            @if (launchPromo()!.freeTournamentsTotal > 0) {
+              <p>
+                {{
+                  'admin.subscription.promo.freeTournaments'
+                    | transloco
+                      : {
+                          remaining: launchPromo()!.freeTournamentsRemaining,
+                          total: launchPromo()!.freeTournamentsTotal,
+                        }
+                }}
+              </p>
+            }
             @if (launchPromo()!.subscriptionDiscountPercent; as percent) {
               <p class="subscription-page__note">
                 {{ 'admin.subscription.promo.subscriptionDiscount' | transloco: { percent } }}

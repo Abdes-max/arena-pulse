@@ -455,7 +455,7 @@
         "payAndRepublish": "Bezahlen und erneut veröffentlichen",
         "launchPromo": {
           "title": "Startangebot",
-          "intro": "Sie haben einen Promo-Code? 3 Turniere kostenlos veröffentlichen und -50 % auf das Jahresabo für die ersten 50.",
+          "intro": "Haben Sie einen Promo-Code? -50 % auf das Jahresabonnement für die ersten 50.",
           "label": "Promo-Code",
           "apply": "Anwenden",
           "invalid": "Ungültiger oder abgelaufener Promo-Code.",
@@ -482,7 +482,8 @@
           "limited": "Startangebot: -{{percent}} % im ersten Jahr, automatisch bei der Zahlung abgezogen, ohne Code. Nur noch {{remaining}} Plätze.",
           "unlimited": "Startangebot: -{{percent}} % im ersten Jahr, automatisch bei der Zahlung abgezogen, ohne Code."
         },
-        "planSubscribeLaunch": "Abonnieren: {{price}} im ersten Jahr statt {{fullPrice}}"
+        "planSubscribeLaunch": "Abonnieren: {{price}} im ersten Jahr statt {{fullPrice}}",
+        "welcomeCount": "Genutzte Gratis-Turniere: {{used}}/{{total}}"
       },
       "done": {
         "title": "Turnier veröffentlicht!",

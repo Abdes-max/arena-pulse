@@ -1540,17 +1540,32 @@
               <h4 id="launch-promo-title" class="ap-launch-promo__title">
                 {{ 'organizer.wizard.publish.launchPromo.title' | transloco }}
               </h4>
-              @if (promo.redeemed) {
+              @if (promo.welcomeOffersTotal) {
                 <p class="ap-launch-promo__status">
                   {{
-                    'organizer.wizard.publish.launchPromo.freeTournaments'
+                    'organizer.wizard.publish.welcomeCount'
                       | transloco
                         : {
-                            remaining: promo.freeTournamentsRemaining,
-                            total: promo.freeTournamentsTotal,
+                            used: promo.welcomeOffersUsed ?? 0,
+                            total: promo.welcomeOffersTotal,
+                            remaining: promo.welcomeOffersTotal - (promo.welcomeOffersUsed ?? 0),
                           }
                   }}
                 </p>
+              }
+              @if (promo.redeemed) {
+                @if (promo.freeTournamentsTotal > 0) {
+                  <p class="ap-launch-promo__status">
+                    {{
+                      'organizer.wizard.publish.launchPromo.freeTournaments'
+                        | transloco
+                          : {
+                              remaining: promo.freeTournamentsRemaining,
+                              total: promo.freeTournamentsTotal,
+                            }
+                    }}
+                  </p>
+                }
                 @if (!isIosNative && promo.subscriptionDiscountPercent; as percent) {
                   <p class="ap-launch-promo__note">
                     {{

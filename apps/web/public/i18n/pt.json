@@ -915,6 +915,7 @@
         "none": "Faturação por publicação consoante o número de equipas (grátis até {{count}} equipas). A subscrição anual torna todas as publicações gratuitas.",
         "manage": "Gerir a minha subscrição",
         "current": "Plano atual",
+        "offered": "Grátis",
         "confirmTitle": "Mudar de plano",
         "confirmChange": "Quer mesmo mudar de plano de {{from}} para {{to}}? Vai ser redirecionado para o pagamento.",
         "cancel": "Cancelar",
@@ -1805,7 +1806,7 @@
       },
       "promo": {
         "title": "Código promocional",
-        "intro": "Tem um código de lançamento? Introduza-o para desbloquear as suas vantagens.",
+        "intro": "Tem um código de lançamento? Dá um desconto na assinatura anual.",
         "label": "Código promocional",
         "apply": "Aplicar",
         "invalid": "Código promocional inválido ou expirado.",
@@ -1818,7 +1819,8 @@
         "unlimited": "Oferta de lançamento: -{{percent}}% no primeiro ano, aplicado automaticamente no pagamento, sem código.",
         "subscribeButton": "Assinar: {{price}} no primeiro ano em vez de {{fullPrice}}",
         "retryButton": "Tentar o pagamento de novo: {{price}} no primeiro ano em vez de {{fullPrice}}"
-      }
+      },
+      "welcomeCount": "Torneios gratuitos usados: {{used}}/{{total}}"
     },
     "subscriptionSuccess": {
       "verifying": "A verificar o pagamento…",

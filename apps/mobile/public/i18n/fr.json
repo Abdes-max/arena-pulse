@@ -455,7 +455,7 @@
         "payAndRepublish": "Payer et republier",
         "launchPromo": {
           "title": "Offre de lancement",
-          "intro": "Vous avez un code promo ? 3 tournois publiés gratuitement, et -50 % sur l'abonnement annuel pour les 50 premiers.",
+          "intro": "Vous avez un code promo ? -50 % sur l'abonnement annuel pour les 50 premiers.",
           "label": "Code promo",
           "apply": "Appliquer",
           "invalid": "Code promo invalide ou expiré.",
@@ -482,7 +482,8 @@
           "limited": "Offre de lancement : -{{percent}} % sur la première année, appliqué automatiquement au paiement, sans code. Plus que {{remaining}} places.",
           "unlimited": "Offre de lancement : -{{percent}} % sur la première année, appliqué automatiquement au paiement, sans code."
         },
-        "planSubscribeLaunch": "S'abonner : {{price}} la 1re année au lieu de {{fullPrice}}"
+        "planSubscribeLaunch": "S'abonner : {{price}} la 1re année au lieu de {{fullPrice}}",
+        "welcomeCount": "Tournois offerts utilisés : {{used}}/{{total}}"
       },
       "done": {
         "title": "Tournoi publié !",

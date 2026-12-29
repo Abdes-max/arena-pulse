@@ -373,6 +373,9 @@ export interface CrossGroupQualificationRule {
 // null when no Stripe launch coupon is configured.
 export interface LaunchPromoStatus {
   redeemed: boolean;
+  /** The 3 free tournaments (welcome offer, automatic): total and used. */
+  welcomeOffersTotal?: number;
+  welcomeOffersUsed?: number;
   freeTournamentsTotal: number;
   freeTournamentsRemaining: number;
   subscriptionDiscountPercent: number | null;

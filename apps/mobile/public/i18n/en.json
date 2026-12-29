@@ -455,7 +455,7 @@
         "payAndRepublish": "Pay and republish",
         "launchPromo": {
           "title": "Launch offer",
-          "intro": "Have a promo code? 3 tournaments published for free, and 50% off the annual subscription for the first 50.",
+          "intro": "Have a promo code? -50% on the annual subscription for the first 50.",
           "label": "Promo code",
           "apply": "Apply",
           "invalid": "Invalid or expired promo code.",
@@ -482,7 +482,8 @@
           "limited": "Launch offer: {{percent}}% off the first year, applied automatically at payment, no code needed. Only {{remaining}} places left.",
           "unlimited": "Launch offer: {{percent}}% off the first year, applied automatically at payment, no code needed."
         },
-        "planSubscribeLaunch": "Subscribe: {{price}} the first year instead of {{fullPrice}}"
+        "planSubscribeLaunch": "Subscribe: {{price}} the first year instead of {{fullPrice}}",
+        "welcomeCount": "Free tournaments used: {{used}}/{{total}}"
       },
       "done": {
         "title": "Tournament published!",

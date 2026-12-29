@@ -236,9 +236,10 @@ export class OrganizationsService {
    * Launch offer (LAUNCH_PROMO_CODE, "TOURNARENA2026" by default): one code,
    * redeemed once per organization from the web admin, that unlocks two
    * independent perks --
-   * - LAUNCH_PROMO_FREE_TOURNAMENTS (3) tournaments published for free,
-   *   counted per organization by our own DB (Stripe can only cap a code
-   *   globally, never per customer), see launchPromoCoversTournament;
+   * - (until 2026-12-29) 3 tournaments published for free. Removed: only the
+   *   welcome offer's 3 free tournaments remain, the code no longer adds 3
+   *   more (tournaments it already covered keep it, see
+   *   launchPromoCoversTournament);
    * - the Stripe coupon STRIPE_LAUNCH_SUBSCRIPTION_COUPON_ID on the annual
    *   subscription (-50%, max_redemptions 50 set on the coupon itself in the
    *   Stripe Dashboard -- Stripe enforces the "50 premiers" cap, see
@@ -267,16 +268,21 @@ export class OrganizationsService {
   async getLaunchPromoStatus(organizationId: string) {
     const organization = await this.prisma.organization.findUnique({
       where: { id: organizationId },
-      select: { launchPromoRedeemedAt: true },
+      select: { launchPromoRedeemedAt: true, welcomeOffersUsed: true },
     });
-    const freeTournamentsTotal = this.launchPromoFreeTournaments();
-    const used = organization?.launchPromoRedeemedAt
-      ? await this.countLaunchPromoTournaments(organizationId)
-      : 0;
+    const welcomeOffersTotal = this.welcomeOfferTotal();
     return {
       redeemed: !!organization?.launchPromoRedeemedAt,
-      freeTournamentsTotal,
-      freeTournamentsRemaining: Math.max(0, freeTournamentsTotal - used),
+      // The 3 free tournaments (welcome offer, no code): how many are used.
+      welcomeOffersTotal,
+      welcomeOffersUsed: Math.min(
+        welcomeOffersTotal,
+        organization?.welcomeOffersUsed ?? 0,
+      ),
+      // No free tournaments from the code any more (welcome offer only);
+      // kept at 0 for the apps already in the stores, which read them.
+      freeTournamentsTotal: 0,
+      freeTournamentsRemaining: 0,
       subscriptionDiscountPercent: this.configService.get<string>(
         'STRIPE_LAUNCH_SUBSCRIPTION_COUPON_ID',
       )
@@ -292,8 +298,8 @@ export class OrganizationsService {
 
   /**
    * Whether the launch promo pays for this tournament's publication (any
-   * tier, top-ups included): yes once a tournament already consumed one of
-   * the organization's free slots, otherwise only while slots remain.
+   * tier, top-ups included): only for a tournament that already consumed
+   * one of its former free slots -- no new tournament is covered.
    * Checked by TournamentsService before every Stripe checkout it would
    * otherwise start.
    */
@@ -313,13 +319,7 @@ export class OrganizationsService {
         where: { tournamentId, launchPromo: true },
         select: { id: true },
       });
-    if (alreadyCovered) {
-      return true;
-    }
-    return (
-      (await this.countLaunchPromoTournaments(organizationId)) <
-      this.launchPromoFreeTournaments()
-    );
+    return !!alreadyCovered;
   }
 
   /**
@@ -470,22 +470,6 @@ export class OrganizationsService {
       data: { welcomeOffersUsed: { increment: 1 } },
     });
     return count === 1;
-  }
-
-  private launchPromoFreeTournaments(): number {
-    return Number(
-      this.configService.get<string>('LAUNCH_PROMO_FREE_TOURNAMENTS', '3'),
-    );
-  }
-
-  private async countLaunchPromoTournaments(
-    organizationId: string,
-  ): Promise<number> {
-    const tournaments = await this.prisma.tournamentPublicationOrder.groupBy({
-      by: ['tournamentId'],
-      where: { launchPromo: true, tournament: { organizationId } },
-    });
-    return tournaments.length;
   }
 
   /**

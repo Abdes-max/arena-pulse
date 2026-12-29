@@ -915,6 +915,7 @@
         "none": "Abrechnung pro Veröffentlichung nach Teamanzahl (kostenlos bis {{count}} Teams). Das Jahresabonnement macht jede Veröffentlichung kostenlos.",
         "manage": "Abonnement verwalten",
         "current": "Aktueller Plan",
+        "offered": "Gratis",
         "confirmTitle": "Plan wechseln",
         "confirmChange": "Möchten Sie wirklich von {{from}} zu {{to}} wechseln? Sie werden zur Zahlung weitergeleitet.",
         "cancel": "Abbrechen",
@@ -1805,7 +1806,7 @@
       },
       "promo": {
         "title": "Aktionscode",
-        "intro": "Du hast einen Launch-Code? Gib ihn ein, um deine Vorteile freizuschalten.",
+        "intro": "Haben Sie einen Startcode? Er gibt einen Rabatt auf das Jahresabonnement.",
         "label": "Aktionscode",
         "apply": "Einlösen",
         "invalid": "Ungültiger oder abgelaufener Aktionscode.",
@@ -1818,7 +1819,8 @@
         "unlimited": "Startangebot: -{{percent}} % im ersten Jahr, automatisch bei der Zahlung abgezogen, ohne Code.",
         "subscribeButton": "Abonnieren: {{price}} im ersten Jahr statt {{fullPrice}}",
         "retryButton": "Zahlung erneut starten: {{price}} im ersten Jahr statt {{fullPrice}}"
-      }
+      },
+      "welcomeCount": "Genutzte Gratis-Turniere: {{used}}/{{total}}"
     },
     "subscriptionSuccess": {
       "verifying": "Zahlung wird überprüft…",
