@@ -1183,3 +1183,14 @@ ion-title {
   background: color-mix(in srgb, var(--ap-color-success) 12%, transparent);
   font-weight: 600;
 }
+
+// One link per line.
+.wizard-page__category-editor {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+
+  > ap-text-field {
+    justify-self: stretch;
+  }
+}
