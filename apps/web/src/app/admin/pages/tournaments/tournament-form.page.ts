@@ -103,8 +103,9 @@ import { gameFormatLabel } from 'shared-models';
     TranslocoPipe,
   ],
   templateUrl: './tournament-form.page.html',
-  styleUrl: './tournament-form.page.scss',
+  styleUrls: ['./tournament-form.page.scss', './tournament-form-personalization.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'onEscape()' },
 })
 export class TournamentFormPage {
   private readonly route = inject(ActivatedRoute);
@@ -936,6 +937,11 @@ export class TournamentFormPage {
 
   protected closePersonalization(): void {
     this.personalizationOpen.set(false);
+  }
+
+  /** Échap closes the personalization dialog too. */
+  protected onEscape(): void {
+    if (this.personalizationOpen()) this.closePersonalization();
   }
 
   protected selectTheme(choice: { value: PublicTheme; locked: boolean }): void {
