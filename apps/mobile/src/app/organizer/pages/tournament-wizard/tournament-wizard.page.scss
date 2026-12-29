@@ -1184,13 +1184,10 @@ ion-title {
   font-weight: 600;
 }
 
-// One link per line.
-.wizard-page__category-editor {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-
-  > ap-text-field {
-    justify-self: stretch;
-  }
+// « Ajouter une division » and « Supprimer la catégorie » on one line.
+.wizard-page__category-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: 0.875rem;
 }
