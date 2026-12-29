@@ -628,6 +628,19 @@ export class OrganizerTournamentWizardPage {
     }
   }
 
+  /**
+   * Number of fields asked in Infos, under the venue (creation only, 2 by
+   * default like the web): the Calendrier's « Terrains » starts from it, and
+   * the fields are created as « Terrain 1 », « Terrain 2 »... when the
+   * calendar is generated (TournamentCreationService.ensureFields).
+   */
+  protected readonly plannedFieldCount = signal('2');
+
+  protected onPlannedFieldCountChange(value: string): void {
+    this.plannedFieldCount.set(value);
+    this.fieldCount.set(value);
+  }
+
   // ---- Step 4: Calendrier ----
   protected readonly matches = signal<MatchSummary[] | null>(null);
   protected readonly generatingSchedule = signal(false);
@@ -638,7 +651,7 @@ export class OrganizerTournamentWizardPage {
   // a calendar that actually fits its morning.
   protected readonly scheduleDate = signal(tomorrowIsoDate());
   protected readonly scheduleTime = signal('09:00');
-  protected readonly fieldCount = signal('1');
+  protected readonly fieldCount = signal('2');
   protected readonly matchDurationMinutes = signal('');
   protected readonly breakDurationMinutes = signal('');
   protected readonly shiftingSchedule = signal(false);
@@ -1583,7 +1596,7 @@ export class OrganizerTournamentWizardPage {
     this.matches.set(null);
     this.scheduleDate.set(this.startDate() || tomorrowIsoDate());
     this.scheduleTime.set('09:00');
-    this.fieldCount.set('1');
+    this.fieldCount.set(this.plannedFieldCount());
   }
 
   private async loadCalendarForScope(key: string): Promise<void> {

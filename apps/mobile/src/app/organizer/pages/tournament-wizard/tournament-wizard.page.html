@@ -204,6 +204,18 @@
               (valueChange)="onVenueInput($event)"
               (suggestionSelect)="onVenueSuggestionSelect($event)"
             />
+            @if (mode() === 'create') {
+              <ap-text-field
+                type="number"
+                [min]="1"
+                [label]="'organizer.wizard.infos.fieldCountLabel' | transloco"
+                [value]="plannedFieldCount()"
+                (valueChange)="onPlannedFieldCountChange($event)"
+              />
+              <p class="wizard-page__hint">
+                {{ 'organizer.wizard.infos.fieldCountHint' | transloco }}
+              </p>
+            }
           }
           <label class="wizard-page__switchrow">
             <span>

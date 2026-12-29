@@ -259,7 +259,9 @@
         "removeDivision": "Eliminar división",
         "separateDivisions": "Tratar las divisiones como competiciones separadas",
         "categoryMinimum": "Se requiere al menos una categoría.",
-        "nameRequired": "Introduce un nombre para continuar."
+        "nameRequired": "Introduce un nombre para continuar.",
+        "fieldCountLabel": "Número de campos",
+        "fieldCountHint": "Se llamarán «Terrain 1», «Terrain 2»…"
       },
       "teams": {
         "title": "Equipos participantes",
