@@ -148,6 +148,10 @@ export class TournamentShell {
       return category.name;
     }
     const division = category.divisions.find(({ id }) => id === scope.divisionId);
+    // « Sans division » only when the category has divisions (same as apps/mobile).
+    if (!division && category.divisions.length === 0) {
+      return category.name;
+    }
     return `${category.name} · ${division?.name ?? noDivision}`;
   }
 

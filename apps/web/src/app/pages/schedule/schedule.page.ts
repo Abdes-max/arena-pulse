@@ -682,6 +682,7 @@ export class SchedulePage {
     if (!category || !this.showAllScopes()) return '';
     if (!this.separateDivisions()) return category.name;
     const division = category.divisions.find(({ id }) => id === scope.divisionId);
+    if (!division && category.divisions.length === 0) return category.name;
     const divisionName =
       division?.name ??
       this.transloco.translate('shell.scope.noDivision', {}, this.languageService.language());

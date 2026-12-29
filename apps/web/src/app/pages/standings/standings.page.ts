@@ -1029,9 +1029,10 @@ export class StandingsPage {
     return selected.map((scope) => {
       const category = categories.find(({ id }) => id === scope.categoryId);
       const division = category?.divisions.find(({ id }) => id === scope.divisionId);
-      const label = separateDivisions
-        ? `${category?.name ?? ''} · ${division?.name ?? noDivision}`
-        : (category?.name ?? '');
+      const label =
+        separateDivisions && (division || (category?.divisions.length ?? 0) > 0)
+          ? `${category?.name ?? ''} · ${division?.name ?? noDivision}`
+          : (category?.name ?? '');
       return { key: `${slug}:all:${scope.key}`, scope, label };
     });
   });
