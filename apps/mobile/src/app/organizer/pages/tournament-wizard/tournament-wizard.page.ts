@@ -228,7 +228,7 @@ function describeError(error: unknown): string {
     .slice(0, 200);
 }
 
-import { gameFormatLabel, scheduleRotationGapMs } from 'shared-models';
+import { AGE_CATEGORIES, gameFormatLabel, scheduleRotationGapMs } from 'shared-models';
 /** Play Store package (capacitor.config.ts appId), for Play's subscription-management link. */
 const ANDROID_PACKAGE_NAME = 'com.arenapulse.mobile';
 
@@ -250,7 +250,8 @@ const ANDROID_PACKAGE_NAME = 'com.arenapulse.mobile';
     TranslocoPipe,
   ],
   templateUrl: './tournament-wizard.page.html',
-  styleUrl: './tournament-wizard.page.scss',
+  // The category chips have their own sheet (component style budget).
+  styleUrls: ['./tournament-wizard.page.scss', './tournament-wizard-categories.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrganizerTournamentWizardPage {
@@ -1254,12 +1255,9 @@ export class OrganizerTournamentWizardPage {
     this.organizationId = organizationId ?? null;
     void this.publicApi.listSports().then((sports) => {
       this.sports.set(sports);
-      if (this.categoryDrafts().length === 0)
-        this.categoryDrafts.set([
-          this.newCategory(
-            sports.find((s) => s.id === this.sportId())?.name ?? sports[0]?.name ?? '',
-          ),
-        ]);
+      // « Senior » like the website's creation form (it used to be the
+      // sport's name, the alphabetically first one -- « Badminton »).
+      if (this.categoryDrafts().length === 0) this.categoryDrafts.set([this.newCategory('Senior')]);
     });
     if (organizationId) {
       void this.organizationsApi
@@ -1406,6 +1404,29 @@ export class OrganizerTournamentWizardPage {
       maxTeams: null,
     };
   }
+  /** The usual age categories, one tap each (same list as the website). */
+  protected readonly ageCategories = AGE_CATEGORIES;
+
+  protected hasCategory(name: string): boolean {
+    return this.categoryDrafts().some((category) => category.name.trim() === name);
+  }
+
+  /** A chip adds its category, or removes it (never the last one). */
+  protected toggleAgeCategory(name: string): void {
+    const drafts = this.categoryDrafts();
+    const index = drafts.findIndex((category) => category.name.trim() === name);
+    if (index >= 0) {
+      if (drafts.length > 1) void this.removeCategory(index);
+      return;
+    }
+    const empty = drafts.findIndex((category) => !category.name.trim());
+    if (empty >= 0) {
+      this.updateCategoryDraft(empty, name);
+      return;
+    }
+    this.categoryDrafts.update((items) => [...items, this.newCategory(name)]);
+  }
+
   protected addCategory(): void {
     this.categoryDrafts.update((items) => [...items, this.newCategory()]);
   }
