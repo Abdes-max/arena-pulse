@@ -1192,6 +1192,19 @@
         "options": "Options (dates, tarif par catégorie, paiement…)",
         "clubDirectoryOnly": "Uniquement des clubs de l'annuaire",
         "clubDirectoryOnlyHint": "Les équipes choisissent leur club dans l'annuaire officiel : pas de nom saisi librement."
+      },
+      "setup": {
+        "categoriesTitle": "Catégories",
+        "categoriesHint": "Choisissez une ou plusieurs catégories. Vous pourrez en ajouter ou en retirer ensuite.",
+        "otherCategoriesLabel": "Autres catégories (séparées par des virgules)",
+        "otherCategoriesPlaceholder": "Ex. : Féminines, Loisirs",
+        "categoriesRequired": "Choisissez au moins une catégorie.",
+        "venueTitle": "Lieu et terrains",
+        "venueLabel": "Lieu",
+        "venueHint": "Facultatif : sans lieu, le nom du tournoi est utilisé.",
+        "fieldCountLabel": "Nombre de terrains",
+        "fieldCountHint": "Les terrains s'appelleront « Terrain 1 », « Terrain 2 »… Vous pourrez les renommer.",
+        "fieldCountInvalid": "Indiquez entre 1 et 50 terrains."
       }
     },
     "teamList": {
@@ -1293,6 +1306,16 @@
         "linked": "Club lié : {{club}}",
         "unlink": "Délier",
         "department": "Département {{code}}"
+      },
+      "filters": {
+        "category": "Catégorie",
+        "division": "Division",
+        "allCategories": "Toutes les catégories",
+        "allDivisions": "Toutes les divisions",
+        "noDivision": "Sans division",
+        "count": "{{shown}} équipe(s) sur {{total}}",
+        "clear": "Effacer les filtres",
+        "empty": "Aucune équipe pour ces filtres."
       }
     },
     "refereeList": {
@@ -2023,6 +2046,18 @@
       "error": "Une partie n'a pas pu être enregistrée. Vérifiez puis réessayez.",
       "open": "Compléter le tournoi",
       "openStructure": "Aller à la page Structure"
+    },
+    "setupPath": {
+      "title": "Mise en place du tournoi",
+      "done": "(fait)",
+      "next": "Étape suivante : {{step}}",
+      "steps": {
+        "infos": "Infos",
+        "teams": "Équipes",
+        "structure": "Format",
+        "schedule": "Calendrier",
+        "publish": "Vérifier & publier"
+      }
     }
   },
   "wrapped": {

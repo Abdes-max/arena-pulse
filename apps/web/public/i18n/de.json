@@ -1090,6 +1090,19 @@
         "options": "Optionen (Daten, Preis pro Kategorie, Zahlung…)",
         "clubDirectoryOnly": "Nur Vereine aus dem Verzeichnis",
         "clubDirectoryOnlyHint": "Teams wählen ihren Verein im offiziellen Verzeichnis: kein frei eingegebener Name."
+      },
+      "setup": {
+        "categoriesTitle": "Kategorien",
+        "categoriesHint": "Wählen Sie eine oder mehrere Kategorien. Sie können später welche hinzufügen oder entfernen.",
+        "otherCategoriesLabel": "Weitere Kategorien (durch Kommas getrennt)",
+        "otherCategoriesPlaceholder": "Z. B. Damen, Freizeit",
+        "categoriesRequired": "Wählen Sie mindestens eine Kategorie.",
+        "venueTitle": "Ort und Spielfelder",
+        "venueLabel": "Ort",
+        "venueHint": "Optional: ohne Ort wird der Turniername verwendet.",
+        "fieldCountLabel": "Anzahl der Spielfelder",
+        "fieldCountHint": "Die Felder heißen „Feld 1“, „Feld 2“… Sie können sie umbenennen.",
+        "fieldCountInvalid": "Geben Sie 1 bis 50 Felder an."
       }
     },
     "teamList": {
@@ -1191,6 +1204,16 @@
         "linked": "Verknüpfter Verein: {{club}}",
         "unlink": "Trennen",
         "department": "Département {{code}}"
+      },
+      "filters": {
+        "category": "Kategorie",
+        "division": "Division",
+        "allCategories": "Alle Kategorien",
+        "allDivisions": "Alle Divisionen",
+        "noDivision": "Ohne Division",
+        "count": "{{shown}} von {{total}} Team(s)",
+        "clear": "Filter zurücksetzen",
+        "empty": "Kein Team für diese Filter."
       }
     },
     "refereeList": {
@@ -1921,6 +1944,18 @@
       "error": "Ein Teil konnte nicht gespeichert werden. Prüfen und erneut versuchen.",
       "open": "Turnier ergänzen",
       "openStructure": "Zur Seite Struktur"
+    },
+    "setupPath": {
+      "title": "Turniereinrichtung",
+      "done": "(erledigt)",
+      "next": "Nächster Schritt: {{step}}",
+      "steps": {
+        "infos": "Infos",
+        "teams": "Teams",
+        "structure": "Format",
+        "schedule": "Spielplan",
+        "publish": "Prüfen & veröffentlichen"
+      }
     }
   },
   "wrapped": {

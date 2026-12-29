@@ -13,6 +13,44 @@
     </div>
   </div>
 }
+@if (showSetupPath()) {
+  <div class="tournament-setup-path">
+    <ol
+      class="tournament-setup-path__steps"
+      [attr.aria-label]="'admin.setupPath.title' | transloco"
+    >
+      @for (step of setupSteps(); track step.key; let index = $index) {
+        <li>
+          <a
+            class="tournament-setup-path__step"
+            [class.tournament-setup-path__step--done]="step.done"
+            [routerLink]="step.link"
+            [routerLinkActiveOptions]="{ exact: true }"
+            routerLinkActive="tournament-setup-path__step--current"
+            ariaCurrentWhenActive="step"
+          >
+            <span class="tournament-setup-path__number" aria-hidden="true">{{
+              step.done ? '✓' : index + 1
+            }}</span>
+            {{ 'admin.setupPath.steps.' + step.key | transloco }}
+            @if (step.done) {
+              <span class="ap-sr-only">{{ 'admin.setupPath.done' | transloco }}</span>
+            }
+          </a>
+        </li>
+      }
+    </ol>
+    @if (nextSetupStep(); as next) {
+      <a class="tournament-setup-path__next" [routerLink]="next.link">
+        {{
+          'admin.setupPath.next'
+            | transloco: { step: ('admin.setupPath.steps.' + next.key | transloco) }
+        }}
+        →
+      </a>
+    }
+  </div>
+}
 <div class="tournament-submenu-row">
   <nav class="tournament-submenu" #nav>
     <!-- The tournament's settings: organization admins only. -->

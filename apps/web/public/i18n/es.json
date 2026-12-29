@@ -1090,6 +1090,19 @@
         "options": "Opciones (fechas, precio por categoría, pago…)",
         "clubDirectoryOnly": "Solo clubes del directorio",
         "clubDirectoryOnlyHint": "Los equipos eligen su club en el directorio oficial: sin nombre escrito libremente."
+      },
+      "setup": {
+        "categoriesTitle": "Categorías",
+        "categoriesHint": "Elija una o varias categorías. Podrá añadir o quitar otras después.",
+        "otherCategoriesLabel": "Otras categorías (separadas por comas)",
+        "otherCategoriesPlaceholder": "Ej.: Femenino, Ocio",
+        "categoriesRequired": "Elija al menos una categoría.",
+        "venueTitle": "Lugar y campos",
+        "venueLabel": "Lugar",
+        "venueHint": "Opcional: sin lugar, se usa el nombre del torneo.",
+        "fieldCountLabel": "Número de campos",
+        "fieldCountHint": "Los campos se llamarán «Campo 1», «Campo 2»… Podrá renombrarlos.",
+        "fieldCountInvalid": "Indique entre 1 y 50 campos."
       }
     },
     "teamList": {
@@ -1191,6 +1204,16 @@
         "linked": "Club vinculado: {{club}}",
         "unlink": "Desvincular",
         "department": "Departamento {{code}}"
+      },
+      "filters": {
+        "category": "Categoría",
+        "division": "División",
+        "allCategories": "Todas las categorías",
+        "allDivisions": "Todas las divisiones",
+        "noDivision": "Sin división",
+        "count": "{{shown}} de {{total}} equipo(s)",
+        "clear": "Borrar filtros",
+        "empty": "Ningún equipo con estos filtros."
       }
     },
     "refereeList": {
@@ -1921,6 +1944,18 @@
       "error": "No se pudo guardar una parte. Revisa e inténtalo de nuevo.",
       "open": "Completar el torneo",
       "openStructure": "Ir a Estructura"
+    },
+    "setupPath": {
+      "title": "Preparación del torneo",
+      "done": "(hecho)",
+      "next": "Siguiente paso: {{step}}",
+      "steps": {
+        "infos": "Información",
+        "teams": "Equipos",
+        "structure": "Formato",
+        "schedule": "Calendario",
+        "publish": "Revisar y publicar"
+      }
     }
   },
   "wrapped": {

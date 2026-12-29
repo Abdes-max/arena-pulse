@@ -183,9 +183,98 @@ export class TeamListPage {
   );
   /** Category/division under the name only when they tell teams apart. */
   protected readonly showCategoryOnRows = computed(() => this.categories().length > 1);
-  protected readonly allSelected = computed(
-    () => this.teams().length > 0 && this.selectedTeamIds().size === this.teams().length,
+  /**
+   * Table filters, category and/or division ('' = all). Without a category,
+   * the division list spans every category (« U11 · Poule A »); picking a
+   * category keeps the division only if it belongs to it.
+   */
+  protected readonly filterCategoryId = signal('');
+  protected readonly filterDivisionId = signal('');
+  protected readonly showFilters = computed(
+    () =>
+      this.categories().length > 1 ||
+      this.categories().some((category) => category.divisions.length > 0),
   );
+  protected readonly filterCategoryOptions = computed<SelectOption[]>(() => {
+    const lang = this.languageService.language();
+    return [
+      {
+        value: '',
+        label: this.transloco.translate('admin.teamList.filters.allCategories', {}, lang),
+      },
+      ...this.categories().map((category) => ({ value: category.id, label: category.name })),
+    ];
+  });
+  protected readonly filterDivisionOptions = computed<SelectOption[]>(() => {
+    const lang = this.languageService.language();
+    const categoryId = this.filterCategoryId();
+    const categories = this.categories().filter(
+      (category) => !categoryId || category.id === categoryId,
+    );
+    const prefix = !categoryId && this.categories().length > 1;
+    return [
+      {
+        value: '',
+        label: this.transloco.translate('admin.teamList.filters.allDivisions', {}, lang),
+      },
+      {
+        value: 'none',
+        label: this.transloco.translate('admin.teamList.filters.noDivision', {}, lang),
+      },
+      ...categories.flatMap((category) =>
+        category.divisions.map((division) => ({
+          value: division.id,
+          label: prefix ? `${category.name} · ${division.name}` : division.name,
+        })),
+      ),
+    ];
+  });
+  protected readonly hasDivisionFilter = computed(() => this.filterDivisionOptions().length > 2);
+  protected readonly filteredTeams = computed(() => {
+    const categoryId = this.filterCategoryId();
+    const divisionId = this.filterDivisionId();
+    return this.teams().filter(
+      (team) =>
+        (!categoryId || team.categoryId === categoryId) &&
+        (!divisionId ||
+          (divisionId === 'none' ? team.divisionId === null : team.divisionId === divisionId)),
+    );
+  });
+  protected readonly filtersActive = computed(
+    () => !!this.filterCategoryId() || !!this.filterDivisionId(),
+  );
+
+  // A filter change empties the selection: no hidden team gets deleted.
+  protected onFilterCategoryChange(categoryId: string): void {
+    this.selectedTeamIds.set(new Set());
+    this.filterCategoryId.set(categoryId);
+    const divisionId = this.filterDivisionId();
+    if (
+      divisionId &&
+      divisionId !== 'none' &&
+      !this.filterDivisionOptions().some((option) => option.value === divisionId)
+    ) {
+      this.filterDivisionId.set('');
+    }
+  }
+
+  protected onFilterDivisionChange(divisionId: string): void {
+    this.selectedTeamIds.set(new Set());
+    this.filterDivisionId.set(divisionId);
+  }
+
+  protected clearFilters(): void {
+    this.selectedTeamIds.set(new Set());
+    this.filterCategoryId.set('');
+    this.filterDivisionId.set('');
+  }
+
+  /** « Tout sélectionner » acts on the teams the filters show. */
+  protected readonly allSelected = computed(() => {
+    const visible = this.filteredTeams();
+    const selected = this.selectedTeamIds();
+    return visible.length > 0 && visible.every((team) => selected.has(team.id));
+  });
   protected readonly hasManagerInfo = computed(
     () => !!(this.formManagerName() || this.formManagerEmail() || this.formManagerPhone()),
   );
@@ -477,7 +566,7 @@ export class TeamListPage {
 
   protected toggleAll(event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
-    this.selectedTeamIds.set(new Set(checked ? this.teams().map((team) => team.id) : []));
+    this.selectedTeamIds.set(new Set(checked ? this.filteredTeams().map((team) => team.id) : []));
   }
 
   protected onPasteChange(event: Event): void {

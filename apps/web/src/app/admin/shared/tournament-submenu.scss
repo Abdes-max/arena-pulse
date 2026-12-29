@@ -254,3 +254,81 @@
   width: 13px;
   height: 13px;
 }
+
+// « Mise en place » path above the tabs, until the tournament is published.
+.tournament-setup-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ap-space-2) var(--ap-space-4);
+  max-width: 1000px;
+  margin: 0 auto var(--ap-space-3);
+  padding: 0 var(--ap-space-6);
+}
+
+.tournament-setup-path__steps {
+  display: flex;
+  gap: var(--ap-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tournament-setup-path__step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ap-space-2);
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--ap-color-border);
+  border-radius: 999px;
+  color: var(--ap-color-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--ap-color-fg);
+  }
+}
+
+.tournament-setup-path__number {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ap-color-surface);
+  border: 1px solid var(--ap-color-border);
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+.tournament-setup-path__step--done .tournament-setup-path__number {
+  border-color: var(--ap-color-success);
+  background: var(--ap-color-success);
+  color: var(--ap-color-bg);
+}
+
+.tournament-setup-path__step--current {
+  border-color: var(--ap-color-signal);
+  color: var(--ap-color-fg);
+  font-weight: 600;
+}
+
+.tournament-setup-path__next {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ap-color-signal);
+  color: var(--ap-color-on-signal);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}

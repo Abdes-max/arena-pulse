@@ -1090,6 +1090,19 @@
         "options": "Opzioni (date, tariffa per categoria, pagamento…)",
         "clubDirectoryOnly": "Solo club dell'elenco",
         "clubDirectoryOnlyHint": "Le squadre scelgono il proprio club nell'elenco ufficiale: nessun nome inserito liberamente."
+      },
+      "setup": {
+        "categoriesTitle": "Categorie",
+        "categoriesHint": "Scegli una o più categorie. Potrai aggiungerne o toglierne in seguito.",
+        "otherCategoriesLabel": "Altre categorie (separate da virgole)",
+        "otherCategoriesPlaceholder": "Es.: Femminile, Amatori",
+        "categoriesRequired": "Scegli almeno una categoria.",
+        "venueTitle": "Luogo e campi",
+        "venueLabel": "Luogo",
+        "venueHint": "Facoltativo: senza luogo, si usa il nome del torneo.",
+        "fieldCountLabel": "Numero di campi",
+        "fieldCountHint": "I campi si chiameranno «Campo 1», «Campo 2»… Potrai rinominarli.",
+        "fieldCountInvalid": "Indica da 1 a 50 campi."
       }
     },
     "teamList": {
@@ -1191,6 +1204,16 @@
         "linked": "Club collegato: {{club}}",
         "unlink": "Scollega",
         "department": "Dipartimento {{code}}"
+      },
+      "filters": {
+        "category": "Categoria",
+        "division": "Divisione",
+        "allCategories": "Tutte le categorie",
+        "allDivisions": "Tutte le divisioni",
+        "noDivision": "Senza divisione",
+        "count": "{{shown}} squadra/e su {{total}}",
+        "clear": "Cancella filtri",
+        "empty": "Nessuna squadra per questi filtri."
       }
     },
     "refereeList": {
@@ -1921,6 +1944,18 @@
       "error": "Una parte non è stata salvata. Controlla e riprova.",
       "open": "Completa il torneo",
       "openStructure": "Vai a Struttura"
+    },
+    "setupPath": {
+      "title": "Preparazione del torneo",
+      "done": "(fatto)",
+      "next": "Passo successivo: {{step}}",
+      "steps": {
+        "infos": "Info",
+        "teams": "Squadre",
+        "structure": "Formato",
+        "schedule": "Calendario",
+        "publish": "Verifica e pubblica"
+      }
     }
   },
   "wrapped": {

@@ -1090,6 +1090,19 @@
         "options": "Opções (datas, preço por categoria, pagamento…)",
         "clubDirectoryOnly": "Apenas clubes do diretório",
         "clubDirectoryOnlyHint": "As equipas escolhem o seu clube no diretório oficial: sem nome escrito livremente."
+      },
+      "setup": {
+        "categoriesTitle": "Categorias",
+        "categoriesHint": "Escolha uma ou várias categorias. Pode adicionar ou retirar outras depois.",
+        "otherCategoriesLabel": "Outras categorias (separadas por vírgulas)",
+        "otherCategoriesPlaceholder": "Ex.: Feminino, Lazer",
+        "categoriesRequired": "Escolha pelo menos uma categoria.",
+        "venueTitle": "Local e campos",
+        "venueLabel": "Local",
+        "venueHint": "Opcional: sem local, é usado o nome do torneio.",
+        "fieldCountLabel": "Número de campos",
+        "fieldCountHint": "Os campos chamar-se-ão «Campo 1», «Campo 2»… Pode renomeá-los.",
+        "fieldCountInvalid": "Indique entre 1 e 50 campos."
       }
     },
     "teamList": {
@@ -1191,6 +1204,16 @@
         "linked": "Clube associado: {{club}}",
         "unlink": "Desassociar",
         "department": "Departamento {{code}}"
+      },
+      "filters": {
+        "category": "Categoria",
+        "division": "Divisão",
+        "allCategories": "Todas as categorias",
+        "allDivisions": "Todas as divisões",
+        "noDivision": "Sem divisão",
+        "count": "{{shown}} de {{total}} equipa(s)",
+        "clear": "Limpar filtros",
+        "empty": "Nenhuma equipa para estes filtros."
       }
     },
     "refereeList": {
@@ -1921,6 +1944,18 @@
       "error": "Uma parte não pôde ser guardada. Verifique e tente de novo.",
       "open": "Completar o torneio",
       "openStructure": "Ir para Estrutura"
+    },
+    "setupPath": {
+      "title": "Preparação do torneio",
+      "done": "(feito)",
+      "next": "Próximo passo: {{step}}",
+      "steps": {
+        "infos": "Informações",
+        "teams": "Equipas",
+        "structure": "Formato",
+        "schedule": "Calendário",
+        "publish": "Verificar e publicar"
+      }
     }
   },
   "wrapped": {

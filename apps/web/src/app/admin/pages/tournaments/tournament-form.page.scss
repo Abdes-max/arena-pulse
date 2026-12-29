@@ -1060,3 +1060,49 @@
     margin-bottom: var(--ap-space-3);
   }
 }
+
+// Creation only: categories, venue and fields asked up front.
+.tournament-form-page__setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-3);
+  margin: 0;
+  padding: var(--ap-space-4);
+  border: 1px solid var(--ap-color-border);
+  border-radius: var(--ap-radius-md, 12px);
+
+  legend {
+    padding: 0 var(--ap-space-2);
+    font-weight: 700;
+  }
+}
+
+.tournament-form-page__setup-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ap-space-2);
+}
+
+.tournament-form-page__setup-chip {
+  padding: 4px 12px;
+  border: 1px solid var(--ap-color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ap-color-fg);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  &--on {
+    border-color: var(--ap-color-signal);
+    background: var(--ap-color-signal);
+    color: var(--ap-color-on-signal);
+    font-weight: 600;
+  }
+}
+
+.tournament-form-page__setup-error {
+  margin: 0;
+  color: var(--ap-color-error);
+  font-size: 0.85rem;
+}
