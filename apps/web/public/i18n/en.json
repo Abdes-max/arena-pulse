@@ -2050,11 +2050,11 @@
     "setupPath": {
       "title": "Tournament setup",
       "done": "(done)",
-      "next": "Next step: {{step}}",
+      "next": "Next: {{step}}",
       "steps": {
-        "infos": "Info",
+        "infos": "General",
         "teams": "Teams",
-        "structure": "Format",
+        "structure": "Structure",
         "schedule": "Schedule",
         "publish": "Review & publish"
       }

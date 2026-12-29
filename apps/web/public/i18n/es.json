@@ -1948,11 +1948,11 @@
     "setupPath": {
       "title": "Preparación del torneo",
       "done": "(hecho)",
-      "next": "Siguiente paso: {{step}}",
+      "next": "Siguiente: {{step}}",
       "steps": {
-        "infos": "Información",
+        "infos": "General",
         "teams": "Equipos",
-        "structure": "Formato",
+        "structure": "Estructura",
         "schedule": "Calendario",
         "publish": "Revisar y publicar"
       }

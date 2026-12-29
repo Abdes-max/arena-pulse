@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
@@ -84,7 +85,7 @@ export function nextSetupPathStep(steps: SetupPathStep[], url: string): SetupPat
  */
 @Component({
   selector: 'app-tournament-submenu',
-  imports: [RouterLink, RouterLinkActive, Button, TranslocoPipe, QrPosterDialog],
+  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, Button, TranslocoPipe, QrPosterDialog],
   templateUrl: './tournament-submenu.html',
   styleUrl: './tournament-submenu.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -201,10 +202,10 @@ export class TournamentSubmenu {
   private readonly statsService = inject(StatsService);
 
   /**
-   * « Mise en place » path (1 Infos -> 2 Équipes -> 3 Format -> 4
-   * Calendrier -> 5 Publier), shown to the organization's admins until the
-   * tournament is published: each step ticked once done, and « Étape
-   * suivante » leading to the first one that isn't. Refreshed on every
+   * « Mise en place » path (1 Général -> 2 Équipes -> 3 Structure -> 4
+   * Calendrier -> 5 Vérifier & publier), shown to the organization's admins
+   * until the tournament is published: the step's number on its tab, ✓ once
+   * done, and « Étape suivante » next to the tabs. Refreshed on every
    * navigation between the tournament's pages.
    */
   protected readonly setupSteps = signal<SetupPathStep[]>([]);
@@ -212,6 +213,11 @@ export class TournamentSubmenu {
     () => !this.published() && this.permissions() === null && this.setupSteps().length > 0,
   );
   private readonly currentUrl = signal('');
+  protected setupStepFor(key: string): (SetupPathStep & { number: number }) | null {
+    const steps = this.setupSteps();
+    const index = steps.findIndex((step) => step.key === key);
+    return index < 0 ? null : { ...steps[index], number: index + 1 };
+  }
   protected readonly nextSetupStep = computed(() =>
     nextSetupPathStep(this.setupSteps(), this.currentUrl()),
   );

@@ -1948,11 +1948,11 @@
     "setupPath": {
       "title": "Turniereinrichtung",
       "done": "(erledigt)",
-      "next": "Nächster Schritt: {{step}}",
+      "next": "Weiter: {{step}}",
       "steps": {
-        "infos": "Infos",
+        "infos": "Allgemein",
         "teams": "Teams",
-        "structure": "Format",
+        "structure": "Struktur",
         "schedule": "Spielplan",
         "publish": "Prüfen & veröffentlichen"
       }
