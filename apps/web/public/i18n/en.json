@@ -865,7 +865,7 @@
       "generate": {
         "now": "Create everything now",
         "nowHint": "Teams \"Équipe 1, 2…\", pools and schedule, ready to review.",
-        "later": "I will set it up next",
+        "later": "I will set it up later",
         "laterHint": "You add the teams, then pick the format, step by step.",
         "severalCategories": "With several categories, you add the teams and pick the format afterwards, category by category."
       }

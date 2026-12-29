@@ -865,7 +865,7 @@
       "generate": {
         "now": "Tout créer maintenant",
         "nowHint": "Équipes « Équipe 1, 2… », poules et planning, prêts à vérifier.",
-        "later": "Je prépare ensuite",
+        "later": "Je prépare plus tard",
         "laterHint": "Vous ajoutez les équipes puis choisissez le format, étape par étape.",
         "severalCategories": "Avec plusieurs catégories, vous ajouterez les équipes et choisirez le format ensuite, catégorie par catégorie."
       }

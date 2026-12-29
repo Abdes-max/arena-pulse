@@ -763,7 +763,7 @@
       "generate": {
         "now": "Jetzt alles erstellen",
         "nowHint": "Teams „Équipe 1, 2…“, Gruppen und Spielplan, bereit zur Prüfung.",
-        "later": "Ich richte es danach ein",
+        "later": "Ich richte es später ein",
         "laterHint": "Sie fügen die Teams hinzu und wählen dann das Format, Schritt für Schritt.",
         "severalCategories": "Mit mehreren Kategorien fügen Sie die Teams hinzu und wählen das Format danach, Kategorie für Kategorie."
       }

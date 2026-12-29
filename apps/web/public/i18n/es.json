@@ -763,7 +763,7 @@
       "generate": {
         "now": "Crear todo ahora",
         "nowHint": "Equipos «Équipe 1, 2…», grupos y calendario, listos para revisar.",
-        "later": "Lo preparo después",
+        "later": "Lo preparo más tarde",
         "laterHint": "Añade los equipos y luego elige el formato, paso a paso.",
         "severalCategories": "Con varias categorías, añadirá los equipos y elegirá el formato después, categoría por categoría."
       }

@@ -763,7 +763,7 @@
       "generate": {
         "now": "Crea tutto ora",
         "nowHint": "Squadre «Équipe 1, 2…», gironi e calendario, pronti da verificare.",
-        "later": "Lo preparo dopo",
+        "later": "Lo preparo più tardi",
         "laterHint": "Aggiungi le squadre, poi scegli il formato, passo dopo passo.",
         "severalCategories": "Con più categorie, aggiungerai le squadre e sceglierai il formato dopo, categoria per categoria."
       }

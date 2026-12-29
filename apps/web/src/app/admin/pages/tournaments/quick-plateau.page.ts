@@ -39,7 +39,7 @@ function todayIsoDate(): string {
  * - « maintenant » (one category): teams « Équipe 1..N », pools and the
  *   calendar are created at once (POST quick-plateau), then « Vérifier &
  *   publier » to rename the teams;
- * - « ensuite » (or several categories): tournament, categories, venue and
+ * - « plus tard » (or several categories): tournament, categories, venue and
  *   fields only, then the Équipes page and the numbered tabs.
  */
 import { gameFormatLabel } from 'shared-models';
@@ -329,7 +329,7 @@ export class QuickPlateauPage {
     await this.router.navigate(['/admin/tournaments', tournament.id, 'review']);
   }
 
-  /** « Ensuite »: tournament, categories (planned teams), venue and fields, then Équipes. */
+  /** « Plus tard »: tournament, categories (planned teams), venue and fields, then Équipes. */
   private async createToPrepare(organizationId: string): Promise<void> {
     const name = this.name().trim();
     const created = await this.tournamentsService.createTournament(organizationId, {
