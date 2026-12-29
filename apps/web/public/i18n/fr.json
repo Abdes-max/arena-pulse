@@ -1495,7 +1495,12 @@
         "applyToOthersHint": "Seulement celles qui n’ont pas encore de structure, chacune avec ses propres équipes.",
         "othersApplied": "Même structure appliquée à : {{names}}.",
         "othersFailed": "Non appliquée à {{name}} : {{reason}}",
-        "othersNotEnoughTeams": "Non appliquée à {{name}} : il faut au moins 2 équipes sans poule."
+        "othersNotEnoughTeams": "Non appliquée à {{name}} : il faut au moins 2 équipes sans poule.",
+        "competitionTierNames": {
+          "1": "Champions League",
+          "2": "Europa League",
+          "3": "Conférence League"
+        }
       },
       "addPhase": {
         "title": "Ajouter une phase",

@@ -1393,7 +1393,12 @@
         "applyToOthersHint": "Nur für die ohne Struktur, jeweils mit den eigenen Teams.",
         "othersApplied": "Gleiche Struktur angewendet auf: {{names}}.",
         "othersFailed": "Nicht angewendet auf {{name}}: {{reason}}",
-        "othersNotEnoughTeams": "Nicht angewendet auf {{name}}: mindestens 2 Teams ohne Gruppe nötig."
+        "othersNotEnoughTeams": "Nicht angewendet auf {{name}}: mindestens 2 Teams ohne Gruppe nötig.",
+        "competitionTierNames": {
+          "1": "Champions League",
+          "2": "Europa League",
+          "3": "Conference League"
+        }
       },
       "addPhase": {
         "title": "Phase hinzufügen",

@@ -364,7 +364,12 @@
         "othersApplied": "Same structure applied to: {{names}}.",
         "othersFailed": "Not applied to {{name}}: {{reason}}",
         "othersNotEnoughTeams": "Not applied to {{name}}: at least 2 teams without a pool are needed.",
-        "othersGenericError": "unexpected error"
+        "othersGenericError": "unexpected error",
+        "competitionTierNames": {
+          "1": "Champions League",
+          "2": "Europa League",
+          "3": "Conference League"
+        }
       },
       "calendar": {
         "title": "Match schedule",

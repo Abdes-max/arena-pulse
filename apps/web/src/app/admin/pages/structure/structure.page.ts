@@ -1698,12 +1698,21 @@ export class StructurePage {
     const checked = (event.target as HTMLInputElement).checked;
     this.presetMultiTierEnabled.set(checked);
     if (checked) {
-      if (this.presetTiers().length < 2) {
-        this.presetTiers.update((tiers) => [
-          ...tiers,
-          { name: '', qualifiersPerPool: '', hasRankingMatch: false },
-        ]);
-      }
+      // « Champions League », « Europa League »... prefilled, replacing the
+      // single tier's default « Tableau final » (a name typed in is kept).
+      this.presetTiers.update((tiers) => {
+        const named = tiers.map((tier, index) =>
+          !tier.name.trim() || tier.name === this.defaultTierName()
+            ? { ...tier, name: this.competitionTierName(index) }
+            : tier,
+        );
+        return named.length < 2
+          ? [
+              ...named,
+              { name: this.competitionTierName(1), qualifiersPerPool: '', hasRankingMatch: false },
+            ]
+          : named;
+      });
     } else {
       // Collapse back to a single tier -- keep its qualifiersPerPool/
       // hasRankingMatch values (still shown), but restore the default name.
@@ -1740,8 +1749,28 @@ export class StructurePage {
   protected addPresetTier(): void {
     this.presetTiers.update((tiers) => [
       ...tiers,
-      { name: '', qualifiersPerPool: '', hasRankingMatch: false },
+      {
+        name: this.competitionTierName(tiers.length),
+        qualifiersPerPool: '',
+        hasRankingMatch: false,
+      },
     ]);
+  }
+
+  /** Several competitions: Champions League, Europa League, Conférence League, then « Palier 4 »... */
+  private competitionTierName(index: number): string {
+    const lang = this.languageService.language();
+    return index < 3
+      ? this.transloco.translate(
+          `admin.structure.preset.competitionTierNames.${index + 1}`,
+          {},
+          lang,
+        )
+      : this.transloco.translate(
+          'admin.structure.preset.defaultTierNameIndexed',
+          { index: index + 1 },
+          lang,
+        );
   }
 
   protected removePresetTier(index: number): void {

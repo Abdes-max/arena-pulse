@@ -1495,7 +1495,12 @@
         "applyToOthersHint": "Only those without a structure yet, each with its own teams.",
         "othersApplied": "Same structure applied to: {{names}}.",
         "othersFailed": "Not applied to {{name}}: {{reason}}",
-        "othersNotEnoughTeams": "Not applied to {{name}}: at least 2 teams without a pool are needed."
+        "othersNotEnoughTeams": "Not applied to {{name}}: at least 2 teams without a pool are needed.",
+        "competitionTierNames": {
+          "1": "Champions League",
+          "2": "Europa League",
+          "3": "Conference League"
+        }
       },
       "addPhase": {
         "title": "Add a phase",

@@ -1393,7 +1393,12 @@
         "applyToOthersHint": "Solo las que aún no tienen estructura, cada una con sus propios equipos.",
         "othersApplied": "Misma estructura aplicada a: {{names}}.",
         "othersFailed": "No aplicada a {{name}}: {{reason}}",
-        "othersNotEnoughTeams": "No aplicada a {{name}}: se necesitan al menos 2 equipos sin grupo."
+        "othersNotEnoughTeams": "No aplicada a {{name}}: se necesitan al menos 2 equipos sin grupo.",
+        "competitionTierNames": {
+          "1": "Champions League",
+          "2": "Europa League",
+          "3": "Conference League"
+        }
       },
       "addPhase": {
         "title": "Añadir una fase",
