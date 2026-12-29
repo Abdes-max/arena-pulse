@@ -398,9 +398,23 @@
           aria-modal="true"
           [attr.aria-label]="'admin.tournamentForm.personalization.title' | transloco"
         >
-          <h2 class="tournament-form-page__personalization-title">
-            {{ 'admin.tournamentForm.personalization.title' | transloco }}
-          </h2>
+          <!-- Sticky header with a close cross: the « Fermer » button at the
+               bottom of the long dialog was hard to find. -->
+          <div class="tournament-form-page__personalization-header">
+            <h2 class="tournament-form-page__personalization-title">
+              {{ 'admin.tournamentForm.personalization.title' | transloco }}
+            </h2>
+            <button
+              type="button"
+              class="tournament-form-page__personalization-close"
+              (click)="closePersonalization()"
+              [attr.aria-label]="'admin.tournamentForm.personalization.close' | transloco"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
 
           <section class="tournament-form-page__personalization-section">
             <h3>{{ 'admin.tournamentForm.logo.title' | transloco }}</h3>
@@ -611,7 +625,7 @@
           }
 
           <div class="tournament-form-page__personalization-actions">
-            <ap-button type="button" variant="ghost" size="sm" (click)="closePersonalization()">
+            <ap-button type="button" [fullWidth]="true" (click)="closePersonalization()">
               {{ 'admin.tournamentForm.personalization.close' | transloco }}
             </ap-button>
           </div>

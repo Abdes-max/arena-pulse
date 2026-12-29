@@ -1,0 +1,58 @@
+// Personalization dialog: a close cross that stays at the top while the
+// long dialog scrolls, and a full-width « Fermer » at the bottom ([fullWidth]).
+.tournament-form-page__personalization-header {
+  position: sticky;
+  top: calc(-1 * var(--ap-space-6));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ap-space-3);
+  margin: calc(-1 * var(--ap-space-6)) calc(-1 * var(--ap-space-6)) 0;
+  padding: var(--ap-space-4) var(--ap-space-6);
+  background: var(--ap-color-surface);
+  border-bottom: var(--ap-border-width) solid var(--ap-color-border);
+
+  @media (max-width: 480px) {
+    top: calc(-1 * var(--ap-space-4));
+    margin: calc(-1 * var(--ap-space-4)) calc(-1 * var(--ap-space-4)) 0;
+    padding: var(--ap-space-3) var(--ap-space-4);
+  }
+}
+
+.tournament-form-page__personalization-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--ap-color-fg);
+  background: var(--ap-color-bg);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: 50%;
+  cursor: pointer;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+
+  &:hover {
+    border-color: var(--ap-color-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ap-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.tournament-form-page__personalization-actions ap-button {
+  flex: 1;
+}
