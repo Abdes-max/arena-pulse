@@ -175,7 +175,9 @@ export class TournamentFormPage {
       label: gameFormatLabel(format, this.selectedSportName(), this.languageService.language()),
     }));
   });
-  protected readonly organizerByClub = signal(false);
+  // Ticked by default: most tournaments are run by a club. Without a club
+  // picked, nothing is saved (organizerClubToSave), so it changes nothing.
+  protected readonly organizerByClub = signal(true);
   protected readonly organizerClubId = signal('');
   protected readonly organizerClubLabel = signal('');
   protected readonly organizerClubQuery = signal('');
@@ -726,7 +728,7 @@ export class TournamentFormPage {
     const tournament = await this.tournamentsService.getTournament(organizationId, tournamentId);
     this.tournament.set(tournament);
     this.organizerClubId.set(tournament.organizerClubId ?? '');
-    this.organizerByClub.set(!!tournament.organizerClubId);
+    this.organizerByClub.set(true);
     this.organizerClubLabel.set(tournament.organizerClubName ?? '');
     this.form.patchValue({
       name: tournament.name,
