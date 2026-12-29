@@ -1064,11 +1064,13 @@
         "newDivisionPlaceholder": "ex. Poule haute",
         "summary": {
           "free": "Gratuit",
-          "divisions": "{{count}} division(s)"
+          "divisions": "{{count}} division(s)",
+          "teams": "{{count}} équipes"
         },
         "capacityLabel": "Nombre de places",
         "capacityPlaceholder": "Vide = illimité",
-        "saveCapacity": "Enregistrer"
+        "saveCapacity": "Enregistrer",
+        "teamCountLabel": "Nombre d'équipes prévu"
       },
       "venues": {
         "title": "Sites et terrains",
@@ -1204,7 +1206,11 @@
         "venueHint": "Facultatif : sans lieu, le nom du tournoi est utilisé.",
         "fieldCountLabel": "Nombre de terrains",
         "fieldCountHint": "Les terrains s'appelleront « Terrain 1 », « Terrain 2 »… Vous pourrez les renommer.",
-        "fieldCountInvalid": "Indiquez entre 1 et 50 terrains."
+        "fieldCountInvalid": "Indiquez entre 1 et 50 terrains.",
+        "teamCountTitle": "Nombre d'équipes prévu (facultatif)",
+        "teamCountPlaceholder": "Ex. : 16",
+        "teamCountHint": "C'est aussi le nombre de places des inscriptions en ligne : un seul nombre, modifiable ensuite dans les options de la catégorie.",
+        "teamCountInvalid": "Indiquez entre 2 et 256 équipes, ou laissez vide."
       }
     },
     "teamList": {

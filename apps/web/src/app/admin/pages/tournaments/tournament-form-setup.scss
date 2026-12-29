@@ -1,0 +1,57 @@
+// Creation only: categories (with planned teams), venue and fields.
+.tournament-form-page__setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-3);
+  margin: 0;
+  padding: var(--ap-space-4);
+  border: 1px solid var(--ap-color-border);
+  border-radius: 12px;
+
+  legend {
+    padding: 0 var(--ap-space-2);
+    font-weight: 700;
+  }
+}
+
+.tournament-form-page__setup-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ap-space-2);
+}
+
+.tournament-form-page__setup-chip {
+  padding: 4px 12px;
+  border: 1px solid var(--ap-color-border);
+  border-radius: 999px;
+  background: none;
+  color: var(--ap-color-fg);
+  font: inherit;
+  cursor: pointer;
+
+  &--on {
+    border-color: var(--ap-color-signal);
+    background: var(--ap-color-signal);
+    color: var(--ap-color-on-signal);
+  }
+}
+
+.tournament-form-page__setup-error {
+  margin: 0;
+  color: var(--ap-color-error);
+}
+
+.tournament-form-page__setup-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--ap-space-3);
+
+  > p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}
+
+.tournament-form-page__setup-subtitle {
+  font-weight: 600;
+}

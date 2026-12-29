@@ -962,11 +962,13 @@
         "newDivisionPlaceholder": "ex. Grupo alto",
         "summary": {
           "free": "Grátis",
-          "divisions": "{{count}} divisão(ões)"
+          "divisions": "{{count}} divisão(ões)",
+          "teams": "{{count}} equipas"
         },
         "capacityLabel": "Número de lugares",
         "capacityPlaceholder": "Vazio = ilimitado",
-        "saveCapacity": "Guardar"
+        "saveCapacity": "Guardar",
+        "teamCountLabel": "Número de equipas previsto"
       },
       "venues": {
         "title": "Locais e campos",
@@ -1102,7 +1104,11 @@
         "venueHint": "Opcional: sem local, é usado o nome do torneio.",
         "fieldCountLabel": "Número de campos",
         "fieldCountHint": "Os campos chamar-se-ão «Campo 1», «Campo 2»… Pode renomeá-los.",
-        "fieldCountInvalid": "Indique entre 1 e 50 campos."
+        "fieldCountInvalid": "Indique entre 1 e 50 campos.",
+        "teamCountTitle": "Número de equipas previsto (opcional)",
+        "teamCountPlaceholder": "Ex.: 16",
+        "teamCountHint": "É também o número de vagas das inscrições online: um só número, alterável depois nas opções da categoria.",
+        "teamCountInvalid": "Indique entre 2 e 256 equipas, ou deixe vazio."
       }
     },
     "teamList": {

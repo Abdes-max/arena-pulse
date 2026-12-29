@@ -962,11 +962,13 @@
         "newDivisionPlaceholder": "es. Girone alto",
         "summary": {
           "free": "Gratuito",
-          "divisions": "{{count}} divisione/i"
+          "divisions": "{{count}} divisione/i",
+          "teams": "{{count}} squadre"
         },
         "capacityLabel": "Numero di posti",
         "capacityPlaceholder": "Vuoto = illimitato",
-        "saveCapacity": "Salva"
+        "saveCapacity": "Salva",
+        "teamCountLabel": "Numero di squadre previsto"
       },
       "venues": {
         "title": "Sedi e campi",
@@ -1102,7 +1104,11 @@
         "venueHint": "Facoltativo: senza luogo, si usa il nome del torneo.",
         "fieldCountLabel": "Numero di campi",
         "fieldCountHint": "I campi si chiameranno «Campo 1», «Campo 2»… Potrai rinominarli.",
-        "fieldCountInvalid": "Indica da 1 a 50 campi."
+        "fieldCountInvalid": "Indica da 1 a 50 campi.",
+        "teamCountTitle": "Numero di squadre previsto (facoltativo)",
+        "teamCountPlaceholder": "Es.: 16",
+        "teamCountHint": "È anche il numero di posti delle iscrizioni online: un solo numero, modificabile poi nelle opzioni della categoria.",
+        "teamCountInvalid": "Indica da 2 a 256 squadre, o lascia vuoto."
       }
     },
     "teamList": {

@@ -103,7 +103,8 @@ import { gameFormatLabel } from 'shared-models';
     TranslocoPipe,
   ],
   templateUrl: './tournament-form.page.html',
-  styleUrl: './tournament-form.page.scss',
+  // The creation-only setup block has its own sheet (component style budget).
+  styleUrls: ['./tournament-form.page.scss', './tournament-form-setup.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TournamentFormPage {
@@ -571,6 +572,12 @@ export class TournamentFormPage {
   protected readonly setupCategories = signal<string[]>(['Senior']);
   protected readonly setupOtherCategories = signal('');
   protected readonly setupFieldCount = signal('2');
+  /**
+   * Planned number of teams per category name (empty = not fixed): saved
+   * as the category's places (Category.maxTeams), the same number that caps
+   * online registrations -- one value, nothing to keep in sync.
+   */
+  protected readonly setupTeamCounts = signal<Record<string, string>>({});
   protected readonly setupCategoryNames = computed(() => {
     const names = [
       ...this.setupCategories(),
@@ -585,9 +592,29 @@ export class TournamentFormPage {
     const count = Number(this.setupFieldCount());
     return Number.isInteger(count) && count >= 1 && count <= 50;
   });
-  protected readonly setupValid = computed(
-    () => this.setupCategoryNames().length > 0 && this.setupFieldCountValid(),
+  protected readonly setupTeamCountsValid = computed(() =>
+    this.setupCategoryNames().every((name) => this.setupTeamCount(name) !== undefined),
   );
+  protected readonly setupValid = computed(
+    () =>
+      this.setupCategoryNames().length > 0 &&
+      this.setupFieldCountValid() &&
+      this.setupTeamCountsValid(),
+  );
+
+  /** null = not fixed, undefined = invalid. */
+  private setupTeamCount(name: string): number | null | undefined {
+    const raw = (this.setupTeamCounts()[name] ?? '').trim();
+    if (!raw) {
+      return null;
+    }
+    const count = Number(raw);
+    return Number.isInteger(count) && count >= 2 && count <= 256 ? count : undefined;
+  }
+
+  protected onSetupTeamCountChange(name: string, value: string): void {
+    this.setupTeamCounts.update((counts) => ({ ...counts, [name]: value }));
+  }
 
   protected toggleSetupCategory(name: string): void {
     this.setupCategories.update((names) =>
@@ -885,7 +912,20 @@ export class TournamentFormPage {
     tournamentName: string,
   ): Promise<void> {
     for (const categoryName of this.setupCategoryNames()) {
-      await this.tournamentsService.createCategory(organizationId, tournamentId, categoryName);
+      const category = await this.tournamentsService.createCategory(
+        organizationId,
+        tournamentId,
+        categoryName,
+      );
+      const teamCount = this.setupTeamCount(categoryName);
+      if (teamCount) {
+        await this.tournamentsService.updateCategoryCapacity(
+          organizationId,
+          tournamentId,
+          category.id,
+          teamCount,
+        );
+      }
     }
     const venue = await this.tournamentsService.createVenue(organizationId, tournamentId, {
       name: this.newVenueName().trim() || tournamentName,
@@ -1339,7 +1379,12 @@ export class TournamentFormPage {
           )
         : t('free');
     const divisions = category.divisions.length;
-    return divisions > 0 ? `${fee} · ${t('divisions', { count: divisions })}` : fee;
+    const parts = [
+      ...(category.maxTeams ? [t('teams', { count: category.maxTeams })] : []),
+      fee,
+      ...(divisions > 0 ? [t('divisions', { count: divisions })] : []),
+    ];
+    return parts.join(' · ');
   }
 
   // Pre-registrations: one switch, and once on every setting (dates,

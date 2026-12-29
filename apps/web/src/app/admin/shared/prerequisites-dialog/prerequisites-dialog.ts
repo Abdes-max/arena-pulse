@@ -138,6 +138,22 @@ export class PrerequisitesDialog {
       this.venues.set(venues);
       this.teams.set(teams);
       this.categories.set(categories);
+      // Planned number of teams set at creation: prefilled when the
+      // categories lacking teams share one.
+      const planned = [
+        ...new Set(
+          categories
+            .filter(
+              (category) =>
+                teams.filter((team) => team.categoryId === category.id).length <
+                MIN_TEAMS_PER_CATEGORY,
+            )
+            .map((category) => category.maxTeams ?? null),
+        ),
+      ];
+      if (!this.teamCount() && planned.length === 1 && planned[0]) {
+        this.teamCount.set(String(planned[0]));
+      }
       if (!this.visible()) {
         this.closed.emit(this.savedSomething);
       }
@@ -203,7 +219,9 @@ export class PrerequisitesDialog {
           if (existing >= MIN_TEAMS_PER_CATEGORY) {
             continue;
           }
-          for (let i = existing; i < perCategory; i++) {
+          // The category's planned number of teams (its places) when set.
+          const target = category.maxTeams ?? perCategory;
+          for (let i = existing; i < target; i++) {
             await this.teamsService.createTeam(organizationId, tournamentId, {
               name: `${PLACEHOLDER_TEAM_PREFIX} ${next++}`,
               categoryId: category.id,

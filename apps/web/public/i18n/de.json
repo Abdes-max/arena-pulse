@@ -962,11 +962,13 @@
         "newDivisionPlaceholder": "z. B. Obere Gruppe",
         "summary": {
           "free": "Kostenlos",
-          "divisions": "{{count}} Division(en)"
+          "divisions": "{{count}} Division(en)",
+          "teams": "{{count}} Teams"
         },
         "capacityLabel": "Anzahl der Plätze",
         "capacityPlaceholder": "Leer = unbegrenzt",
-        "saveCapacity": "Speichern"
+        "saveCapacity": "Speichern",
+        "teamCountLabel": "Geplante Anzahl Teams"
       },
       "venues": {
         "title": "Austragungsorte und Felder",
@@ -1102,7 +1104,11 @@
         "venueHint": "Optional: ohne Ort wird der Turniername verwendet.",
         "fieldCountLabel": "Anzahl der Spielfelder",
         "fieldCountHint": "Die Felder heißen „Feld 1“, „Feld 2“… Sie können sie umbenennen.",
-        "fieldCountInvalid": "Geben Sie 1 bis 50 Felder an."
+        "fieldCountInvalid": "Geben Sie 1 bis 50 Felder an.",
+        "teamCountTitle": "Geplante Anzahl Teams (optional)",
+        "teamCountPlaceholder": "Z. B. 16",
+        "teamCountHint": "Das ist auch die Anzahl der Plätze für Online-Anmeldungen: eine einzige Zahl, später in den Kategorieoptionen änderbar.",
+        "teamCountInvalid": "Geben Sie 2 bis 256 Teams an oder lassen Sie das Feld leer."
       }
     },
     "teamList": {

@@ -1064,11 +1064,13 @@
         "newDivisionPlaceholder": "e.g. Upper pool",
         "summary": {
           "free": "Free",
-          "divisions": "{{count}} division(s)"
+          "divisions": "{{count}} division(s)",
+          "teams": "{{count}} teams"
         },
         "capacityLabel": "Number of places",
         "capacityPlaceholder": "Empty = unlimited",
-        "saveCapacity": "Save"
+        "saveCapacity": "Save",
+        "teamCountLabel": "Planned number of teams"
       },
       "venues": {
         "title": "Venues and fields",
@@ -1204,7 +1206,11 @@
         "venueHint": "Optional: without a venue, the tournament name is used.",
         "fieldCountLabel": "Number of fields",
         "fieldCountHint": "Fields will be named \"Field 1\", \"Field 2\"… You can rename them.",
-        "fieldCountInvalid": "Enter between 1 and 50 fields."
+        "fieldCountInvalid": "Enter between 1 and 50 fields.",
+        "teamCountTitle": "Planned number of teams (optional)",
+        "teamCountPlaceholder": "E.g. 16",
+        "teamCountHint": "It is also the number of places for online registrations: one number, editable later in the category options.",
+        "teamCountInvalid": "Enter between 2 and 256 teams, or leave empty."
       }
     },
     "teamList": {
