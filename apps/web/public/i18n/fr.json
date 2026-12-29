@@ -1056,7 +1056,8 @@
           "change": "Changer",
           "hint": "Le logo du club devient celui du tournoi.",
           "searchFailed": "Recherche de clubs indisponible pour le moment.",
-          "department": "Département {{code}}"
+          "department": "Département {{code}}",
+          "required": "Choisissez le club dans la liste, ou décochez la case."
         },
         "formatLabel": "Format de jeu"
       },
@@ -2352,7 +2353,15 @@
     "phoneShort": "Téléphone",
     "duplicateName": "Une équipe porte déjà ce nom pour ce tournoi.",
     "started": "Les inscriptions sont closes : le tournoi a commencé.",
-    "clubDirectoryOnly": "Ce tournoi n'accepte que des clubs de l'annuaire : choisissez le vôtre dans la recherche."
+    "clubDirectoryOnly": "Ce tournoi n'accepte que des clubs de l'annuaire : choisissez le vôtre dans la recherche.",
+    "missing": {
+      "title": "Pour envoyer, il manque :",
+      "club": "votre club, à choisir dans la liste",
+      "teamName": "le nom de l’équipe",
+      "player": "le prénom et le nom du joueur",
+      "email": "un email valide",
+      "phone": "le téléphone"
+    }
   },
   "registerSuccess": {
     "pendingTitle": "Pré-inscription envoyée",

@@ -247,7 +247,8 @@
           "linkedUnknown": "Ein veranstaltender Verein ist verknüpft.",
           "change": "Ändern",
           "hint": "Das Vereinslogo wird zum Turnierlogo.",
-          "logoFromClub": "Logo von {{club}}"
+          "logoFromClub": "Logo von {{club}}",
+          "required": "Wählen Sie den Verein aus der Liste oder entfernen Sie das Häkchen."
         },
         "formatLabel": "Spielformat",
         "categoriesTitle": "Kategorien",
@@ -1009,7 +1010,15 @@
       "teamCountHint": "Angemeldete Teams: {{names}}",
       "limitReached": "Du hast bereits {{count}} Team(s) angemeldet: das Maximum für dieses Turnier.",
       "started": "Die Anmeldung ist geschlossen: Das Turnier hat begonnen.",
-      "clubDirectoryOnly": "Dieses Turnier akzeptiert nur Vereine aus dem Verzeichnis: wähle deinen in der Suche."
+      "clubDirectoryOnly": "Dieses Turnier akzeptiert nur Vereine aus dem Verzeichnis: wähle deinen in der Suche.",
+      "missing": {
+        "title": "Zum Senden fehlt noch:",
+        "club": "Ihr Verein, aus der Liste gewählt",
+        "teamName": "der Teamname",
+        "player": "Vor- und Nachname des Spielers",
+        "email": "eine gültige E-Mail",
+        "phone": "die Telefonnummer"
+      }
     },
     "home": {
       "title": "Anmeldungen offen",

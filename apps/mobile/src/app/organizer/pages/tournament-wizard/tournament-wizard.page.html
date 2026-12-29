@@ -176,6 +176,9 @@
                   (valueChange)="onOrganizerClubInput($event)"
                   (suggestionSelect)="onOrganizerClubSelect($event)"
                 />
+                <p class="wizard-page__error" role="alert">
+                  {{ 'organizer.wizard.infos.organizerClub.required' | transloco }}
+                </p>
               }
               <p class="wizard-page__hint">
                 {{ 'organizer.wizard.infos.organizerClub.hint' | transloco }}

@@ -165,6 +165,32 @@ export class RegisterPage {
   protected readonly clubMissing = computed(
     () => this.clubDirectoryOnly() && !this.externalClubId(),
   );
+
+  /** What still keeps « Envoyer » grey, said under the button. */
+  protected missingText(): string {
+    const controls = this.form.controls;
+    const missing: string[] = [];
+    if (this.individual()) {
+      if (controls.playerFirstName.invalid || controls.playerLastName.invalid) {
+        missing.push('player');
+      }
+    } else if (this.clubMissing()) {
+      missing.push('club');
+    } else if (controls.teamName.invalid) {
+      missing.push('teamName');
+    }
+    if (controls.managerEmail.invalid) {
+      missing.push('email');
+    }
+    if (controls.managerPhone.invalid) {
+      missing.push('phone');
+    }
+    if (missing.length === 0) {
+      return '';
+    }
+    const t = (key: string) => this.transloco.translate(`registerForm.missing.${key}`);
+    return `${t('title')} ${missing.map(t).join(', ')}.`;
+  }
   protected readonly clubLabel = signal('');
   protected readonly clubLogo = signal<string | null>(null);
 

@@ -2097,6 +2097,11 @@ export class OrganizerTournamentWizardPage {
 
   // Only while the box is ticked and the club is of the chosen sport
   // (the sport may have changed since it was picked).
+  /** « Organisé par un club » ticked: the club must then be picked. */
+  protected organizerClubMissing(): boolean {
+    return this.clubSport() !== null && this.organizerByClub() && !this.organizerClubToSave();
+  }
+
   private organizerClubToSave(): string {
     const id = this.organizerClubId();
     const sport = this.clubSport();
@@ -2590,6 +2595,7 @@ export class OrganizerTournamentWizardPage {
       case 1:
         return (
           this.categoryDraftsValid() &&
+          !this.organizerClubMissing() &&
           this.name().trim().length > 0 &&
           this.sportId() !== '' &&
           this.gameFormat() !== '' &&

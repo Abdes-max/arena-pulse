@@ -156,6 +156,9 @@
             <ap-button type="submit" [disabled]="form.invalid || submitting() || clubMissing()">
               {{ 'registerForm.submit' | transloco }}
             </ap-button>
+            @if (!submitting() && missingText(); as missing) {
+              <p class="register-page__hint register-page__missing" role="status">{{ missing }}</p>
+            }
           }
         </form>
       }

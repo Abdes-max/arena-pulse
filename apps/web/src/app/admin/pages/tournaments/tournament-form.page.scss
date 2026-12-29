@@ -1060,3 +1060,9 @@
     margin-bottom: var(--ap-space-3);
   }
 }
+
+.tournament-form-page__club-required {
+  margin: 0;
+  color: var(--ap-color-warning, #f5a524);
+  font-size: 0.85rem;
+}
