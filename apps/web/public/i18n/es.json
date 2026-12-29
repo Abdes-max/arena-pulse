@@ -712,13 +712,13 @@
     "quickPlateau": {
       "back": "My tournaments",
       "title": "Create an event",
-      "intro": "One day, several teams rotating on your fields. Pick the format: \"Team 1, 2…\" teams, fields, pools and the schedule are created in one go. You rename the teams afterwards.",
+      "intro": "Indique lo esencial: categorías, lugar y campos. Con una sola categoría, los equipos «Équipe 1, 2…», los grupos y el calendario pueden crearse de una vez; renombrará los equipos después.",
       "sections": {
         "event": "The event",
         "format": "The format"
       },
-      "name": "Plateau name",
-      "namePlaceholder": "U11 autumn plateau",
+      "name": "Nombre del torneo",
+      "namePlaceholder": "Torneo U11 de otoño",
       "category": "Categoría",
       "sport": "Sport",
       "date": "Date",
@@ -737,13 +737,13 @@
         "end": "Expected end",
         "invalid": "You need at least 2 teams per pool and at least 1 field."
       },
-      "submit": "Create the event",
+      "submit": "Crear el torneo",
       "submitting": "Creating…",
       "fullFlow": "Need a full tournament instead?",
       "errors": {
         "loadSports": "Could not load sports.",
         "invalid": "This format is not possible. Check the number of teams, pools and fields.",
-        "generic": "Could not create the event."
+        "generic": "No se pudo crear el torneo."
       },
       "venue": "Lugar",
       "knockout": {
@@ -757,7 +757,16 @@
         "thirdPlace": "Partido por el 3.er puesto"
       },
       "categoryNone": "Sin especificar",
-      "format": "Formato de juego"
+      "format": "Formato de juego",
+      "endDate": "Fecha de fin (opcional)",
+      "fieldCountInvalid": "Indique entre 1 y {{max}} campos.",
+      "generate": {
+        "now": "Crear todo ahora",
+        "nowHint": "Equipos «Équipe 1, 2…», grupos y calendario, listos para revisar.",
+        "later": "Lo preparo después",
+        "laterHint": "Añade los equipos y luego elige el formato, paso a paso.",
+        "severalCategories": "Con varias categorías, añadirá los equipos y elegirá el formato después, categoría por categoría."
+      }
     },
     "tournamentList": {
       "hero": {

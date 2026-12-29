@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AddressSearchService } from 'api-client';
 import { AGE_CATEGORIES, defaultGameFormat, gameFormatsFor } from 'shared-models';
@@ -32,15 +32,20 @@ function todayIsoDate(): string {
 }
 
 /**
- * One screen to set up a plateau -- the regular flow spreads the same thing
- * over the tournament form, Teams, Structure and Calendar. Teams are created
- * as "Équipe 1..N" so the calendar exists right away; the organizer renames
- * them afterwards (review step).
+ * « Créer un tournoi » -- the one creation screen (it used to be two: this
+ * quick plateau and the tournament form's create mode). Asks what the
+ * calendar will need: categories (with their planned number of teams),
+ * venue and fields. Then either:
+ * - « maintenant » (one category): teams « Équipe 1..N », pools and the
+ *   calendar are created at once (POST quick-plateau), then « Vérifier &
+ *   publier » to rename the teams;
+ * - « ensuite » (or several categories): tournament, categories, venue and
+ *   fields only, then the Équipes page and the numbered tabs.
  */
 import { gameFormatLabel } from 'shared-models';
 @Component({
   selector: 'app-quick-plateau-page',
-  imports: [AutocompleteField, Button, Select, TextField, TranslocoPipe, RouterLink],
+  imports: [AutocompleteField, Button, Select, TextField, TranslocoPipe],
   templateUrl: './quick-plateau.page.html',
   styleUrl: './quick-plateau.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,7 +59,31 @@ export class QuickPlateauPage {
   private readonly languageService = inject(LanguageService);
 
   protected readonly name = signal('');
-  protected readonly categoryName = signal('');
+  // Categories: predefined chips (Senior preselected) plus free names.
+  protected readonly ageCategories = AGE_CATEGORIES;
+  protected readonly selectedCategories = signal<string[]>(['Senior']);
+  protected readonly otherCategories = signal('');
+  protected readonly categoryNames = computed(() => [
+    ...new Set([
+      ...this.selectedCategories(),
+      ...this.otherCategories()
+        .split(',')
+        .map((name) => name.trim())
+        .filter(Boolean),
+    ]),
+  ]);
+  /** The one category the format's defaults follow (U11 football -> 8 vs 8). */
+  protected readonly categoryName = computed(() => this.categoryNames()[0] ?? '');
+  // Planned number of teams per category (« ensuite »), saved as its places
+  // (Category.maxTeams) -- the online registrations' limit too.
+  protected readonly plannedCounts = signal<Record<string, string>>({});
+  protected readonly endDate = signal('');
+  protected readonly isOnline = signal(false);
+  protected readonly isListed = signal(true);
+  // « Maintenant »: teams, pools and calendar at once -- one category only.
+  protected readonly generateNow = signal(true);
+  protected readonly canGenerate = computed(() => this.categoryNames().length === 1);
+  protected readonly generating = computed(() => this.generateNow() && this.canGenerate());
   protected readonly sportId = signal('');
   protected readonly date = signal(todayIsoDate());
   protected readonly startTime = signal('10:00');
@@ -67,18 +96,6 @@ export class QuickPlateauPage {
   protected readonly breakBetweenPhasesMinutes = signal('15');
   // Phase finale: '' = none, else the bracket size (2 = final, 4 = semis...).
   protected readonly knockoutSize = signal('');
-  // Predefined list (U5..U20, Senior, Vétéran); '' = not specified.
-  protected readonly categoryOptions = computed<SelectOption[]>(() => [
-    {
-      value: '',
-      label: this.transloco.translate(
-        'admin.quickPlateau.categoryNone',
-        {},
-        this.languageService.language(),
-      ),
-    },
-    ...AGE_CATEGORIES.map((category) => ({ value: category, label: category })),
-  ]);
   protected readonly thirdPlaceMatch = signal(false);
   protected readonly venueName = signal('');
   private readonly venueAddress = signal<string | null>(null);
@@ -154,17 +171,50 @@ export class QuickPlateauPage {
     return `${pad(Math.floor(total / 60) % 24)}:${pad(total % 60)}`;
   });
 
+  /** null = not fixed, undefined = invalid. */
+  protected plannedCount(name: string): number | null | undefined {
+    const raw = (this.plannedCounts()[name] ?? '').trim();
+    if (!raw) {
+      return null;
+    }
+    const count = Number(raw);
+    return Number.isInteger(count) && count >= 2 && count <= 256 ? count : undefined;
+  }
+
+  protected readonly plannedCountsValid = computed(() =>
+    this.categoryNames().every((name) => this.plannedCount(name) !== undefined),
+  );
+  /** 20 at most when generating (quick plateau), 50 otherwise. */
+  protected readonly fieldCountValid = computed(() => {
+    const count = Number(this.fieldCount());
+    return Number.isInteger(count) && count >= 1 && count <= (this.generating() ? 20 : 50);
+  });
+
   protected readonly canSubmit = computed(
     () =>
       this.name().trim().length > 0 &&
       this.sportId() !== '' &&
       this.format() !== '' &&
       this.date() !== '' &&
-      this.startTime() !== '' &&
-      this.preview() !== null &&
-      toInt(this.matchDurationMinutes()) >= 1 &&
+      this.categoryNames().length > 0 &&
+      this.fieldCountValid() &&
+      (this.generating()
+        ? this.startTime() !== '' &&
+          this.preview() !== null &&
+          toInt(this.matchDurationMinutes()) >= 1
+        : this.plannedCountsValid()) &&
       !this.submitting(),
   );
+
+  protected toggleCategory(name: string): void {
+    this.selectedCategories.update((names) =>
+      names.includes(name) ? names.filter((n) => n !== name) : [...names, name],
+    );
+  }
+
+  protected onPlannedCountChange(name: string, value: string): void {
+    this.plannedCounts.update((counts) => ({ ...counts, [name]: value }));
+  }
 
   constructor() {
     void this.loadSports();
@@ -221,29 +271,11 @@ export class QuickPlateauPage {
     this.errorMessage.set(null);
     this.submitting.set(true);
     try {
-      const poolCount = toInt(this.poolCount());
-      const tournament = await this.tournamentsService.createQuickPlateau(organizationId, {
-        name: this.name().trim(),
-        sportId: this.sportId(),
-        date: this.date(),
-        // Built from local date + time so the kickoff is in the organizer's timezone.
-        startDateTime: new Date(`${this.date()}T${this.startTime()}`).toISOString(),
-        teamCount: toInt(this.teamCount()),
-        fieldCount: toInt(this.fieldCount()),
-        poolCount,
-        matchDurationMinutes: toInt(this.matchDurationMinutes()),
-        breakDurationMinutes: toInt(this.breakDurationMinutes()),
-        ...(this.effectiveKnockoutSize() && {
-          breakBetweenPhasesMinutes: toInt(this.breakBetweenPhasesMinutes()),
-          knockoutSize: this.effectiveKnockoutSize()!,
-          thirdPlaceMatch: this.hasThirdPlaceOption() && this.thirdPlaceMatch(),
-        }),
-        ...(this.venueName().trim() && { venueName: this.venueName().trim() }),
-        ...(this.venueAddress() && { venueAddress: this.venueAddress()! }),
-        ...(this.categoryName().trim() && { categoryName: this.categoryName().trim() }),
-        format: this.format(),
-      });
-      await this.router.navigate(['/admin/tournaments', tournament.id, 'review']);
+      if (this.generating()) {
+        await this.createWithCalendar(organizationId);
+      } else {
+        await this.createToPrepare(organizationId);
+      }
     } catch (error) {
       this.errorMessage.set(
         error instanceof HttpErrorResponse && error.status === 400
@@ -253,5 +285,91 @@ export class QuickPlateauPage {
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  private venueNameOr(fallback: string): string {
+    return this.venueName().trim() || (this.isOnline() ? 'En ligne' : fallback);
+  }
+
+  /** « Maintenant »: everything at once, then « Vérifier & publier ». */
+  private async createWithCalendar(organizationId: string): Promise<void> {
+    const poolCount = toInt(this.poolCount());
+    const tournament = await this.tournamentsService.createQuickPlateau(organizationId, {
+      name: this.name().trim(),
+      sportId: this.sportId(),
+      date: this.date(),
+      // Built from local date + time so the kickoff is in the organizer's timezone.
+      startDateTime: new Date(`${this.date()}T${this.startTime()}`).toISOString(),
+      teamCount: toInt(this.teamCount()),
+      fieldCount: toInt(this.fieldCount()),
+      poolCount,
+      matchDurationMinutes: toInt(this.matchDurationMinutes()),
+      breakDurationMinutes: toInt(this.breakDurationMinutes()),
+      ...(this.effectiveKnockoutSize() && {
+        breakBetweenPhasesMinutes: toInt(this.breakBetweenPhasesMinutes()),
+        knockoutSize: this.effectiveKnockoutSize()!,
+        thirdPlaceMatch: this.hasThirdPlaceOption() && this.thirdPlaceMatch(),
+      }),
+      ...((this.venueName().trim() || this.isOnline()) && {
+        venueName: this.venueNameOr(''),
+      }),
+      ...(this.venueAddress() && !this.isOnline() && { venueAddress: this.venueAddress()! }),
+      categoryName: this.categoryName(),
+      format: this.format(),
+    });
+    // What the quick plateau doesn't take: an end date, online, unlisted.
+    const endDate = this.endDate() && this.endDate() !== this.date() ? this.endDate() : null;
+    if (endDate || this.isOnline() || !this.isListed()) {
+      await this.tournamentsService.updateTournament(organizationId, tournament.id, {
+        ...(endDate && { endDate }),
+        isOnline: this.isOnline(),
+        isListed: this.isListed(),
+      });
+    }
+    await this.router.navigate(['/admin/tournaments', tournament.id, 'review']);
+  }
+
+  /** « Ensuite »: tournament, categories (planned teams), venue and fields, then Équipes. */
+  private async createToPrepare(organizationId: string): Promise<void> {
+    const name = this.name().trim();
+    const created = await this.tournamentsService.createTournament(organizationId, {
+      name,
+      sportId: this.sportId(),
+      format: this.format(),
+      startDate: this.date(),
+      endDate: this.endDate() || undefined,
+      isOnline: this.isOnline(),
+      isListed: this.isListed(),
+    });
+    try {
+      for (const categoryName of this.categoryNames()) {
+        const category = await this.tournamentsService.createCategory(
+          organizationId,
+          created.id,
+          categoryName,
+        );
+        const planned = this.plannedCount(categoryName);
+        if (planned) {
+          await this.tournamentsService.updateCategoryCapacity(
+            organizationId,
+            created.id,
+            category.id,
+            planned,
+          );
+        }
+      }
+      const venue = await this.tournamentsService.createVenue(organizationId, created.id, {
+        name: this.venueNameOr(name),
+        ...(this.venueAddress() && !this.isOnline() && { address: this.venueAddress()! }),
+      });
+      for (let n = 1; n <= toInt(this.fieldCount()); n++) {
+        await this.tournamentsService.createField(organizationId, created.id, venue.id, {
+          name: this.transloco.translate('admin.prerequisites.fields.fieldName', { n }),
+        });
+      }
+    } catch {
+      // The tournament exists: « Avant de continuer » offers what's missing.
+    }
+    await this.router.navigate(['/admin/tournaments', created.id, 'teams']);
   }
 }

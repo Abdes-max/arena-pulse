@@ -174,14 +174,9 @@
   @if (isOrgAdmin()) {
     <div class="tournament-list-page__header">
       <div class="tournament-list-page__create">
-        <ap-button type="button" (click)="goToCreatePlateau()">{{
-          'admin.tournamentList.createPlateau' | transloco
+        <ap-button type="button" (click)="goToCreate()">{{
+          'admin.tournamentList.create' | transloco
         }}</ap-button>
-        @if (!simpleMode()) {
-          <ap-button type="button" (click)="goToCreate()">{{
-            'admin.tournamentList.create' | transloco
-          }}</ap-button>
-        }
       </div>
     </div>
   }

@@ -193,25 +193,19 @@ export const routes: Routes = [
             (m) => m.TournamentListPage,
           ),
       },
+      // One creation screen (the former quick plateau and full form, merged).
+      { path: 'tournaments/new-plateau', redirectTo: 'tournaments/new' },
       {
-        path: 'tournaments/new-plateau',
+        path: 'tournaments/new',
         data: {
           hero: {
-            title: 'admin.quickPlateau.title',
+            title: 'admin.tournamentForm.createTitle',
             lede: 'admin.quickPlateau.intro',
             cancel: '/admin/tournaments',
           },
         },
         loadComponent: () =>
           import('./admin/pages/tournaments/quick-plateau.page').then((m) => m.QuickPlateauPage),
-      },
-      {
-        path: 'tournaments/new',
-        data: { hero: { title: 'admin.tournamentForm.createTitle', cancel: '/admin/tournaments' } },
-        loadComponent: () =>
-          import('./admin/pages/tournaments/tournament-form.page').then(
-            (m) => m.TournamentFormPage,
-          ),
       },
       {
         path: 'tournaments/:tournamentId',
