@@ -1,7 +1,7 @@
 <main class="quick-plateau-page">
   <form class="quick-plateau-page__form" (submit)="submit(); $event.preventDefault()">
-    <fieldset class="quick-plateau-page__group">
-      <legend>{{ 'admin.quickPlateau.sections.event' | transloco }}</legend>
+    <section class="quick-plateau-page__group">
+      <h2>{{ 'admin.quickPlateau.sections.event' | transloco }}</h2>
       <ap-select
         [label]="'admin.quickPlateau.sport' | transloco"
         [options]="sportOptions()"
@@ -82,10 +82,10 @@
           </p>
         }
       }
-    </fieldset>
+    </section>
 
-    <fieldset class="quick-plateau-page__group">
-      <legend>{{ 'admin.tournamentForm.setup.categoriesTitle' | transloco }}</legend>
+    <section class="quick-plateau-page__group">
+      <h2>{{ 'admin.tournamentForm.setup.categoriesTitle' | transloco }}</h2>
       <p class="quick-plateau-page__hint">
         {{ 'admin.tournamentForm.setup.categoriesHint' | transloco }}
       </p>
@@ -137,10 +137,10 @@
           </p>
         }
       }
-    </fieldset>
+    </section>
 
-    <fieldset class="quick-plateau-page__group">
-      <legend>{{ 'admin.quickPlateau.sections.format' | transloco }}</legend>
+    <section class="quick-plateau-page__group">
+      <h2>{{ 'admin.quickPlateau.sections.format' | transloco }}</h2>
       <!-- Game format and fields side by side: everything « format » in one card. -->
       <div class="quick-plateau-page__row">
         <ap-select
@@ -267,7 +267,7 @@
           </label>
         }
       }
-    </fieldset>
+    </section>
 
     @if (generating()) {
       <section class="quick-plateau-page__preview" aria-live="polite">
