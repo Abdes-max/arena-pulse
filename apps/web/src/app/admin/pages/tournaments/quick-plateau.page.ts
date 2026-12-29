@@ -16,6 +16,7 @@ import { LanguageService } from 'design-tokens';
 import { AuthService } from '../../core/auth.service';
 import { Sport } from '../../core/models';
 import { SportsService } from '../../core/sports.service';
+import { RegistrationsService } from '../../core/registrations.service';
 import { TournamentsService } from '../../core/tournaments.service';
 import { knockoutSizesFor, previewPlateau } from '../../shared/plateau-preview';
 import { showErrorsInSnackbar } from '../../../core/error-snackbar';
@@ -54,6 +55,7 @@ export class QuickPlateauPage {
   private readonly authService = inject(AuthService);
   private readonly sportsService = inject(SportsService);
   private readonly tournamentsService = inject(TournamentsService);
+  private readonly registrationsService = inject(RegistrationsService);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly languageService = inject(LanguageService);
@@ -82,7 +84,19 @@ export class QuickPlateauPage {
   protected readonly isListed = signal(true);
   // « Maintenant »: teams, pools and calendar at once -- one category only.
   protected readonly generateNow = signal(true);
-  protected readonly canGenerate = computed(() => this.categoryNames().length === 1);
+  /** Online sign-up from the start: the teams come from the registrations. */
+  protected readonly openRegistrations = signal(false);
+  /** One price per team for every category, in euros (0 = free). */
+  protected readonly registrationFee = signal('0');
+  protected readonly registrationFeeCents = computed(() => {
+    const value = Number(this.registrationFee().replace(',', '.') || '0');
+    return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : null;
+  });
+  // Placeholder teams « Équipe 1, 2… » only make sense with one category and
+  // no sign-up (registered teams would come on top of them).
+  protected readonly canGenerate = computed(
+    () => this.categoryNames().length === 1 && !this.openRegistrations(),
+  );
   protected readonly generating = computed(() => this.generateNow() && this.canGenerate());
   protected readonly sportId = signal('');
   protected readonly date = signal(todayIsoDate());
@@ -203,6 +217,7 @@ export class QuickPlateauPage {
           this.preview() !== null &&
           toInt(this.matchDurationMinutes()) >= 1
         : this.plannedCountsValid()) &&
+      (!this.openRegistrations() || this.registrationFeeCents() !== null) &&
       !this.submitting(),
   );
 
@@ -343,10 +358,12 @@ export class QuickPlateauPage {
     });
     try {
       for (const categoryName of this.categoryNames()) {
+        const feeCents = this.openRegistrations() ? this.registrationFeeCents() : null;
         const category = await this.tournamentsService.createCategory(
           organizationId,
           created.id,
           categoryName,
+          feeCents ? feeCents : undefined,
         );
         const planned = this.plannedCount(categoryName);
         if (planned) {
@@ -366,6 +383,9 @@ export class QuickPlateauPage {
         await this.tournamentsService.createField(organizationId, created.id, venue.id, {
           name: this.transloco.translate('admin.prerequisites.fields.fieldName', { n }),
         });
+      }
+      if (this.openRegistrations()) {
+        await this.registrationsService.updateSettings(organizationId, created.id, { open: true });
       }
     } catch {
       // The tournament exists: « Avant de continuer » offers what's missing.

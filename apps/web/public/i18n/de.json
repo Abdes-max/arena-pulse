@@ -765,7 +765,13 @@
         "nowHint": "Teams „Équipe 1, 2…“, Gruppen und Spielplan, bereit zur Prüfung.",
         "later": "Ich richte es später ein",
         "laterHint": "Sie fügen die Teams hinzu und wählen dann das Format, Schritt für Schritt.",
-        "severalCategories": "Mit mehreren Kategorien fügen Sie die Teams hinzu und wählen das Format danach, Kategorie für Kategorie."
+        "severalCategories": "Mit mehreren Kategorien fügen Sie die Teams hinzu und wählen das Format danach, Kategorie für Kategorie.",
+        "withRegistrations": "Mit der Online-Anmeldung kommen die Teams aus den Anmeldungen: Sie wählen das Format danach."
+      },
+      "registrations": {
+        "open": "Online-Anmeldung öffnen",
+        "hint": "Die Teams melden sich selbst auf der öffentlichen Seite an, sobald das Turnier veröffentlicht ist. Plätze = geplante Teamanzahl; Daten, Zahlung und weitere Einstellungen unter Anmeldungen.",
+        "feeInvalid": "Geben Sie einen gültigen Preis an (0 = kostenlos)."
       }
     },
     "tournamentList": {

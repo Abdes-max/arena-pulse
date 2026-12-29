@@ -55,6 +55,33 @@
           {{ 'admin.tournamentForm.form.isListedHint' | transloco }}
         </p>
       </div>
+      <div>
+        <label class="quick-plateau-page__checkbox">
+          <input
+            type="checkbox"
+            [checked]="openRegistrations()"
+            (change)="openRegistrations.set(!openRegistrations())"
+          />
+          {{ 'admin.quickPlateau.registrations.open' | transloco }}
+        </label>
+        <p class="quick-plateau-page__hint">
+          {{ 'admin.quickPlateau.registrations.hint' | transloco }}
+        </p>
+      </div>
+      @if (openRegistrations()) {
+        <ap-text-field
+          [label]="'admin.tournamentForm.registrations.fee' | transloco"
+          type="number"
+          [min]="0"
+          [value]="registrationFee()"
+          (valueChange)="registrationFee.set($event)"
+        />
+        @if (registrationFeeCents() === null) {
+          <p class="quick-plateau-page__error" role="alert">
+            {{ 'admin.quickPlateau.registrations.feeInvalid' | transloco }}
+          </p>
+        }
+      }
     </fieldset>
 
     <fieldset class="quick-plateau-page__group">
@@ -167,7 +194,12 @@
         </div>
       } @else {
         <p class="quick-plateau-page__hint">
-          {{ 'admin.quickPlateau.generate.severalCategories' | transloco }}
+          {{
+            (openRegistrations()
+              ? 'admin.quickPlateau.generate.withRegistrations'
+              : 'admin.quickPlateau.generate.severalCategories'
+            ) | transloco
+          }}
         </p>
       }
       @if (generating()) {

@@ -867,7 +867,13 @@
         "nowHint": "Teams \"Équipe 1, 2…\", pools and schedule, ready to review.",
         "later": "I will set it up later",
         "laterHint": "You add the teams, then pick the format, step by step.",
-        "severalCategories": "With several categories, you add the teams and pick the format afterwards, category by category."
+        "severalCategories": "With several categories, you add the teams and pick the format afterwards, category by category.",
+        "withRegistrations": "With online registration, teams come from sign-ups: you pick the format afterwards."
+      },
+      "registrations": {
+        "open": "Open online registration",
+        "hint": "Teams sign up themselves on the public page once the tournament is published. Places = planned team count; dates, payment and other settings in Registrations.",
+        "feeInvalid": "Enter a valid price (0 = free)."
       }
     },
     "tournamentList": {

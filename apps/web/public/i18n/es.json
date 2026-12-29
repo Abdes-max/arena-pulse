@@ -765,7 +765,13 @@
         "nowHint": "Equipos «Équipe 1, 2…», grupos y calendario, listos para revisar.",
         "later": "Lo preparo más tarde",
         "laterHint": "Añade los equipos y luego elige el formato, paso a paso.",
-        "severalCategories": "Con varias categorías, añadirá los equipos y elegirá el formato después, categoría por categoría."
+        "severalCategories": "Con varias categorías, añadirá los equipos y elegirá el formato después, categoría por categoría.",
+        "withRegistrations": "Con las inscripciones en línea, los equipos vienen de los inscritos: elegirá el formato después."
+      },
+      "registrations": {
+        "open": "Abrir las inscripciones en línea",
+        "hint": "Los equipos se inscriben ellos mismos en la página pública, una vez publicado el torneo. Plazas = número de equipos previsto; fechas, pago y demás ajustes en Inscripciones.",
+        "feeInvalid": "Indique un precio válido (0 = gratis)."
       }
     },
     "tournamentList": {

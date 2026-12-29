@@ -867,7 +867,13 @@
         "nowHint": "Équipes « Équipe 1, 2… », poules et planning, prêts à vérifier.",
         "later": "Je prépare plus tard",
         "laterHint": "Vous ajoutez les équipes puis choisissez le format, étape par étape.",
-        "severalCategories": "Avec plusieurs catégories, vous ajouterez les équipes et choisirez le format ensuite, catégorie par catégorie."
+        "severalCategories": "Avec plusieurs catégories, vous ajouterez les équipes et choisirez le format ensuite, catégorie par catégorie.",
+        "withRegistrations": "Avec les inscriptions en ligne, les équipes viennent des inscrits : vous choisirez le format ensuite."
+      },
+      "registrations": {
+        "open": "Ouvrir les inscriptions en ligne",
+        "hint": "Les équipes s’inscrivent elles-mêmes sur la page publique, une fois le tournoi publié. Places = nombre d’équipes prévu ; dates, paiement et autres réglages dans Inscriptions.",
+        "feeInvalid": "Indiquez un prix valide (0 = gratuit)."
       }
     },
     "tournamentList": {
