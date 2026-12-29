@@ -472,7 +472,7 @@ export class OrganizerTournamentWizardPage {
   // "Organisé par un club de <sport>" (Infos step): the organizer picks
   // their club, whose crest becomes the tournament logo (apps/api).
   protected readonly organizerSportLabel = computed(() => this.sportName().toLowerCase());
-  protected readonly organizerByClub = signal(false);
+  protected readonly organizerByClub = signal(true);
   protected readonly organizerClubId = signal('');
   protected readonly organizerClubLabel = signal('');
   protected readonly organizerClubQuery = signal('');
@@ -1297,7 +1297,7 @@ export class OrganizerTournamentWizardPage {
       this.isListed.set(tournament.isListed);
       this.theme.set(tournament.theme);
       this.organizerClubId.set(tournament.organizerClubId ?? '');
-      this.organizerByClub.set(!!tournament.organizerClubId);
+      this.organizerByClub.set(true);
       this.organizerClubLabel.set(tournament.organizerClubName ?? '');
       this.organizerClubLogo.set(
         tournament.organizerClubId ? this.assetUrl.resolve(tournament.logoUrl) : null,

@@ -333,6 +333,13 @@ export class SchedulePage {
       ]);
       this.categories.set(categories);
       this.venues.set(venues);
+      // Every field selected by default (the organizer unticks the ones
+      // not used); a choice already made is kept on reload.
+      const fieldIds = venues.flatMap((venue) => venue.fields.map((field) => field.id));
+      this.selectedFieldIds.update((selected) => {
+        const kept = selected.filter((id) => fieldIds.includes(id));
+        return kept.length > 0 ? kept : fieldIds;
+      });
       this.tournament.set(tournament);
       this.teamsCanReferee.set(tournament.teamsCanReferee);
       this.referees.set(referees);
