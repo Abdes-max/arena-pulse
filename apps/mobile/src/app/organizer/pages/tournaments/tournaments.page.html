@@ -290,19 +290,10 @@
           <button
             class="organizer-tournaments-page__create-btn"
             type="button"
-            routerLink="/organizer/tournaments/new-plateau"
+            routerLink="/organizer/tournaments/new"
           >
-            + {{ 'organizer.tournaments.list.newPlateau' | transloco }}
+            {{ 'organizer.tournaments.list.newTournament' | transloco }}
           </button>
-          @if (!simpleMode()) {
-            <button
-              class="organizer-tournaments-page__create-btn organizer-tournaments-page__create-btn--secondary"
-              type="button"
-              routerLink="/organizer/tournaments/new"
-            >
-              + {{ 'organizer.tournaments.list.newTournament' | transloco }}
-            </button>
-          }
         </div>
       }
     </div>
