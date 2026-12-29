@@ -1064,11 +1064,13 @@
         "newDivisionPlaceholder": "e.g. Upper pool",
         "summary": {
           "free": "Free",
-          "divisions": "{{count}} division(s)"
+          "divisions": "{{count}} division(s)",
+          "teams": "{{count}} teams"
         },
         "capacityLabel": "Number of places",
         "capacityPlaceholder": "Empty = unlimited",
-        "saveCapacity": "Save"
+        "saveCapacity": "Save",
+        "teamCountLabel": "Planned number of teams"
       },
       "venues": {
         "title": "Venues and fields",
@@ -1192,6 +1194,23 @@
         "options": "Options (dates, price per category, payment…)",
         "clubDirectoryOnly": "Clubs from the directory only",
         "clubDirectoryOnlyHint": "Teams pick their club from the official directory: no freely typed name."
+      },
+      "setup": {
+        "categoriesTitle": "Categories",
+        "categoriesHint": "Pick one or more categories. You can add or remove some later.",
+        "otherCategoriesLabel": "Other categories (comma separated)",
+        "otherCategoriesPlaceholder": "E.g. Women, Leisure",
+        "categoriesRequired": "Pick at least one category.",
+        "venueTitle": "Venue and fields",
+        "venueLabel": "Venue",
+        "venueHint": "Optional: without a venue, the tournament name is used.",
+        "fieldCountLabel": "Number of fields",
+        "fieldCountHint": "Fields will be named \"Field 1\", \"Field 2\"… You can rename them.",
+        "fieldCountInvalid": "Enter between 1 and 50 fields.",
+        "teamCountTitle": "Planned number of teams (optional)",
+        "teamCountPlaceholder": "E.g. 16",
+        "teamCountHint": "It is also the number of places for online registrations: one number, editable later in the category options.",
+        "teamCountInvalid": "Enter between 2 and 256 teams, or leave empty."
       }
     },
     "teamList": {
@@ -1293,6 +1312,16 @@
         "linked": "Linked club: {{club}}",
         "unlink": "Unlink",
         "department": "Department {{code}}"
+      },
+      "filters": {
+        "category": "Category",
+        "division": "Division",
+        "allCategories": "All categories",
+        "allDivisions": "All divisions",
+        "noDivision": "No division",
+        "count": "{{shown}} of {{total}} team(s)",
+        "clear": "Clear filters",
+        "empty": "No team matches these filters."
       }
     },
     "refereeList": {
@@ -1472,7 +1501,12 @@
         "applyToOthersHint": "Only those without a structure yet, each with its own teams.",
         "othersApplied": "Same structure applied to: {{names}}.",
         "othersFailed": "Not applied to {{name}}: {{reason}}",
-        "othersNotEnoughTeams": "Not applied to {{name}}: at least 2 teams without a pool are needed."
+        "othersNotEnoughTeams": "Not applied to {{name}}: at least 2 teams without a pool are needed.",
+        "competitionTierNames": {
+          "1": "Champions League",
+          "2": "Europa League",
+          "3": "Conference League"
+        }
       },
       "addPhase": {
         "title": "Add a phase",
@@ -2023,6 +2057,18 @@
       "error": "Part of it could not be saved. Check and try again.",
       "open": "Complete the tournament",
       "openStructure": "Go to Structure"
+    },
+    "setupPath": {
+      "title": "Tournament setup",
+      "done": "(done)",
+      "next": "Next: {{step}}",
+      "steps": {
+        "infos": "General",
+        "teams": "Teams",
+        "structure": "Structure",
+        "schedule": "Schedule",
+        "publish": "Review & publish"
+      }
     }
   },
   "wrapped": {

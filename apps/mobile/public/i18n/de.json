@@ -364,7 +364,12 @@
         "othersApplied": "Gleiche Struktur angewendet auf: {{names}}.",
         "othersFailed": "Nicht angewendet auf {{name}}: {{reason}}",
         "othersNotEnoughTeams": "Nicht angewendet auf {{name}}: mindestens 2 Teams ohne Gruppe nötig.",
-        "othersGenericError": "unerwarteter Fehler"
+        "othersGenericError": "unerwarteter Fehler",
+        "competitionTierNames": {
+          "1": "Champions League",
+          "2": "Europa League",
+          "3": "Conference League"
+        }
       },
       "calendar": {
         "title": "Spielplan",

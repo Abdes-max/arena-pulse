@@ -225,8 +225,40 @@
       </p>
     }
 
+    @if (teams().length > 0 && showFilters()) {
+      <div class="team-list-page__filters">
+        <ap-select
+          [label]="'admin.teamList.filters.category' | transloco"
+          [options]="filterCategoryOptions()"
+          [value]="filterCategoryId()"
+          (valueChange)="onFilterCategoryChange($event)"
+        />
+        @if (hasDivisionFilter()) {
+          <ap-select
+            [label]="'admin.teamList.filters.division' | transloco"
+            [options]="filterDivisionOptions()"
+            [value]="filterDivisionId()"
+            (valueChange)="onFilterDivisionChange($event)"
+          />
+        }
+        <p class="team-list-page__filters-count" aria-live="polite">
+          {{
+            'admin.teamList.filters.count'
+              | transloco: { shown: filteredTeams().length, total: teams().length }
+          }}
+          @if (filtersActive()) {
+            <button type="button" class="team-list-page__filters-clear" (click)="clearFilters()">
+              {{ 'admin.teamList.filters.clear' | transloco }}
+            </button>
+          }
+        </p>
+      </div>
+    }
+
     @if (teams().length === 0) {
       <p class="team-list-page__empty">{{ 'admin.teamList.empty' | transloco }}</p>
+    } @else if (filteredTeams().length === 0) {
+      <p class="team-list-page__empty">{{ 'admin.teamList.filters.empty' | transloco }}</p>
     } @else {
       <table class="team-list-page__table">
         <thead>
@@ -254,7 +286,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (team of teams(); track team.id) {
+          @for (team of filteredTeams(); track team.id) {
             <tr class="team-list-page__row">
               <td class="team-list-page__cell team-list-page__cell--select">
                 <input

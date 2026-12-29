@@ -23,6 +23,7 @@
         routerLinkActive="tournament-submenu__link--active"
         (click)="centerTab($event)"
       >
+        <ng-container *ngTemplateOutlet="setupBadge; context: { $implicit: 'infos' }" />
         {{ 'admin.submenu.general' | transloco }}
       </a>
     }
@@ -32,6 +33,7 @@
         routerLinkActive="tournament-submenu__link--active"
         (click)="centerTab($event)"
       >
+        <ng-container *ngTemplateOutlet="setupBadge; context: { $implicit: 'teams' }" />
         {{ 'admin.submenu.teams' | transloco }}
       </a>
     }
@@ -41,6 +43,7 @@
         routerLinkActive="tournament-submenu__link--active"
         (click)="centerTab($event)"
       >
+        <ng-container *ngTemplateOutlet="setupBadge; context: { $implicit: 'structure' }" />
         {{ 'admin.submenu.structure' | transloco }}
       </a>
     }
@@ -50,6 +53,7 @@
         routerLinkActive="tournament-submenu__link--active"
         (click)="centerTab($event)"
       >
+        <ng-container *ngTemplateOutlet="setupBadge; context: { $implicit: 'schedule' }" />
         {{ 'admin.submenu.schedule' | transloco }}
       </a>
     }
@@ -80,6 +84,15 @@
     }
   </nav>
 
+  @if (showSetupPath() && nextSetupStep(); as next) {
+    <a class="tournament-setup-path__next" [routerLink]="next.link">
+      {{
+        'admin.setupPath.next'
+          | transloco: { step: ('admin.setupPath.steps.' + next.key | transloco) }
+      }}
+      →
+    </a>
+  }
   <div class="tournament-submenu__share">
     <ap-button
       class="tournament-submenu__public-link"
@@ -314,3 +327,18 @@
 @if (qrDialogOpen() && publicAbsoluteUrl(); as url) {
   <app-qr-poster-dialog [tournamentId]="tournamentId()" [url]="url" (closed)="closeQrDialog()" />
 }
+
+<!-- Setup path (until published): the step's number on its tab, ✓ once done. -->
+<ng-template #setupBadge let-key>
+  @if (showSetupPath() && setupStepFor(key); as step) {
+    <span
+      class="tournament-setup-path__number"
+      [class.tournament-setup-path__number--done]="step.done"
+      aria-hidden="true"
+      >{{ step.done ? '✓' : step.number }}</span
+    >
+    @if (step.done) {
+      <span class="ap-sr-only">{{ 'admin.setupPath.done' | transloco }}</span>
+    }
+  }
+</ng-template>

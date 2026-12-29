@@ -962,11 +962,13 @@
         "newDivisionPlaceholder": "z. B. Obere Gruppe",
         "summary": {
           "free": "Kostenlos",
-          "divisions": "{{count}} Division(en)"
+          "divisions": "{{count}} Division(en)",
+          "teams": "{{count}} Teams"
         },
         "capacityLabel": "Anzahl der Plätze",
         "capacityPlaceholder": "Leer = unbegrenzt",
-        "saveCapacity": "Speichern"
+        "saveCapacity": "Speichern",
+        "teamCountLabel": "Geplante Anzahl Teams"
       },
       "venues": {
         "title": "Austragungsorte und Felder",
@@ -1090,6 +1092,23 @@
         "options": "Optionen (Daten, Preis pro Kategorie, Zahlung…)",
         "clubDirectoryOnly": "Nur Vereine aus dem Verzeichnis",
         "clubDirectoryOnlyHint": "Teams wählen ihren Verein im offiziellen Verzeichnis: kein frei eingegebener Name."
+      },
+      "setup": {
+        "categoriesTitle": "Kategorien",
+        "categoriesHint": "Wählen Sie eine oder mehrere Kategorien. Sie können später welche hinzufügen oder entfernen.",
+        "otherCategoriesLabel": "Weitere Kategorien (durch Kommas getrennt)",
+        "otherCategoriesPlaceholder": "Z. B. Damen, Freizeit",
+        "categoriesRequired": "Wählen Sie mindestens eine Kategorie.",
+        "venueTitle": "Ort und Spielfelder",
+        "venueLabel": "Ort",
+        "venueHint": "Optional: ohne Ort wird der Turniername verwendet.",
+        "fieldCountLabel": "Anzahl der Spielfelder",
+        "fieldCountHint": "Die Felder heißen „Feld 1“, „Feld 2“… Sie können sie umbenennen.",
+        "fieldCountInvalid": "Geben Sie 1 bis 50 Felder an.",
+        "teamCountTitle": "Geplante Anzahl Teams (optional)",
+        "teamCountPlaceholder": "Z. B. 16",
+        "teamCountHint": "Das ist auch die Anzahl der Plätze für Online-Anmeldungen: eine einzige Zahl, später in den Kategorieoptionen änderbar.",
+        "teamCountInvalid": "Geben Sie 2 bis 256 Teams an oder lassen Sie das Feld leer."
       }
     },
     "teamList": {
@@ -1191,6 +1210,16 @@
         "linked": "Verknüpfter Verein: {{club}}",
         "unlink": "Trennen",
         "department": "Département {{code}}"
+      },
+      "filters": {
+        "category": "Kategorie",
+        "division": "Division",
+        "allCategories": "Alle Kategorien",
+        "allDivisions": "Alle Divisionen",
+        "noDivision": "Ohne Division",
+        "count": "{{shown}} von {{total}} Team(s)",
+        "clear": "Filter zurücksetzen",
+        "empty": "Kein Team für diese Filter."
       }
     },
     "refereeList": {
@@ -1370,7 +1399,12 @@
         "applyToOthersHint": "Nur für die ohne Struktur, jeweils mit den eigenen Teams.",
         "othersApplied": "Gleiche Struktur angewendet auf: {{names}}.",
         "othersFailed": "Nicht angewendet auf {{name}}: {{reason}}",
-        "othersNotEnoughTeams": "Nicht angewendet auf {{name}}: mindestens 2 Teams ohne Gruppe nötig."
+        "othersNotEnoughTeams": "Nicht angewendet auf {{name}}: mindestens 2 Teams ohne Gruppe nötig.",
+        "competitionTierNames": {
+          "1": "Champions League",
+          "2": "Europa League",
+          "3": "Conference League"
+        }
       },
       "addPhase": {
         "title": "Phase hinzufügen",
@@ -1921,6 +1955,18 @@
       "error": "Ein Teil konnte nicht gespeichert werden. Prüfen und erneut versuchen.",
       "open": "Turnier ergänzen",
       "openStructure": "Zur Seite Struktur"
+    },
+    "setupPath": {
+      "title": "Turniereinrichtung",
+      "done": "(erledigt)",
+      "next": "Weiter: {{step}}",
+      "steps": {
+        "infos": "Allgemein",
+        "teams": "Teams",
+        "structure": "Struktur",
+        "schedule": "Spielplan",
+        "publish": "Prüfen & veröffentlichen"
+      }
     }
   },
   "wrapped": {

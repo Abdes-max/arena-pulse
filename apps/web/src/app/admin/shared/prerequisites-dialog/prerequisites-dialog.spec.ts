@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { vi } from 'vitest';
+import { RegistrationsService } from '../../core/registrations.service';
 import { TeamsService } from '../../core/teams.service';
 import { TournamentsService } from '../../core/tournaments.service';
 import { nextPlaceholderNumber, parseNames, PrerequisitesDialog } from './prerequisites-dialog';
@@ -29,6 +30,7 @@ async function setup(data: {
   venues: { id: string; name: string; fields: { id: string }[] }[];
   teams: ReturnType<typeof team>[];
   requireFields?: boolean;
+  registrationsOpen?: boolean;
 }) {
   let nextId = 1;
   const tournaments = {
@@ -55,6 +57,12 @@ async function setup(data: {
     providers: [
       { provide: TournamentsService, useValue: tournaments },
       { provide: TeamsService, useValue: teams },
+      {
+        provide: RegistrationsService,
+        useValue: {
+          getSettings: vi.fn().mockResolvedValue({ open: data.registrationsOpen ?? false }),
+        },
+      },
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(PrerequisitesDialog);
@@ -73,7 +81,7 @@ async function setup(data: {
     categoryNames: { set(v: string): void };
     venueName: { set(v: string): void };
     fieldCount: { set(v: string): void };
-    teamCount: { set(v: string): void };
+    teamCount: { set(v: string): void; (): string };
     canSubmit(): boolean;
     submit(): Promise<void>;
   };
@@ -173,5 +181,20 @@ describe('PrerequisitesDialog', () => {
       { name: 'Équipe 3', categoryId: 'c1' },
       { name: 'Équipe 4', categoryId: 'c1' },
     ]);
+  });
+
+  it('prefills the planned number of teams, only while registrations are closed', async () => {
+    const planned = { ...category('c1'), maxTeams: 16 };
+    const base = {
+      categories: [planned, { ...category('c2'), maxTeams: 16 }],
+      venues: [{ id: 'v1', name: 'Stade', fields: [{ id: 'f1' }] }],
+      teams: [],
+    };
+    const closedReg = await setup(base);
+    expect(closedReg.dialog.teamCount()).toBe('16');
+    TestBed.resetTestingModule();
+    const openReg = await setup({ ...base, registrationsOpen: true });
+    // Places for online registrations: no placeholder teams suggested.
+    expect(openReg.dialog.teamCount()).toBe('');
   });
 });

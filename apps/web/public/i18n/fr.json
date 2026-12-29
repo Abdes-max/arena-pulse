@@ -1064,11 +1064,13 @@
         "newDivisionPlaceholder": "ex. Poule haute",
         "summary": {
           "free": "Gratuit",
-          "divisions": "{{count}} division(s)"
+          "divisions": "{{count}} division(s)",
+          "teams": "{{count}} équipes"
         },
         "capacityLabel": "Nombre de places",
         "capacityPlaceholder": "Vide = illimité",
-        "saveCapacity": "Enregistrer"
+        "saveCapacity": "Enregistrer",
+        "teamCountLabel": "Nombre d'équipes prévu"
       },
       "venues": {
         "title": "Sites et terrains",
@@ -1192,6 +1194,23 @@
         "options": "Options (dates, tarif par catégorie, paiement…)",
         "clubDirectoryOnly": "Uniquement des clubs de l'annuaire",
         "clubDirectoryOnlyHint": "Les équipes choisissent leur club dans l'annuaire officiel : pas de nom saisi librement."
+      },
+      "setup": {
+        "categoriesTitle": "Catégories",
+        "categoriesHint": "Choisissez une ou plusieurs catégories. Vous pourrez en ajouter ou en retirer ensuite.",
+        "otherCategoriesLabel": "Autres catégories (séparées par des virgules)",
+        "otherCategoriesPlaceholder": "Ex. : Féminines, Loisirs",
+        "categoriesRequired": "Choisissez au moins une catégorie.",
+        "venueTitle": "Lieu et terrains",
+        "venueLabel": "Lieu",
+        "venueHint": "Facultatif : sans lieu, le nom du tournoi est utilisé.",
+        "fieldCountLabel": "Nombre de terrains",
+        "fieldCountHint": "Les terrains s'appelleront « Terrain 1 », « Terrain 2 »… Vous pourrez les renommer.",
+        "fieldCountInvalid": "Indiquez entre 1 et 50 terrains.",
+        "teamCountTitle": "Nombre d'équipes prévu (facultatif)",
+        "teamCountPlaceholder": "Ex. : 16",
+        "teamCountHint": "C'est aussi le nombre de places des inscriptions en ligne : un seul nombre, modifiable ensuite dans les options de la catégorie.",
+        "teamCountInvalid": "Indiquez entre 2 et 256 équipes, ou laissez vide."
       }
     },
     "teamList": {
@@ -1293,6 +1312,16 @@
         "linked": "Club lié : {{club}}",
         "unlink": "Délier",
         "department": "Département {{code}}"
+      },
+      "filters": {
+        "category": "Catégorie",
+        "division": "Division",
+        "allCategories": "Toutes les catégories",
+        "allDivisions": "Toutes les divisions",
+        "noDivision": "Sans division",
+        "count": "{{shown}} équipe(s) sur {{total}}",
+        "clear": "Effacer les filtres",
+        "empty": "Aucune équipe pour ces filtres."
       }
     },
     "refereeList": {
@@ -1472,7 +1501,12 @@
         "applyToOthersHint": "Seulement celles qui n’ont pas encore de structure, chacune avec ses propres équipes.",
         "othersApplied": "Même structure appliquée à : {{names}}.",
         "othersFailed": "Non appliquée à {{name}} : {{reason}}",
-        "othersNotEnoughTeams": "Non appliquée à {{name}} : il faut au moins 2 équipes sans poule."
+        "othersNotEnoughTeams": "Non appliquée à {{name}} : il faut au moins 2 équipes sans poule.",
+        "competitionTierNames": {
+          "1": "Champions League",
+          "2": "Europa League",
+          "3": "Conférence League"
+        }
       },
       "addPhase": {
         "title": "Ajouter une phase",
@@ -2023,6 +2057,18 @@
       "error": "Une partie n'a pas pu être enregistrée. Vérifiez puis réessayez.",
       "open": "Compléter le tournoi",
       "openStructure": "Aller à la page Structure"
+    },
+    "setupPath": {
+      "title": "Mise en place du tournoi",
+      "done": "(fait)",
+      "next": "Suivant : {{step}}",
+      "steps": {
+        "infos": "Général",
+        "teams": "Équipes",
+        "structure": "Structure",
+        "schedule": "Calendrier",
+        "publish": "Vérifier & publier"
+      }
     }
   },
   "wrapped": {

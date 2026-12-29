@@ -533,10 +533,13 @@ export class OrganizerTournamentWizardPage {
       : [{ name: '', qualifiersPerPool: this.qualifiersPerPool() }];
   }
 
+  /** Several competitions: Champions League, Europa League, Conférence League, then « Palier 4 »... */
   protected tierName(index: number): string {
-    return this.transloco.translate('organizer.wizard.structure.defaultTierNameIndexed', {
-      index: index + 1,
-    });
+    return index < 3
+      ? this.transloco.translate(`organizer.wizard.structure.competitionTierNames.${index + 1}`)
+      : this.transloco.translate('organizer.wizard.structure.defaultTierNameIndexed', {
+          index: index + 1,
+        });
   }
 
   protected toggleMultiTier(): void {
@@ -544,8 +547,8 @@ export class OrganizerTournamentWizardPage {
     this.multiTier.set(on);
     if (on && this.tiers().length === 0) {
       this.tiers.set([
-        { name: '', qualifiersPerPool: this.qualifiersPerPool() },
-        { name: '', qualifiersPerPool: '' },
+        { name: this.tierName(0), qualifiersPerPool: this.qualifiersPerPool() },
+        { name: this.tierName(1), qualifiersPerPool: '' },
       ]);
     }
   }
@@ -557,7 +560,10 @@ export class OrganizerTournamentWizardPage {
   }
 
   protected addTier(): void {
-    this.tiers.update((tiers) => [...tiers, { name: '', qualifiersPerPool: '' }]);
+    this.tiers.update((tiers) => [
+      ...tiers,
+      { name: this.tierName(tiers.length), qualifiersPerPool: '' },
+    ]);
   }
 
   protected removeTier(index: number): void {

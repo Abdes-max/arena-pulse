@@ -962,11 +962,13 @@
         "newDivisionPlaceholder": "ex. Grupo alto",
         "summary": {
           "free": "Grátis",
-          "divisions": "{{count}} divisão(ões)"
+          "divisions": "{{count}} divisão(ões)",
+          "teams": "{{count}} equipas"
         },
         "capacityLabel": "Número de lugares",
         "capacityPlaceholder": "Vazio = ilimitado",
-        "saveCapacity": "Guardar"
+        "saveCapacity": "Guardar",
+        "teamCountLabel": "Número de equipas previsto"
       },
       "venues": {
         "title": "Locais e campos",
@@ -1090,6 +1092,23 @@
         "options": "Opções (datas, preço por categoria, pagamento…)",
         "clubDirectoryOnly": "Apenas clubes do diretório",
         "clubDirectoryOnlyHint": "As equipas escolhem o seu clube no diretório oficial: sem nome escrito livremente."
+      },
+      "setup": {
+        "categoriesTitle": "Categorias",
+        "categoriesHint": "Escolha uma ou várias categorias. Pode adicionar ou retirar outras depois.",
+        "otherCategoriesLabel": "Outras categorias (separadas por vírgulas)",
+        "otherCategoriesPlaceholder": "Ex.: Feminino, Lazer",
+        "categoriesRequired": "Escolha pelo menos uma categoria.",
+        "venueTitle": "Local e campos",
+        "venueLabel": "Local",
+        "venueHint": "Opcional: sem local, é usado o nome do torneio.",
+        "fieldCountLabel": "Número de campos",
+        "fieldCountHint": "Os campos chamar-se-ão «Campo 1», «Campo 2»… Pode renomeá-los.",
+        "fieldCountInvalid": "Indique entre 1 e 50 campos.",
+        "teamCountTitle": "Número de equipas previsto (opcional)",
+        "teamCountPlaceholder": "Ex.: 16",
+        "teamCountHint": "É também o número de vagas das inscrições online: um só número, alterável depois nas opções da categoria.",
+        "teamCountInvalid": "Indique entre 2 e 256 equipas, ou deixe vazio."
       }
     },
     "teamList": {
@@ -1191,6 +1210,16 @@
         "linked": "Clube associado: {{club}}",
         "unlink": "Desassociar",
         "department": "Departamento {{code}}"
+      },
+      "filters": {
+        "category": "Categoria",
+        "division": "Divisão",
+        "allCategories": "Todas as categorias",
+        "allDivisions": "Todas as divisões",
+        "noDivision": "Sem divisão",
+        "count": "{{shown}} de {{total}} equipa(s)",
+        "clear": "Limpar filtros",
+        "empty": "Nenhuma equipa para estes filtros."
       }
     },
     "refereeList": {
@@ -1370,7 +1399,12 @@
         "applyToOthersHint": "Só as que ainda não têm estrutura, cada uma com as suas equipas.",
         "othersApplied": "Mesma estrutura aplicada a: {{names}}.",
         "othersFailed": "Não aplicada a {{name}}: {{reason}}",
-        "othersNotEnoughTeams": "Não aplicada a {{name}}: são precisas pelo menos 2 equipas sem grupo."
+        "othersNotEnoughTeams": "Não aplicada a {{name}}: são precisas pelo menos 2 equipas sem grupo.",
+        "competitionTierNames": {
+          "1": "Champions League",
+          "2": "Europa League",
+          "3": "Conference League"
+        }
       },
       "addPhase": {
         "title": "Adicionar uma fase",
@@ -1921,6 +1955,18 @@
       "error": "Uma parte não pôde ser guardada. Verifique e tente de novo.",
       "open": "Completar o torneio",
       "openStructure": "Ir para Estrutura"
+    },
+    "setupPath": {
+      "title": "Preparação do torneio",
+      "done": "(feito)",
+      "next": "Seguinte: {{step}}",
+      "steps": {
+        "infos": "Geral",
+        "teams": "Equipas",
+        "structure": "Estrutura",
+        "schedule": "Calendário",
+        "publish": "Verificar e publicar"
+      }
     }
   },
   "wrapped": {

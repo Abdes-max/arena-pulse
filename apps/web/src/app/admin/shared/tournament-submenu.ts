@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
@@ -19,6 +20,53 @@ import { QrPosterDialog } from './qr-poster-dialog/qr-poster-dialog';
 import { injectShareTournament } from '../core/share-tournament';
 import { AuthService } from '../core/auth.service';
 import { TournamentsService } from '../core/tournaments.service';
+import { StatsService } from '../core/stats.service';
+
+/** One step of the setup path shown above the tabs until the tournament is published. */
+export interface SetupPathStep {
+  key: 'infos' | 'teams' | 'structure' | 'schedule' | 'publish';
+  link: string[];
+  done: boolean;
+}
+
+/**
+ * The setup path's steps, ticked from the tournament's dashboard stats:
+ * categories (and the fields asked at creation) -> at least 2 teams -> a
+ * format generated (matches exist) -> matches on the calendar -> published.
+ */
+export function setupPathSteps(
+  tournamentId: string,
+  stats: {
+    categoriesCount: number;
+    teamsCount: number;
+    matches: { total: number; scheduled: number };
+  },
+  published: boolean,
+): SetupPathStep[] {
+  const at = (...page: string[]) => ['/admin/tournaments', tournamentId, ...page];
+  return [
+    { key: 'infos', link: at(), done: stats.categoriesCount > 0 },
+    { key: 'teams', link: at('teams'), done: stats.teamsCount >= 2 },
+    { key: 'structure', link: at('structure'), done: stats.matches.total > 0 },
+    { key: 'schedule', link: at('schedule'), done: stats.matches.scheduled > 0 },
+    { key: 'publish', link: at('review'), done: published },
+  ];
+}
+
+/**
+ * Where « Étape suivante » leads from the page at `url`: the first step
+ * still to do after the current one, else the first one still to do
+ * elsewhere; null when everything is done or only the current page is left.
+ */
+export function nextSetupPathStep(steps: SetupPathStep[], url: string): SetupPathStep | null {
+  const path = url.split(/[?#]/)[0];
+  const current = steps.findIndex((step) => step.link.join('/') === path);
+  return (
+    steps.find((step, index) => index > current && !step.done) ??
+    steps.find((step, index) => index !== current && !step.done) ??
+    null
+  );
+}
 
 /**
  * The tab-style sub-navigation for a single tournament's admin pages
@@ -37,7 +85,7 @@ import { TournamentsService } from '../core/tournaments.service';
  */
 @Component({
   selector: 'app-tournament-submenu',
-  imports: [RouterLink, RouterLinkActive, Button, TranslocoPipe, QrPosterDialog],
+  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, Button, TranslocoPipe, QrPosterDialog],
   templateUrl: './tournament-submenu.html',
   styleUrl: './tournament-submenu.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -151,6 +199,46 @@ export class TournamentSubmenu {
 
   private readonly nav = viewChild.required<ElementRef<HTMLElement>>('nav');
   private readonly router = inject(Router);
+  private readonly statsService = inject(StatsService);
+
+  /**
+   * « Mise en place » path (1 Général -> 2 Équipes -> 3 Structure -> 4
+   * Calendrier -> 5 Vérifier & publier), shown to the organization's admins
+   * until the tournament is published: the step's number on its tab, ✓ once
+   * done, and « Étape suivante » next to the tabs. Refreshed on every
+   * navigation between the tournament's pages.
+   */
+  protected readonly setupSteps = signal<SetupPathStep[]>([]);
+  protected readonly showSetupPath = computed(
+    () => !this.published() && this.permissions() === null && this.setupSteps().length > 0,
+  );
+  private readonly currentUrl = signal('');
+  protected setupStepFor(key: string): (SetupPathStep & { number: number }) | null {
+    const steps = this.setupSteps();
+    const index = steps.findIndex((step) => step.key === key);
+    return index < 0 ? null : { ...steps[index], number: index + 1 };
+  }
+  protected readonly nextSetupStep = computed(() =>
+    nextSetupPathStep(this.setupSteps(), this.currentUrl()),
+  );
+
+  private refreshSetupPath(): void {
+    const tournamentId = this.tournamentId();
+    const organizationId = this.authService.organizations()[0]?.id;
+    this.currentUrl.set(this.router.url);
+    if (!organizationId || this.published() || this.permissions() !== null) {
+      this.setupSteps.set([]);
+      return;
+    }
+    void this.statsService
+      .getTournamentStats(organizationId, tournamentId)
+      .then((stats) => {
+        if (this.tournamentId() === tournamentId) {
+          this.setupSteps.set(setupPathSteps(tournamentId, stats, this.published()));
+        }
+      })
+      .catch(() => this.setupSteps.set([]));
+  }
 
   constructor() {
     effect(() => {
@@ -178,6 +266,13 @@ export class TournamentSubmenu {
     // available yet during component construction.
     afterNextRender(() => this.centerActiveTab());
 
+    effect(() => {
+      // Re-read on a tournament change or once it gets published.
+      this.tournamentId();
+      this.published();
+      this.refreshSetupPath();
+    });
+
     // Also re-centers on browser back/forward and on any other in-app
     // navigation to a tournament sub-page that didn't go through this
     // menu's own (click) handler below.
@@ -191,6 +286,7 @@ export class TournamentSubmenu {
         // event -- wait a tick so the active tab (and therefore its
         // position) is up to date before measuring it.
         setTimeout(() => this.centerActiveTab());
+        this.refreshSetupPath();
       });
   }
 

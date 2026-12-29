@@ -708,7 +708,102 @@
             {{ 'admin.tournamentForm.form.isListedHint' | transloco }}
           </p>
         </div>
-        <ap-button type="submit" [disabled]="submitting() || isArchived()">
+        @if (!isEditMode()) {
+          <!-- What the calendar needs, asked at creation (setupCategories). -->
+          <fieldset class="tournament-form-page__setup">
+            <legend>{{ 'admin.tournamentForm.setup.categoriesTitle' | transloco }}</legend>
+            <p class="tournament-form-page__premium-hint">
+              {{ 'admin.tournamentForm.setup.categoriesHint' | transloco }}
+            </p>
+            <div class="tournament-form-page__setup-chips">
+              @for (category of ageCategories; track category) {
+                <button
+                  type="button"
+                  class="tournament-form-page__setup-chip"
+                  [class.tournament-form-page__setup-chip--on]="
+                    setupCategories().includes(category)
+                  "
+                  [attr.aria-pressed]="setupCategories().includes(category)"
+                  (click)="toggleSetupCategory(category)"
+                >
+                  {{ category }}
+                </button>
+              }
+            </div>
+            <ap-text-field
+              [label]="'admin.tournamentForm.setup.otherCategoriesLabel' | transloco"
+              [placeholder]="'admin.tournamentForm.setup.otherCategoriesPlaceholder' | transloco"
+              [value]="setupOtherCategories()"
+              (valueChange)="setupOtherCategories.set($event)"
+            />
+            @if (setupCategoryNames().length > 0) {
+              <div class="tournament-form-page__setup-teams">
+                <p class="tournament-form-page__setup-subtitle">
+                  {{ 'admin.tournamentForm.setup.teamCountTitle' | transloco }}
+                </p>
+                @for (name of setupCategoryNames(); track name) {
+                  <ap-text-field
+                    type="number"
+                    [min]="2"
+                    [label]="name"
+                    [placeholder]="'admin.tournamentForm.setup.teamCountPlaceholder' | transloco"
+                    [value]="setupTeamCounts()[name] ?? ''"
+                    (valueChange)="onSetupTeamCountChange(name, $event)"
+                  />
+                }
+                <p class="tournament-form-page__premium-hint">
+                  {{ 'admin.tournamentForm.setup.teamCountHint' | transloco }}
+                </p>
+                @if (!setupTeamCountsValid()) {
+                  <p class="tournament-form-page__setup-error" role="alert">
+                    {{ 'admin.tournamentForm.setup.teamCountInvalid' | transloco }}
+                  </p>
+                }
+              </div>
+            }
+            @if (setupCategoryNames().length === 0) {
+              <p class="tournament-form-page__setup-error" role="alert">
+                {{ 'admin.tournamentForm.setup.categoriesRequired' | transloco }}
+              </p>
+            }
+          </fieldset>
+          <fieldset class="tournament-form-page__setup">
+            <legend>{{ 'admin.tournamentForm.setup.venueTitle' | transloco }}</legend>
+            <ap-autocomplete-field
+              [label]="'admin.tournamentForm.setup.venueLabel' | transloco"
+              [placeholder]="'admin.tournamentForm.venues.newVenuePlaceholder' | transloco"
+              [value]="newVenueName()"
+              [suggestions]="venueSearch.suggestions()"
+              [loading]="venueSearch.loading()"
+              [hint]="
+                venueSearch.failed()
+                  ? ('admin.tournamentForm.venues.searchFailed' | transloco)
+                  : ('admin.tournamentForm.setup.venueHint' | transloco)
+              "
+              (valueChange)="onNewVenueNameChange($event)"
+              (suggestionSelect)="onVenueSuggestionSelect($event)"
+            />
+            <ap-text-field
+              type="number"
+              [min]="1"
+              [label]="'admin.tournamentForm.setup.fieldCountLabel' | transloco"
+              [value]="setupFieldCount()"
+              (valueChange)="setupFieldCount.set($event)"
+            />
+            <p class="tournament-form-page__premium-hint">
+              {{ 'admin.tournamentForm.setup.fieldCountHint' | transloco }}
+            </p>
+            @if (!setupFieldCountValid()) {
+              <p class="tournament-form-page__setup-error" role="alert">
+                {{ 'admin.tournamentForm.setup.fieldCountInvalid' | transloco }}
+              </p>
+            }
+          </fieldset>
+        }
+        <ap-button
+          type="submit"
+          [disabled]="submitting() || isArchived() || (!isEditMode() && !setupValid())"
+        >
           {{
             (isEditMode() ? 'admin.tournamentForm.form.save' : 'admin.tournamentForm.form.create')
               | transloco
@@ -772,6 +867,22 @@
                 <details class="tournament-form-page__options">
                   <summary>{{ 'admin.tournamentForm.categories.options' | transloco }}</summary>
                   <div class="tournament-form-page__options-body">
+                    <!-- Planned teams = the category's places (same draft as Inscriptions). -->
+                    <div class="tournament-form-page__field-row">
+                      <ap-text-field
+                        type="number"
+                        [min]="1"
+                        [label]="'admin.tournamentForm.categories.teamCountLabel' | transloco"
+                        [placeholder]="
+                          'admin.tournamentForm.categories.capacityPlaceholder' | transloco
+                        "
+                        [value]="capacityDraftFor(category)"
+                        (valueChange)="onCapacityDraftChange(category.id, $event)"
+                      />
+                      <ap-button type="button" (click)="saveCategoryCapacity(category)">{{
+                        'admin.tournamentForm.edit.save' | transloco
+                      }}</ap-button>
+                    </div>
                     @if (category.divisions.length > 0) {
                       <ul class="tournament-form-page__chips">
                         @for (division of category.divisions; track division.id) {

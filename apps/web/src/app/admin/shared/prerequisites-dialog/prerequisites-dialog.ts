@@ -12,6 +12,7 @@ import {
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Button, TextField } from 'design-system';
 import { Category, Team, Venue } from '../../core/models';
+import { RegistrationsService } from '../../core/registrations.service';
 import { TeamsService } from '../../core/teams.service';
 import { TournamentsService } from '../../core/tournaments.service';
 
@@ -53,6 +54,7 @@ export class PrerequisitesDialog {
 
   private readonly tournamentsService = inject(TournamentsService);
   private readonly teamsService = inject(TeamsService);
+  private readonly registrationsService = inject(RegistrationsService);
   private readonly transloco = inject(TranslocoService);
 
   private readonly categories = signal<Category[] | null>(null);
@@ -128,16 +130,42 @@ export class PrerequisitesDialog {
 
   private async load(organizationId: string, tournamentId: string): Promise<void> {
     try {
-      const [categories, venues, teams] = await Promise.all([
+      const [categories, venues, teams, registrations] = await Promise.all([
         this.tournamentsService.listCategories(organizationId, tournamentId),
         this.requireFields()
           ? this.tournamentsService.listVenues(organizationId, tournamentId)
           : Promise.resolve([] as Venue[]),
         this.teamsService.listTeams(organizationId, tournamentId),
+        // Unknown (error) counts as open: no prefill.
+        this.registrationsService.getSettings(organizationId, tournamentId).catch(() => null),
       ]);
       this.venues.set(venues);
       this.teams.set(teams);
       this.categories.set(categories);
+      // Planned number of teams set at creation (the category's places):
+      // prefilled when the categories lacking teams share one -- and only
+      // while online registrations are closed, where those places are for
+      // the teams to come, not placeholders to create.
+      const planned = [
+        ...new Set(
+          categories
+            .filter(
+              (category) =>
+                teams.filter((team) => team.categoryId === category.id).length <
+                MIN_TEAMS_PER_CATEGORY,
+            )
+            .map((category) => category.maxTeams ?? null),
+        ),
+      ];
+      if (
+        registrations &&
+        !registrations.open &&
+        !this.teamCount() &&
+        planned.length === 1 &&
+        planned[0]
+      ) {
+        this.teamCount.set(String(planned[0]));
+      }
       if (!this.visible()) {
         this.closed.emit(this.savedSomething);
       }
