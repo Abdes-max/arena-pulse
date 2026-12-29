@@ -17,6 +17,7 @@ import { PublicTeam } from 'shared-models';
 
 interface TeamGroup {
   key: string;
+  categoryId: string | null;
   categoryName: string | null;
   divisionName: string | null;
   teams: PublicTeam[];
@@ -44,6 +45,14 @@ export class TeamSearchPage {
     () => this.context.tournament()?.divisionsAsSeparateCompetitions ?? false,
   );
 
+  /** « Sans division » only when the category has divisions (same as apps/mobile). */
+  protected showsNoDivision(categoryId: string | null | undefined): boolean {
+    return (
+      this.separateDivisions() &&
+      (this.context.categories().find(({ id }) => id === categoryId)?.divisions.length ?? 0) > 0
+    );
+  }
+
   private readonly filteredTeams = computed(() => {
     const query = this.query().trim().toLowerCase();
     // Favorites first (alphabetical among themselves), then the rest --
@@ -65,7 +74,7 @@ export class TeamSearchPage {
       return [];
     }
     if ((this.context.selectedScopes()?.length ?? 0) === 1) {
-      return [{ key: 'selected', categoryName: null, divisionName: null, teams }];
+      return [{ key: 'selected', categoryId: null, categoryName: null, divisionName: null, teams }];
     }
 
     const groupsByScope = new Map<string, TeamGroup>();
@@ -77,6 +86,7 @@ export class TeamSearchPage {
       } else {
         groupsByScope.set(key, {
           key,
+          categoryId: team.categoryId,
           categoryName: team.categoryName,
           divisionName: team.divisionName,
           teams: [team],

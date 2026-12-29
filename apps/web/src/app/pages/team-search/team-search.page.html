@@ -21,7 +21,7 @@
         {{ categoryName }}
         @if (group.divisionName; as divisionName) {
           · {{ divisionName }}
-        } @else if (separateDivisions()) {
+        } @else if (showsNoDivision(group.categoryId)) {
           · {{ 'shell.scope.noDivision' | transloco }}
         }
       </h2>
@@ -45,7 +45,7 @@
               {{ team.categoryName }}
               @if (team.divisionName) {
                 , {{ team.divisionName }}
-              } @else if (separateDivisions()) {
+              } @else if (showsNoDivision(team.categoryId)) {
                 , {{ 'shell.scope.noDivision' | transloco }}
               }
             </span>
