@@ -455,13 +455,13 @@
         "payAndRepublish": "Pay and republish",
         "launchPromo": {
           "title": "Launch offer",
-          "intro": "Have a promo code? 3 tournaments published for free, and 50% off the annual subscription for the first 50.",
+          "intro": "Have a promo code? -50% on the annual subscription for the first 50.",
           "label": "Promo code",
           "apply": "Apply",
           "invalid": "Invalid or expired promo code.",
           "freeTournaments": "Offer active: {{remaining}} of {{total}} free tournament(s) left.",
           "subscriptionDiscount": "{{percent}}% off automatically applied to the annual subscription (first 50 subscribers).",
-          "iosWebHint": "Enter your promo code on tournarena.com (Subscription): 3 tournaments published for free.",
+          "iosWebHint": "Enter the promo code on tournarena.com (Subscription): discount on the annual subscription.",
           "iosOffer": "50% off the first year of subscription for the first 50, with the Apple code {{code}}.",
           "iosOfferButton": "Use the 50% off code",
           "iosOfferDone": "The code is copied: paste it in the Apple window. Once redeemed, confirm here.",
@@ -482,7 +482,9 @@
           "limited": "Launch offer: {{percent}}% off the first year, applied automatically at payment, no code needed. Only {{remaining}} places left.",
           "unlimited": "Launch offer: {{percent}}% off the first year, applied automatically at payment, no code needed."
         },
-        "planSubscribeLaunch": "Subscribe: {{price}} the first year instead of {{fullPrice}}"
+        "planSubscribeLaunch": "Subscribe: {{price}} the first year instead of {{fullPrice}}",
+        "welcomeCount": "Free tournaments used: {{used}}/{{total}}",
+        "publishFree": "Publish"
       },
       "done": {
         "title": "Tournament published!",

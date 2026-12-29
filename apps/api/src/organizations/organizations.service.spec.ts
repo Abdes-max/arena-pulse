@@ -881,10 +881,8 @@ describe('OrganizationsService', () => {
         id: 'org-1',
         suspendedAt: null,
         launchPromoRedeemedAt: new Date(),
+        welcomeOffersUsed: 2,
       });
-      prisma.tournamentPublicationOrder.groupBy.mockResolvedValue([
-        { tournamentId: 't-1' },
-      ]);
 
       const status = await promoService().redeemLaunchPromo(
         'org-1',
@@ -901,8 +899,10 @@ describe('OrganizationsService', () => {
       expect(updateCall.data.launchPromoRedeemedAt).toBeInstanceOf(Date);
       expect(status).toEqual({
         redeemed: true,
-        freeTournamentsTotal: 3,
-        freeTournamentsRemaining: 2,
+        welcomeOffersTotal: 3,
+        welcomeOffersUsed: 2,
+        freeTournamentsTotal: 0,
+        freeTournamentsRemaining: 0,
         subscriptionDiscountPercent: 50,
       });
     });
@@ -933,34 +933,14 @@ describe('OrganizationsService', () => {
         ).resolves.toBe(false);
       });
 
-      it('covers a new tournament while free slots remain', async () => {
+      it('no longer covers a new tournament (welcome offer only)', async () => {
         prisma.organization.findUnique.mockResolvedValue({
           launchPromoRedeemedAt: new Date(),
         });
         prisma.tournamentPublicationOrder.findFirst.mockResolvedValue(null);
-        prisma.tournamentPublicationOrder.groupBy.mockResolvedValue([
-          { tournamentId: 't-1' },
-          { tournamentId: 't-2' },
-        ]);
 
         await expect(
           promoService().launchPromoCoversTournament('org-1', 't-3'),
-        ).resolves.toBe(true);
-      });
-
-      it('refuses a 4th tournament once the 3 free slots are used', async () => {
-        prisma.organization.findUnique.mockResolvedValue({
-          launchPromoRedeemedAt: new Date(),
-        });
-        prisma.tournamentPublicationOrder.findFirst.mockResolvedValue(null);
-        prisma.tournamentPublicationOrder.groupBy.mockResolvedValue([
-          { tournamentId: 't-1' },
-          { tournamentId: 't-2' },
-          { tournamentId: 't-3' },
-        ]);
-
-        await expect(
-          promoService().launchPromoCoversTournament('org-1', 't-4'),
         ).resolves.toBe(false);
       });
 
@@ -975,9 +955,6 @@ describe('OrganizationsService', () => {
         await expect(
           promoService().launchPromoCoversTournament('org-1', 't-1'),
         ).resolves.toBe(true);
-        expect(
-          prisma.tournamentPublicationOrder.groupBy,
-        ).not.toHaveBeenCalled();
       });
     });
 

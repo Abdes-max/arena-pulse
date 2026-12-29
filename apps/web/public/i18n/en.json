@@ -13,7 +13,7 @@
     "launchPromo": {
       "badge": "Launch offer",
       "title": "3 free tournaments, 50% off the annual plan",
-      "detail": "For the first 50 sign-ups, with code",
+      "detail": "First 3 tournaments free for everyone. −50% on the annual plan for the first 50 subscribers, with the code",
       "cta": "Claim it",
       "codeLabel": "With the code"
     },
@@ -1017,6 +1017,7 @@
         "none": "Billed per publication based on team count (free up to {{count}} teams). The annual subscription makes every publication free.",
         "manage": "Manage my subscription",
         "current": "Current plan",
+        "offered": "Free",
         "confirmTitle": "Change plan",
         "confirmChange": "Do you really want to change plan from {{from}} to {{to}}? You'll be redirected to payment.",
         "cancel": "Cancel",
@@ -1907,7 +1908,7 @@
       },
       "promo": {
         "title": "Promo code",
-        "intro": "Got a launch code? Enter it to unlock your perks.",
+        "intro": "Have a launch code? It gives a discount on the annual subscription.",
         "label": "Promo code",
         "apply": "Apply",
         "invalid": "Invalid or expired promo code.",
@@ -1920,7 +1921,8 @@
         "unlimited": "Launch offer: {{percent}}% off the first year, applied automatically at payment, no code needed.",
         "subscribeButton": "Subscribe: {{price}} the first year instead of {{fullPrice}}",
         "retryButton": "Retry the payment: {{price}} the first year instead of {{fullPrice}}"
-      }
+      },
+      "welcomeCount": "Free tournaments used: {{used}}/{{total}}"
     },
     "subscriptionSuccess": {
       "verifying": "Verifying payment…",

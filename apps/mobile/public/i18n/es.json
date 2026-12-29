@@ -455,13 +455,13 @@
         "payAndRepublish": "Pagar y volver a publicar",
         "launchPromo": {
           "title": "Oferta de lanzamiento",
-          "intro": "¿Tienes un código promocional? 3 torneos publicados gratis y -50 % en la suscripción anual para los 50 primeros.",
+          "intro": "¿Tiene un código promocional? -50 % en la suscripción anual para los 50 primeros.",
           "label": "Código promocional",
           "apply": "Aplicar",
           "invalid": "Código promocional no válido o caducado.",
           "freeTournaments": "Oferta activa: quedan {{remaining}} de {{total}} torneo(s) gratis.",
           "subscriptionDiscount": "-{{percent}} % aplicado automáticamente a la suscripción anual (50 primeros suscriptores).",
-          "iosWebHint": "Introduce tu código en tournarena.com (Suscripción): 3 torneos publicados gratis.",
+          "iosWebHint": "Introduzca el código en tournarena.com (Suscripción): descuento en la suscripción anual.",
           "iosOffer": "-50 % el primer año de suscripción para los 50 primeros, con el código Apple {{code}}.",
           "iosOfferButton": "Usar el código -50 %",
           "iosOfferDone": "El código está copiado: pégalo en la ventana de Apple. Una vez canjeado, confirma aquí.",
@@ -482,7 +482,9 @@
           "limited": "Oferta de lanzamiento: -{{percent}} % el primer año, aplicado automáticamente al pagar, sin código. Solo quedan {{remaining}} plazas.",
           "unlimited": "Oferta de lanzamiento: -{{percent}} % el primer año, aplicado automáticamente al pagar, sin código."
         },
-        "planSubscribeLaunch": "Suscribirse: {{price}} el primer año en lugar de {{fullPrice}}"
+        "planSubscribeLaunch": "Suscribirse: {{price}} el primer año en lugar de {{fullPrice}}",
+        "welcomeCount": "Torneos gratuitos usados: {{used}}/{{total}}",
+        "publishFree": "Publicar"
       },
       "done": {
         "title": "¡Torneo publicado!",

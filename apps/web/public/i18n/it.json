@@ -13,7 +13,7 @@
     "launchPromo": {
       "badge": "Offerta di lancio",
       "title": "3 tornei gratis, −50% sull’annuale",
-      "detail": "Per i primi 50 iscritti, con il codice",
+      "detail": "I primi 3 tornei gratis per tutti. −50% sull’annuale per i primi 50 abbonati, con il codice",
       "cta": "Approfittane",
       "codeLabel": "Con il codice"
     },
@@ -915,6 +915,7 @@
         "none": "Fatturazione per pubblicazione in base al numero di squadre (gratis fino a {{count}} squadre). L'abbonamento annuale rende gratuita ogni pubblicazione.",
         "manage": "Gestisci il mio abbonamento",
         "current": "Piano attuale",
+        "offered": "Gratis",
         "confirmTitle": "Cambiare piano",
         "confirmChange": "Vuoi davvero cambiare piano da {{from}} a {{to}}? Sarai reindirizzato al pagamento.",
         "cancel": "Annulla",
@@ -1805,7 +1806,7 @@
       },
       "promo": {
         "title": "Codice promozionale",
-        "intro": "Hai un codice di lancio? Inseriscilo per sbloccare i tuoi vantaggi.",
+        "intro": "Hai un codice di lancio? Dà uno sconto sull'abbonamento annuale.",
         "label": "Codice promozionale",
         "apply": "Applica",
         "invalid": "Codice promozionale non valido o scaduto.",
@@ -1818,7 +1819,8 @@
         "unlimited": "Offerta di lancio: -{{percent}}% sul primo anno, applicato automaticamente al pagamento, senza codice.",
         "subscribeButton": "Sottoscrivi: {{price}} il primo anno invece di {{fullPrice}}",
         "retryButton": "Riprova il pagamento: {{price}} il primo anno invece di {{fullPrice}}"
-      }
+      },
+      "welcomeCount": "Tornei gratuiti usati: {{used}}/{{total}}"
     },
     "subscriptionSuccess": {
       "verifying": "Verifica del pagamento…",

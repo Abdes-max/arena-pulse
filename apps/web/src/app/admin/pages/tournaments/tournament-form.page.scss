@@ -457,6 +457,13 @@
   color: var(--ap-color-fg);
 }
 
+.tournament-form-page__plan-price-was {
+  margin-right: var(--ap-space-1);
+  color: var(--ap-color-muted);
+  font-size: 0.9em;
+  font-weight: 500;
+}
+
 .tournament-form-page__plan-desc {
   font-size: 0.85rem;
   color: var(--ap-color-muted);

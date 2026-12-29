@@ -55,6 +55,9 @@ export type OrganizationSubscriptionStatus =
 /** Launch offer status -- mirrors apps/web's LaunchPromoStatus (OrganizationsService.getLaunchPromoStatus). */
 export interface LaunchPromoStatus {
   redeemed: boolean;
+  /** The 3 free tournaments (welcome offer, automatic): total and used. */
+  welcomeOffersTotal?: number;
+  welcomeOffersUsed?: number;
   freeTournamentsTotal: number;
   freeTournamentsRemaining: number;
   subscriptionDiscountPercent: number | null;

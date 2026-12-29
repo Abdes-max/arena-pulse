@@ -455,13 +455,13 @@
         "payAndRepublish": "Payer et republier",
         "launchPromo": {
           "title": "Offre de lancement",
-          "intro": "Vous avez un code promo ? 3 tournois publiés gratuitement, et -50 % sur l'abonnement annuel pour les 50 premiers.",
+          "intro": "Vous avez un code promo ? -50 % sur l'abonnement annuel pour les 50 premiers.",
           "label": "Code promo",
           "apply": "Appliquer",
           "invalid": "Code promo invalide ou expiré.",
           "freeTournaments": "Offre active : {{remaining}} tournoi(s) gratuit(s) restant(s) sur {{total}}.",
           "subscriptionDiscount": "-{{percent}} % appliqué automatiquement à l'abonnement annuel (50 premiers abonnés).",
-          "iosWebHint": "Code promo à saisir sur tournarena.com (Abonnement) : 3 tournois publiés gratuitement.",
+          "iosWebHint": "Code promo à saisir sur tournarena.com (Abonnement) : réduction sur l’abonnement annuel.",
           "iosOffer": "-50 % la première année d'abonnement pour les 50 premiers, avec le code Apple {{code}}.",
           "iosOfferButton": "Utiliser le code -50 %",
           "iosOfferDone": "Le code est copié : collez-le dans la fenêtre Apple. Une fois validé, confirmez ici.",
@@ -482,7 +482,9 @@
           "limited": "Offre de lancement : -{{percent}} % sur la première année, appliqué automatiquement au paiement, sans code. Plus que {{remaining}} places.",
           "unlimited": "Offre de lancement : -{{percent}} % sur la première année, appliqué automatiquement au paiement, sans code."
         },
-        "planSubscribeLaunch": "S'abonner : {{price}} la 1re année au lieu de {{fullPrice}}"
+        "planSubscribeLaunch": "S'abonner : {{price}} la 1re année au lieu de {{fullPrice}}",
+        "welcomeCount": "Tournois offerts utilisés : {{used}}/{{total}}",
+        "publishFree": "Publier"
       },
       "done": {
         "title": "Tournoi publié !",

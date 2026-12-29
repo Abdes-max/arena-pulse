@@ -13,7 +13,7 @@
     "launchPromo": {
       "badge": "Oferta de lanzamiento",
       "title": "3 torneos gratis, −50 % en el plan anual",
-      "detail": "Para los 50 primeros, con el código",
+      "detail": "Los 3 primeros torneos gratis para todos. −50 % en el plan anual para los 50 primeros suscriptores, con el código",
       "cta": "Lo quiero",
       "codeLabel": "Con el código"
     },
@@ -915,6 +915,7 @@
         "none": "Facturación por publicación según el número de equipos (gratis hasta {{count}} equipos). La suscripción anual hace que todas las publicaciones sean gratuitas.",
         "manage": "Gestionar mi suscripción",
         "current": "Plan actual",
+        "offered": "Gratis",
         "confirmTitle": "Cambiar de plan",
         "confirmChange": "¿Realmente quieres cambiar de plan de {{from}} a {{to}}? Serás redirigido al pago.",
         "cancel": "Cancelar",
@@ -1805,7 +1806,7 @@
       },
       "promo": {
         "title": "Código promocional",
-        "intro": "¿Tienes un código de lanzamiento? Introdúcelo para desbloquear tus ventajas.",
+        "intro": "¿Tiene un código de lanzamiento? Da un descuento en la suscripción anual.",
         "label": "Código promocional",
         "apply": "Aplicar",
         "invalid": "Código promocional no válido o caducado.",
@@ -1818,7 +1819,8 @@
         "unlimited": "Oferta de lanzamiento: -{{percent}} % el primer año, aplicado automáticamente al pagar, sin código.",
         "subscribeButton": "Suscribirse: {{price}} el primer año en lugar de {{fullPrice}}",
         "retryButton": "Reintentar el pago: {{price}} el primer año en lugar de {{fullPrice}}"
-      }
+      },
+      "welcomeCount": "Torneos gratuitos usados: {{used}}/{{total}}"
     },
     "subscriptionSuccess": {
       "verifying": "Verificando el pago…",
