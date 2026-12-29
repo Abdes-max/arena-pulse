@@ -238,6 +238,21 @@
           <p class="wizard-page__hint">
             {{ 'organizer.wizard.infos.categoryMinimum' | transloco }}
           </p>
+          @if (mode() === 'create') {
+            <div class="wizard-page__category-chips">
+              @for (age of ageCategories; track age) {
+                <button
+                  type="button"
+                  class="wizard-page__category-chip"
+                  [class.wizard-page__category-chip--on]="hasCategory(age)"
+                  [attr.aria-pressed]="hasCategory(age)"
+                  (click)="toggleAgeCategory(age)"
+                >
+                  {{ age }}
+                </button>
+              }
+            </div>
+          }
           @for (category of categoryDrafts(); track category.localKey; let ci = $index) {
             <section class="wizard-page__category-editor">
               <ap-text-field

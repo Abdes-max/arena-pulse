@@ -1,0 +1,26 @@
+// Age categories as chips, one tap to add or remove (Infos, creation).
+.wizard-page__category-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--ap-space-3);
+}
+
+.wizard-page__category-chip {
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 1px solid var(--ap-color-border);
+  border-radius: 999px;
+  background: none;
+  color: var(--ap-color-fg);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+
+  &--on {
+    border-color: var(--ap-color-primary);
+    background: var(--ap-color-primary);
+    color: var(--ap-color-on-primary, #fff);
+    font-weight: 600;
+  }
+}
