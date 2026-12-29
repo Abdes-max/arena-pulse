@@ -1183,3 +1183,11 @@ ion-title {
   background: color-mix(in srgb, var(--ap-color-success) 12%, transparent);
   font-weight: 600;
 }
+
+// « Ajouter une division » and « Supprimer la catégorie » on one line.
+.wizard-page__category-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: 0.875rem;
+}

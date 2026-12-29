@@ -712,13 +712,13 @@
     "quickPlateau": {
       "back": "My tournaments",
       "title": "Create an event",
-      "intro": "One day, several teams rotating on your fields. Pick the format: \"Team 1, 2…\" teams, fields, pools and the schedule are created in one go. You rename the teams afterwards.",
+      "intro": "Indique o essencial: categorias, local e campos. Com uma só categoria, as equipas «Équipe 1, 2…», os grupos e o calendário podem ser criados de uma vez; renomeará as equipas depois.",
       "sections": {
         "event": "The event",
         "format": "The format"
       },
-      "name": "Plateau name",
-      "namePlaceholder": "U11 autumn plateau",
+      "name": "Nome do torneio",
+      "namePlaceholder": "Torneio U11 de outono",
       "category": "Categoria",
       "sport": "Sport",
       "date": "Date",
@@ -737,13 +737,13 @@
         "end": "Expected end",
         "invalid": "You need at least 2 teams per pool and at least 1 field."
       },
-      "submit": "Create the event",
+      "submit": "Criar o torneio",
       "submitting": "Creating…",
       "fullFlow": "Need a full tournament instead?",
       "errors": {
         "loadSports": "Could not load sports.",
         "invalid": "This format is not possible. Check the number of teams, pools and fields.",
-        "generic": "Could not create the event."
+        "generic": "Não foi possível criar o torneio."
       },
       "venue": "Local",
       "knockout": {
@@ -757,7 +757,22 @@
         "thirdPlace": "Jogo do 3.º lugar"
       },
       "categoryNone": "Não especificada",
-      "format": "Formato de jogo"
+      "format": "Formato de jogo",
+      "endDate": "Data de fim (opcional)",
+      "fieldCountInvalid": "Indique entre 1 e {{max}} campos.",
+      "generate": {
+        "now": "Criar tudo agora",
+        "nowHint": "Equipas «Équipe 1, 2…», grupos e calendário, prontos a verificar.",
+        "later": "Preparo mais tarde",
+        "laterHint": "Adiciona as equipas e depois escolhe o formato, passo a passo.",
+        "severalCategories": "Com várias categorias, adicionará as equipas e escolherá o formato depois, categoria a categoria.",
+        "withRegistrations": "Com as inscrições online, as equipas vêm dos inscritos: escolherá o formato depois."
+      },
+      "registrations": {
+        "open": "Abrir as inscrições online",
+        "hint": "As equipas inscrevem-se sozinhas na página pública, depois de o torneio ser publicado. Vagas = número de equipas previsto; datas, pagamento e outras definições em Inscrições.",
+        "feeInvalid": "Indique um preço válido (0 = gratuito)."
+      }
     },
     "tournamentList": {
       "hero": {

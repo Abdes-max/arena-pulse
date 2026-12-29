@@ -135,7 +135,7 @@
         "loading": "Chargement…",
         "empty": "Aucun tournoi pour l'instant.",
         "errorGeneric": "Une erreur est survenue, réessayez.",
-        "newTournament": "Nouveau tournoi",
+        "newTournament": "Créer un tournoi",
         "logout": "Se déconnecter",
         "accountAction": "Mon compte",
         "scoresAction": "Scores",
@@ -253,13 +253,15 @@
         "categoriesTitle": "Catégories",
         "categoryName": "Nom de la catégorie",
         "addCategory": "Ajouter une catégorie",
-        "removeCategory": "Supprimer la catégorie",
+        "removeCategory": "Supprimer catégorie",
         "divisionName": "Nom de la division",
-        "addDivision": "Ajouter une division",
-        "removeDivision": "Supprimer la division",
+        "addDivision": "Ajouter division",
+        "removeDivision": "Supprimer division",
         "separateDivisions": "Traiter les divisions comme des compétitions distinctes",
         "categoryMinimum": "Au moins une catégorie est requise.",
-        "nameRequired": "Saisissez un nom pour continuer."
+        "nameRequired": "Saisissez un nom pour continuer.",
+        "fieldCountLabel": "Nombre de terrains",
+        "fieldCountHint": "Ils s'appelleront « Terrain 1 », « Terrain 2 »…"
       },
       "teams": {
         "title": "Équipes participantes",

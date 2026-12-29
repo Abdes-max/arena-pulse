@@ -814,13 +814,13 @@
     "quickPlateau": {
       "back": "My tournaments",
       "title": "Create an event",
-      "intro": "One day, several teams rotating on your fields. Pick the format: \"Team 1, 2…\" teams, fields, pools and the schedule are created in one go. You rename the teams afterwards.",
+      "intro": "Enter the essentials: categories, venue and fields. With a single category, teams \"Équipe 1, 2…\", pools and the schedule can be created at once; you rename the teams afterwards.",
       "sections": {
         "event": "The event",
         "format": "The format"
       },
-      "name": "Plateau name",
-      "namePlaceholder": "U11 autumn plateau",
+      "name": "Tournament name",
+      "namePlaceholder": "U11 autumn tournament",
       "category": "Category",
       "sport": "Sport",
       "date": "Date",
@@ -839,13 +839,13 @@
         "end": "Expected end",
         "invalid": "You need at least 2 teams per pool and at least 1 field."
       },
-      "submit": "Create the event",
+      "submit": "Create the tournament",
       "submitting": "Creating…",
       "fullFlow": "Need a full tournament instead?",
       "errors": {
         "loadSports": "Could not load sports.",
         "invalid": "This format is not possible. Check the number of teams, pools and fields.",
-        "generic": "Could not create the event."
+        "generic": "Could not create the tournament."
       },
       "venue": "Venue",
       "knockout": {
@@ -859,7 +859,22 @@
         "thirdPlace": "Third-place match"
       },
       "categoryNone": "Not specified",
-      "format": "Game format"
+      "format": "Game format",
+      "endDate": "End date (optional)",
+      "fieldCountInvalid": "Enter between 1 and {{max}} fields.",
+      "generate": {
+        "now": "Create everything now",
+        "nowHint": "Teams \"Équipe 1, 2…\", pools and schedule, ready to review.",
+        "later": "I will set it up later",
+        "laterHint": "You add the teams, then pick the format, step by step.",
+        "severalCategories": "With several categories, you add the teams and pick the format afterwards, category by category.",
+        "withRegistrations": "With online registration, teams come from sign-ups: you pick the format afterwards."
+      },
+      "registrations": {
+        "open": "Open online registration",
+        "hint": "Teams sign up themselves on the public page once the tournament is published. Places = planned team count; dates, payment and other settings in Registrations.",
+        "feeInvalid": "Enter a valid price (0 = free)."
+      }
     },
     "tournamentList": {
       "hero": {

@@ -135,7 +135,7 @@
         "loading": "Cargando…",
         "empty": "Todavía no tienes torneos.",
         "errorGeneric": "Ha ocurrido un error, inténtalo de nuevo.",
-        "newTournament": "Nuevo torneo",
+        "newTournament": "Crear un torneo",
         "logout": "Cerrar sesión",
         "accountAction": "Mi cuenta",
         "scoresAction": "Resultados",
@@ -259,7 +259,9 @@
         "removeDivision": "Eliminar división",
         "separateDivisions": "Tratar las divisiones como competiciones separadas",
         "categoryMinimum": "Se requiere al menos una categoría.",
-        "nameRequired": "Introduce un nombre para continuar."
+        "nameRequired": "Introduce un nombre para continuar.",
+        "fieldCountLabel": "Número de campos",
+        "fieldCountHint": "Se llamarán «Terrain 1», «Terrain 2»…"
       },
       "teams": {
         "title": "Equipos participantes",

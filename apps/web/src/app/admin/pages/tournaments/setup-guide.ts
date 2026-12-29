@@ -84,7 +84,7 @@ export class SetupGuide {
     }
     const t = this.tournament();
     const local = this.localDone();
-    const create: SetupTarget = { kind: 'route', link: ['/admin/tournaments/new-plateau'] };
+    const create: SetupTarget = { kind: 'route', link: ['/admin/tournaments/new'] };
     const at = (...page: string[]): SetupTarget =>
       t ? { kind: 'route', link: ['/admin/tournaments', t.id, ...page] } : create;
     // Sharing and the slideshow need a public page: until then, send to the tournament form.

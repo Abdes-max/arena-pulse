@@ -52,14 +52,8 @@ export const routes: Routes = [
   // Registered ahead of 'organizer/tournaments/:something' would-be routes
   // (there are none yet, but this keeps the static 'new' segment safely out
   // of a future ':tournamentId' param's way, same reasoning as ':slug' below).
-  {
-    path: 'organizer/tournaments/new-plateau',
-    canActivate: [organizerAuthGuard, organizerOrgGuard],
-    loadComponent: () =>
-      import('./organizer/pages/quick-plateau/quick-plateau.page').then(
-        (m) => m.OrganizerQuickPlateauPage,
-      ),
-  },
+  // The quick plateau screen was removed: the step-by-step wizard is the one way.
+  { path: 'organizer/tournaments/new-plateau', redirectTo: 'organizer/tournaments/new' },
   {
     path: 'organizer/tournaments/new',
     canActivate: [organizerAuthGuard, organizerOrgGuard],

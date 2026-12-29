@@ -86,7 +86,7 @@ export class OrganizerSetupGuide {
     }
     const t = this.tournament();
     const local = this.localDone();
-    const create: SetupTarget = { kind: 'route', link: '/organizer/tournaments/new-plateau' };
+    const create: SetupTarget = { kind: 'route', link: '/organizer/tournaments/new' };
     const at = (page: string, step?: number): SetupTarget =>
       t
         ? {

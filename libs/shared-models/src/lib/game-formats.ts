@@ -2,7 +2,7 @@
 // name, lower-cased and without accents). Stored as the tournament's
 // `format`, so they read the same on every public page and on the poster.
 const GAME_FORMATS: Record<string, readonly string[]> = {
-  football: ['4 vs 4', '5 vs 5', '8 vs 8', '11 vs 11'],
+  football: ['4 vs 4', '5 vs 5', '6 vs 6', '7 vs 7', '8 vs 8', '9 vs 9', '10 vs 10', '11 vs 11'],
   futsal: ['5 vs 5'],
   basketball: ['3x3', '5 vs 5'],
   handball: ['4 vs 4', '7 vs 7'],

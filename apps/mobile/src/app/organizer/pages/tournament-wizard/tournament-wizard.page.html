@@ -204,6 +204,18 @@
               (valueChange)="onVenueInput($event)"
               (suggestionSelect)="onVenueSuggestionSelect($event)"
             />
+            @if (mode() === 'create') {
+              <ap-text-field
+                type="number"
+                [min]="1"
+                [label]="'organizer.wizard.infos.fieldCountLabel' | transloco"
+                [value]="plannedFieldCount()"
+                (valueChange)="onPlannedFieldCountChange($event)"
+              />
+              <p class="wizard-page__hint">
+                {{ 'organizer.wizard.infos.fieldCountHint' | transloco }}
+              </p>
+            }
           }
           <label class="wizard-page__switchrow">
             <span>
@@ -235,11 +247,6 @@
                   {{ 'organizer.wizard.infos.nameRequired' | transloco }}
                 </p>
               }
-              @if (categoryDrafts().length > 1) {
-                <button type="button" class="wizard-page__linkbutton" (click)="removeCategory(ci)">
-                  {{ 'organizer.wizard.infos.removeCategory' | transloco }}
-                </button>
-              }
               @for (division of category.divisions; track division.localKey; let di = $index) {
                 <div class="wizard-page__division-editor">
                   <ap-text-field
@@ -261,9 +268,21 @@
                   </button>
                 </div>
               }
-              <button type="button" class="wizard-page__linkbutton" (click)="addDivision(ci)">
-                {{ 'organizer.wizard.infos.addDivision' | transloco }}
-              </button>
+              <!-- Both actions on one line, to save room. -->
+              <div class="wizard-page__category-actions">
+                <button type="button" class="wizard-page__linkbutton" (click)="addDivision(ci)">
+                  {{ 'organizer.wizard.infos.addDivision' | transloco }}
+                </button>
+                @if (categoryDrafts().length > 1) {
+                  <button
+                    type="button"
+                    class="wizard-page__linkbutton"
+                    (click)="removeCategory(ci)"
+                  >
+                    {{ 'organizer.wizard.infos.removeCategory' | transloco }}
+                  </button>
+                }
+              </div>
             </section>
           }
           <button type="button" class="wizard-page__linkbutton" (click)="addCategory()">

@@ -113,3 +113,74 @@
     color: var(--ap-color-muted);
   }
 }
+
+.quick-plateau-page__hint {
+  margin: 0;
+  color: var(--ap-color-muted);
+  font-size: 0.85rem;
+}
+
+.quick-plateau-page__subtitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.quick-plateau-page__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ap-space-2);
+}
+
+.quick-plateau-page__chip {
+  padding: 4px 12px;
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: 999px;
+  background: none;
+  color: var(--ap-color-fg);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  &--on {
+    border-color: var(--ap-color-signal);
+    background: var(--ap-color-signal);
+    color: var(--ap-color-on-signal);
+    font-weight: 600;
+  }
+}
+
+// « Maintenant » / « Plus tard »: two cards to pick from.
+.quick-plateau-page__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--ap-space-3);
+}
+
+.quick-plateau-page__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ap-space-3);
+  padding: var(--ap-space-3) var(--ap-space-4);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: var(--ap-radius-md, 12px);
+  cursor: pointer;
+
+  &:has(input:checked) {
+    border-color: var(--ap-color-signal);
+    background: var(--ap-color-signal-soft);
+  }
+
+  input {
+    margin-top: 3px;
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  small {
+    color: var(--ap-color-muted);
+  }
+}

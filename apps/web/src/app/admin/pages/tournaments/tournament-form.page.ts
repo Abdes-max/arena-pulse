@@ -103,8 +103,7 @@ import { gameFormatLabel } from 'shared-models';
     TranslocoPipe,
   ],
   templateUrl: './tournament-form.page.html',
-  // The creation-only setup block has its own sheet (component style budget).
-  styleUrls: ['./tournament-form.page.scss', './tournament-form-setup.scss'],
+  styleUrl: './tournament-form.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TournamentFormPage {
@@ -562,66 +561,6 @@ export class TournamentFormPage {
     theme: ['INK_SIGNAL' as PublicTheme],
   });
 
-  /**
-   * Creation only: what the calendar will need, asked up front so nobody
-   * discovers it missing at generation time -- the categories (Senior
-   * preselected, at least one), the venue (the tournament's name when left
-   * empty) and its number of fields (« Terrain 1 », « Terrain 2 »...).
-   */
-  protected readonly ageCategories = AGE_CATEGORIES;
-  protected readonly setupCategories = signal<string[]>(['Senior']);
-  protected readonly setupOtherCategories = signal('');
-  protected readonly setupFieldCount = signal('2');
-  /**
-   * Planned number of teams per category name (empty = not fixed): saved
-   * as the category's places (Category.maxTeams), the same number that caps
-   * online registrations -- one value, nothing to keep in sync.
-   */
-  protected readonly setupTeamCounts = signal<Record<string, string>>({});
-  protected readonly setupCategoryNames = computed(() => {
-    const names = [
-      ...this.setupCategories(),
-      ...this.setupOtherCategories()
-        .split(',')
-        .map((name) => name.trim())
-        .filter(Boolean),
-    ];
-    return [...new Set(names)];
-  });
-  protected readonly setupFieldCountValid = computed(() => {
-    const count = Number(this.setupFieldCount());
-    return Number.isInteger(count) && count >= 1 && count <= 50;
-  });
-  protected readonly setupTeamCountsValid = computed(() =>
-    this.setupCategoryNames().every((name) => this.setupTeamCount(name) !== undefined),
-  );
-  protected readonly setupValid = computed(
-    () =>
-      this.setupCategoryNames().length > 0 &&
-      this.setupFieldCountValid() &&
-      this.setupTeamCountsValid(),
-  );
-
-  /** null = not fixed, undefined = invalid. */
-  private setupTeamCount(name: string): number | null | undefined {
-    const raw = (this.setupTeamCounts()[name] ?? '').trim();
-    if (!raw) {
-      return null;
-    }
-    const count = Number(raw);
-    return Number.isInteger(count) && count >= 2 && count <= 256 ? count : undefined;
-  }
-
-  protected onSetupTeamCountChange(name: string, value: string): void {
-    this.setupTeamCounts.update((counts) => ({ ...counts, [name]: value }));
-  }
-
-  protected toggleSetupCategory(name: string): void {
-    this.setupCategories.update((names) =>
-      names.includes(name) ? names.filter((n) => n !== name) : [...names, name],
-    );
-  }
-
   protected readonly newCategoryName = signal('');
   // Predefined categories (U5..U20, Senior, Vétéran) -- same list as the
   // quick event form; the ones the tournament already has are left out.
@@ -844,12 +783,7 @@ export class TournamentFormPage {
 
   protected async submit(): Promise<void> {
     const organizationId = this.organization()?.id;
-    if (
-      !organizationId ||
-      this.form.invalid ||
-      this.submitting() ||
-      (!this.isEditMode() && !this.setupValid())
-    ) {
+    if (!organizationId || this.form.invalid || this.submitting()) {
       return;
     }
     this.submitting.set(true);
@@ -889,55 +823,12 @@ export class TournamentFormPage {
           theme,
           organizerClubId: this.organizerClubToSave() || undefined,
         });
-        try {
-          await this.createSetup(organizationId, created.id, name);
-        } catch {
-          // The tournament exists: its page lists what's missing and the
-          // « Avant de continuer » dialog offers to add it.
-        }
-        // Next step of the setup path: the teams.
-        await this.router.navigate(['/admin/tournaments', created.id, 'teams']);
+        await this.router.navigate(['/admin/tournaments', created.id]);
       }
     } catch {
       this.errorMessage.set('admin.tournamentForm.errors.save');
     } finally {
       this.submitting.set(false);
-    }
-  }
-
-  /** Categories, venue and fields asked at creation (see setupCategories). */
-  private async createSetup(
-    organizationId: string,
-    tournamentId: string,
-    tournamentName: string,
-  ): Promise<void> {
-    for (const categoryName of this.setupCategoryNames()) {
-      const category = await this.tournamentsService.createCategory(
-        organizationId,
-        tournamentId,
-        categoryName,
-      );
-      const teamCount = this.setupTeamCount(categoryName);
-      if (teamCount) {
-        await this.tournamentsService.updateCategoryCapacity(
-          organizationId,
-          tournamentId,
-          category.id,
-          teamCount,
-        );
-      }
-    }
-    const venue = await this.tournamentsService.createVenue(organizationId, tournamentId, {
-      name: this.newVenueName().trim() || tournamentName,
-      address: this.newVenueAddress() ?? undefined,
-    });
-    this.newVenueName.set('');
-    this.newVenueAddress.set(null);
-    const count = Number(this.setupFieldCount());
-    for (let n = 1; n <= count; n++) {
-      await this.tournamentsService.createField(organizationId, tournamentId, venue.id, {
-        name: this.transloco.translate('admin.prerequisites.fields.fieldName', { n }),
-      });
     }
   }
 

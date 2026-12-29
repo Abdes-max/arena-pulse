@@ -712,13 +712,13 @@
     "quickPlateau": {
       "back": "My tournaments",
       "title": "Create an event",
-      "intro": "One day, several teams rotating on your fields. Pick the format: \"Team 1, 2…\" teams, fields, pools and the schedule are created in one go. You rename the teams afterwards.",
+      "intro": "Geben Sie das Wesentliche an: Kategorien, Ort und Spielfelder. Mit einer einzigen Kategorie lassen sich die Teams „Équipe 1, 2…“, Gruppen und Spielplan auf einmal erstellen; die Teams benennen Sie danach um.",
       "sections": {
         "event": "The event",
         "format": "The format"
       },
-      "name": "Plateau name",
-      "namePlaceholder": "U11 autumn plateau",
+      "name": "Name des Turniers",
+      "namePlaceholder": "U11-Herbstturnier",
       "category": "Kategorie",
       "sport": "Sport",
       "date": "Date",
@@ -737,13 +737,13 @@
         "end": "Expected end",
         "invalid": "You need at least 2 teams per pool and at least 1 field."
       },
-      "submit": "Create the event",
+      "submit": "Turnier erstellen",
       "submitting": "Creating…",
       "fullFlow": "Need a full tournament instead?",
       "errors": {
         "loadSports": "Could not load sports.",
         "invalid": "This format is not possible. Check the number of teams, pools and fields.",
-        "generic": "Could not create the event."
+        "generic": "Das Turnier konnte nicht erstellt werden."
       },
       "venue": "Ort",
       "knockout": {
@@ -757,7 +757,22 @@
         "thirdPlace": "Spiel um Platz 3"
       },
       "categoryNone": "Nicht angegeben",
-      "format": "Spielformat"
+      "format": "Spielformat",
+      "endDate": "Enddatum (optional)",
+      "fieldCountInvalid": "Geben Sie 1 bis {{max}} Felder an.",
+      "generate": {
+        "now": "Jetzt alles erstellen",
+        "nowHint": "Teams „Équipe 1, 2…“, Gruppen und Spielplan, bereit zur Prüfung.",
+        "later": "Ich richte es später ein",
+        "laterHint": "Sie fügen die Teams hinzu und wählen dann das Format, Schritt für Schritt.",
+        "severalCategories": "Mit mehreren Kategorien fügen Sie die Teams hinzu und wählen das Format danach, Kategorie für Kategorie.",
+        "withRegistrations": "Mit der Online-Anmeldung kommen die Teams aus den Anmeldungen: Sie wählen das Format danach."
+      },
+      "registrations": {
+        "open": "Online-Anmeldung öffnen",
+        "hint": "Die Teams melden sich selbst auf der öffentlichen Seite an, sobald das Turnier veröffentlicht ist. Plätze = geplante Teamanzahl; Daten, Zahlung und weitere Einstellungen unter Anmeldungen.",
+        "feeInvalid": "Geben Sie einen gültigen Preis an (0 = kostenlos)."
+      }
     },
     "tournamentList": {
       "hero": {

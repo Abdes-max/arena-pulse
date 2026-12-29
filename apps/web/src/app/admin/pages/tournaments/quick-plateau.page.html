@@ -15,20 +15,6 @@
         (valueChange)="name.set($event)"
       />
       <div class="quick-plateau-page__row">
-        <ap-select
-          [label]="'admin.quickPlateau.category' | transloco"
-          [options]="categoryOptions()"
-          [value]="categoryName()"
-          (valueChange)="categoryName.set($event)"
-        />
-        <ap-select
-          [label]="'admin.quickPlateau.format' | transloco"
-          [options]="formatOptions()"
-          [value]="format()"
-          (valueChange)="format.set($event)"
-        />
-      </div>
-      <div class="quick-plateau-page__row">
         <ap-text-field
           [label]="'admin.quickPlateau.date' | transloco"
           type="date"
@@ -36,35 +22,132 @@
           (valueChange)="date.set($event)"
         />
         <ap-text-field
-          [label]="'admin.quickPlateau.startTime' | transloco"
-          type="time"
-          [value]="startTime()"
-          (valueChange)="startTime.set($event)"
+          [label]="'admin.quickPlateau.endDate' | transloco"
+          type="date"
+          [value]="endDate()"
+          (valueChange)="endDate.set($event)"
         />
       </div>
-      <ap-autocomplete-field
-        [label]="'admin.quickPlateau.venue' | transloco"
-        [placeholder]="'admin.tournamentForm.venues.newVenuePlaceholder' | transloco"
-        [value]="venueName()"
-        [suggestions]="venueSearch.suggestions()"
-        [loading]="venueSearch.loading()"
-        [hint]="
-          venueSearch.failed() ? ('admin.tournamentForm.venues.searchFailed' | transloco) : null
-        "
-        (valueChange)="onVenueInput($event)"
-        (suggestionSelect)="onVenueSuggestionSelect($event)"
+      @if (!isOnline()) {
+        <ap-autocomplete-field
+          [label]="'admin.quickPlateau.venue' | transloco"
+          [placeholder]="'admin.tournamentForm.venues.newVenuePlaceholder' | transloco"
+          [value]="venueName()"
+          [suggestions]="venueSearch.suggestions()"
+          [loading]="venueSearch.loading()"
+          [hint]="
+            venueSearch.failed() ? ('admin.tournamentForm.venues.searchFailed' | transloco) : null
+          "
+          (valueChange)="onVenueInput($event)"
+          (suggestionSelect)="onVenueSuggestionSelect($event)"
+        />
+      }
+      <label class="quick-plateau-page__checkbox">
+        <input type="checkbox" [checked]="isOnline()" (change)="isOnline.set(!isOnline())" />
+        {{ 'admin.tournamentForm.form.isOnlineLabel' | transloco }}
+      </label>
+      <div>
+        <label class="quick-plateau-page__checkbox">
+          <input type="checkbox" [checked]="isListed()" (change)="isListed.set(!isListed())" />
+          {{ 'admin.tournamentForm.form.isListedLabel' | transloco }}
+        </label>
+        <p class="quick-plateau-page__hint">
+          {{ 'admin.tournamentForm.form.isListedHint' | transloco }}
+        </p>
+      </div>
+      <div>
+        <label class="quick-plateau-page__checkbox">
+          <input
+            type="checkbox"
+            [checked]="openRegistrations()"
+            (change)="openRegistrations.set(!openRegistrations())"
+          />
+          {{ 'admin.quickPlateau.registrations.open' | transloco }}
+        </label>
+        <p class="quick-plateau-page__hint">
+          {{ 'admin.quickPlateau.registrations.hint' | transloco }}
+        </p>
+      </div>
+      @if (openRegistrations()) {
+        <ap-text-field
+          [label]="'admin.tournamentForm.registrations.fee' | transloco"
+          type="number"
+          [min]="0"
+          [value]="registrationFee()"
+          (valueChange)="registrationFee.set($event)"
+        />
+        @if (registrationFeeCents() === null) {
+          <p class="quick-plateau-page__error" role="alert">
+            {{ 'admin.quickPlateau.registrations.feeInvalid' | transloco }}
+          </p>
+        }
+      }
+    </fieldset>
+
+    <fieldset class="quick-plateau-page__group">
+      <legend>{{ 'admin.tournamentForm.setup.categoriesTitle' | transloco }}</legend>
+      <p class="quick-plateau-page__hint">
+        {{ 'admin.tournamentForm.setup.categoriesHint' | transloco }}
+      </p>
+      <div class="quick-plateau-page__chips">
+        @for (category of ageCategories; track category) {
+          <button
+            type="button"
+            class="quick-plateau-page__chip"
+            [class.quick-plateau-page__chip--on]="selectedCategories().includes(category)"
+            [attr.aria-pressed]="selectedCategories().includes(category)"
+            (click)="toggleCategory(category)"
+          >
+            {{ category }}
+          </button>
+        }
+      </div>
+      <ap-text-field
+        [label]="'admin.tournamentForm.setup.otherCategoriesLabel' | transloco"
+        [placeholder]="'admin.tournamentForm.setup.otherCategoriesPlaceholder' | transloco"
+        [value]="otherCategories()"
+        (valueChange)="otherCategories.set($event)"
       />
+      @if (categoryNames().length === 0) {
+        <p class="quick-plateau-page__error" role="alert">
+          {{ 'admin.tournamentForm.setup.categoriesRequired' | transloco }}
+        </p>
+      } @else if (!generating()) {
+        <p class="quick-plateau-page__subtitle">
+          {{ 'admin.tournamentForm.setup.teamCountTitle' | transloco }}
+        </p>
+        <div class="quick-plateau-page__row">
+          @for (category of categoryNames(); track category) {
+            <ap-text-field
+              type="number"
+              [min]="2"
+              [label]="category"
+              [placeholder]="'admin.tournamentForm.setup.teamCountPlaceholder' | transloco"
+              [value]="plannedCounts()[category] ?? ''"
+              (valueChange)="onPlannedCountChange(category, $event)"
+            />
+          }
+        </div>
+        <p class="quick-plateau-page__hint">
+          {{ 'admin.tournamentForm.setup.teamCountHint' | transloco }}
+        </p>
+        @if (!plannedCountsValid()) {
+          <p class="quick-plateau-page__error" role="alert">
+            {{ 'admin.tournamentForm.setup.teamCountInvalid' | transloco }}
+          </p>
+        }
+      }
     </fieldset>
 
     <fieldset class="quick-plateau-page__group">
       <legend>{{ 'admin.quickPlateau.sections.format' | transloco }}</legend>
+      <!-- Game format and fields side by side: everything « format » in one card. -->
       <div class="quick-plateau-page__row">
-        <ap-text-field
-          [label]="'admin.quickPlateau.teamCount' | transloco"
-          type="number"
-          [min]="2"
-          [value]="teamCount()"
-          (valueChange)="teamCount.set($event)"
+        <ap-select
+          [label]="'admin.quickPlateau.format' | transloco"
+          [options]="formatOptions()"
+          [value]="format()"
+          (valueChange)="format.set($event)"
         />
         <ap-text-field
           [label]="'admin.quickPlateau.fieldCount' | transloco"
@@ -73,87 +156,151 @@
           [value]="fieldCount()"
           (valueChange)="fieldCount.set($event)"
         />
-        <ap-text-field
-          [label]="'admin.quickPlateau.poolCount' | transloco"
-          type="number"
-          [min]="1"
-          [value]="poolCount()"
-          (valueChange)="poolCount.set($event)"
-        />
       </div>
-      <div class="quick-plateau-page__row">
-        <ap-text-field
-          [label]="'admin.quickPlateau.matchDuration' | transloco"
-          type="number"
-          [min]="1"
-          [value]="matchDurationMinutes()"
-          (valueChange)="matchDurationMinutes.set($event)"
-        />
-        <ap-text-field
-          [label]="'admin.quickPlateau.breakDuration' | transloco"
-          type="number"
-          [min]="0"
-          [value]="breakDurationMinutes()"
-          (valueChange)="breakDurationMinutes.set($event)"
-        />
-      </div>
-      <ap-select
-        [label]="'admin.quickPlateau.knockout.label' | transloco"
-        [options]="knockoutOptions()"
-        [value]="knockoutSize()"
-        (valueChange)="knockoutSize.set($event)"
-      />
-      @if (hasTwoPhases()) {
-        <ap-text-field
-          [label]="'admin.quickPlateau.breakBetweenPhases' | transloco"
-          type="number"
-          [min]="0"
-          [value]="breakBetweenPhasesMinutes()"
-          (valueChange)="breakBetweenPhasesMinutes.set($event)"
-        />
+      <p class="quick-plateau-page__hint">
+        {{ 'admin.tournamentForm.setup.fieldCountHint' | transloco }}
+      </p>
+      @if (!fieldCountValid()) {
+        <p class="quick-plateau-page__error" role="alert">
+          {{ 'admin.quickPlateau.fieldCountInvalid' | transloco: { max: generating() ? 20 : 50 } }}
+        </p>
       }
-      @if (hasThirdPlaceOption()) {
-        <label class="quick-plateau-page__checkbox">
-          <input
-            type="checkbox"
-            [checked]="thirdPlaceMatch()"
-            (change)="toggleThirdPlace($event)"
+      @if (canGenerate()) {
+        <div class="quick-plateau-page__choices" role="radiogroup">
+          <label class="quick-plateau-page__choice">
+            <input
+              type="radio"
+              name="generate"
+              [checked]="generateNow()"
+              (change)="generateNow.set(true)"
+            />
+            <span>
+              <strong>{{ 'admin.quickPlateau.generate.now' | transloco }}</strong>
+              <small>{{ 'admin.quickPlateau.generate.nowHint' | transloco }}</small>
+            </span>
+          </label>
+          <label class="quick-plateau-page__choice">
+            <input
+              type="radio"
+              name="generate"
+              [checked]="!generateNow()"
+              (change)="generateNow.set(false)"
+            />
+            <span>
+              <strong>{{ 'admin.quickPlateau.generate.later' | transloco }}</strong>
+              <small>{{ 'admin.quickPlateau.generate.laterHint' | transloco }}</small>
+            </span>
+          </label>
+        </div>
+      } @else {
+        <p class="quick-plateau-page__hint">
+          {{
+            (openRegistrations()
+              ? 'admin.quickPlateau.generate.withRegistrations'
+              : 'admin.quickPlateau.generate.severalCategories'
+            ) | transloco
+          }}
+        </p>
+      }
+      @if (generating()) {
+        <div class="quick-plateau-page__row">
+          <ap-text-field
+            [label]="'admin.quickPlateau.teamCount' | transloco"
+            type="number"
+            [min]="2"
+            [value]="teamCount()"
+            (valueChange)="teamCount.set($event)"
           />
-          {{ 'admin.quickPlateau.knockout.thirdPlace' | transloco }}
-        </label>
+          <ap-text-field
+            [label]="'admin.quickPlateau.poolCount' | transloco"
+            type="number"
+            [min]="1"
+            [value]="poolCount()"
+            (valueChange)="poolCount.set($event)"
+          />
+          <ap-text-field
+            [label]="'admin.quickPlateau.startTime' | transloco"
+            type="time"
+            [value]="startTime()"
+            (valueChange)="startTime.set($event)"
+          />
+        </div>
+        <div class="quick-plateau-page__row">
+          <ap-text-field
+            [label]="'admin.quickPlateau.matchDuration' | transloco"
+            type="number"
+            [min]="1"
+            [value]="matchDurationMinutes()"
+            (valueChange)="matchDurationMinutes.set($event)"
+          />
+          <ap-text-field
+            [label]="'admin.quickPlateau.breakDuration' | transloco"
+            type="number"
+            [min]="0"
+            [value]="breakDurationMinutes()"
+            (valueChange)="breakDurationMinutes.set($event)"
+          />
+        </div>
+        <ap-select
+          [label]="'admin.quickPlateau.knockout.label' | transloco"
+          [options]="knockoutOptions()"
+          [value]="knockoutSize()"
+          (valueChange)="knockoutSize.set($event)"
+        />
+        @if (hasTwoPhases()) {
+          <ap-text-field
+            [label]="'admin.quickPlateau.breakBetweenPhases' | transloco"
+            type="number"
+            [min]="0"
+            [value]="breakBetweenPhasesMinutes()"
+            (valueChange)="breakBetweenPhasesMinutes.set($event)"
+          />
+        }
+        @if (hasThirdPlaceOption()) {
+          <label class="quick-plateau-page__checkbox">
+            <input
+              type="checkbox"
+              [checked]="thirdPlaceMatch()"
+              (change)="toggleThirdPlace($event)"
+            />
+            {{ 'admin.quickPlateau.knockout.thirdPlace' | transloco }}
+          </label>
+        }
       }
     </fieldset>
 
-    <section class="quick-plateau-page__preview" aria-live="polite">
-      @if (preview(); as p) {
-        <dl>
-          <div>
-            <dt>{{ 'admin.quickPlateau.preview.matches' | transloco }}</dt>
-            <dd>{{ p.matchCount }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'admin.quickPlateau.preview.perTeam' | transloco }}</dt>
-            <dd>
-              @if (p.minMatchesPerTeam === p.maxMatchesPerTeam) {
-                {{ p.minMatchesPerTeam }}
-              } @else {
-                {{ p.minMatchesPerTeam }}–{{ p.maxMatchesPerTeam }}
-              }
-            </dd>
-          </div>
-          <div>
-            <dt>{{ 'admin.quickPlateau.preview.rotations' | transloco }}</dt>
-            <dd>{{ p.rotationCount }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'admin.quickPlateau.preview.end' | transloco }}</dt>
-            <dd>{{ endTime() }}</dd>
-          </div>
-        </dl>
-      } @else {
-        <p>{{ 'admin.quickPlateau.preview.invalid' | transloco }}</p>
-      }
-    </section>
+    @if (generating()) {
+      <section class="quick-plateau-page__preview" aria-live="polite">
+        @if (preview(); as p) {
+          <dl>
+            <div>
+              <dt>{{ 'admin.quickPlateau.preview.matches' | transloco }}</dt>
+              <dd>{{ p.matchCount }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'admin.quickPlateau.preview.perTeam' | transloco }}</dt>
+              <dd>
+                @if (p.minMatchesPerTeam === p.maxMatchesPerTeam) {
+                  {{ p.minMatchesPerTeam }}
+                } @else {
+                  {{ p.minMatchesPerTeam }}–{{ p.maxMatchesPerTeam }}
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'admin.quickPlateau.preview.rotations' | transloco }}</dt>
+              <dd>{{ p.rotationCount }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'admin.quickPlateau.preview.end' | transloco }}</dt>
+              <dd>{{ endTime() }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <p>{{ 'admin.quickPlateau.preview.invalid' | transloco }}</p>
+        }
+      </section>
+    }
 
     <div class="quick-plateau-page__actions">
       <ap-button type="submit" [disabled]="!canSubmit()">
@@ -161,7 +308,6 @@
           (submitting() ? 'admin.quickPlateau.submitting' : 'admin.quickPlateau.submit') | transloco
         }}
       </ap-button>
-      <a routerLink="/admin/tournaments/new">{{ 'admin.quickPlateau.fullFlow' | transloco }}</a>
     </div>
   </form>
 </main>

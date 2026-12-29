@@ -135,7 +135,7 @@
         "loading": "Loading…",
         "empty": "No tournaments yet.",
         "errorGeneric": "Something went wrong, please try again.",
-        "newTournament": "New tournament",
+        "newTournament": "Create a tournament",
         "logout": "Log out",
         "accountAction": "My account",
         "scoresAction": "Scores",
@@ -259,7 +259,9 @@
         "removeDivision": "Remove division",
         "separateDivisions": "Treat divisions as separate competitions",
         "categoryMinimum": "At least one category is required.",
-        "nameRequired": "Enter a name to continue."
+        "nameRequired": "Enter a name to continue.",
+        "fieldCountLabel": "Number of fields",
+        "fieldCountHint": "They will be named \"Terrain 1\", \"Terrain 2\"…"
       },
       "teams": {
         "title": "Participating teams",

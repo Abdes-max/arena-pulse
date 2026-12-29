@@ -814,13 +814,13 @@
     "quickPlateau": {
       "back": "Mes tournois",
       "title": "Créer un événement",
-      "intro": "Une journée, plusieurs équipes qui tournent sur vos terrains. Indiquez le format : les équipes « Équipe 1, 2… », les terrains, les poules et le planning sont créés d’un coup. Vous renommerez les équipes ensuite.",
+      "intro": "Indiquez l’essentiel : catégories, lieu et terrains. Avec une seule catégorie, les équipes « Équipe 1, 2… », les poules et le planning peuvent être créés d’un coup ; vous renommerez les équipes ensuite.",
       "sections": {
         "event": "L’événement",
         "format": "Le format"
       },
-      "name": "Nom du plateau",
-      "namePlaceholder": "Plateau U11 de la Toussaint",
+      "name": "Nom du tournoi",
+      "namePlaceholder": "Tournoi U11 de la Toussaint",
       "category": "Catégorie",
       "sport": "Sport",
       "date": "Date",
@@ -839,13 +839,13 @@
         "end": "Fin prévue",
         "invalid": "Il faut au moins 2 équipes par poule et au moins 1 terrain."
       },
-      "submit": "Créer l'événement",
+      "submit": "Créer le tournoi",
       "submitting": "Création…",
       "fullFlow": "Plutôt un tournoi complet ?",
       "errors": {
         "loadSports": "Impossible de charger les sports.",
         "invalid": "Ce format n’est pas possible. Vérifiez le nombre d’équipes, de poules et de terrains.",
-        "generic": "Impossible de créer l'événement."
+        "generic": "Impossible de créer le tournoi."
       },
       "venue": "Lieu",
       "knockout": {
@@ -859,7 +859,22 @@
         "thirdPlace": "Match pour la 3e place"
       },
       "categoryNone": "Non précisée",
-      "format": "Format de jeu"
+      "format": "Format de jeu",
+      "endDate": "Date de fin (facultatif)",
+      "fieldCountInvalid": "Indiquez entre 1 et {{max}} terrains.",
+      "generate": {
+        "now": "Tout créer maintenant",
+        "nowHint": "Équipes « Équipe 1, 2… », poules et planning, prêts à vérifier.",
+        "later": "Je prépare plus tard",
+        "laterHint": "Vous ajoutez les équipes puis choisissez le format, étape par étape.",
+        "severalCategories": "Avec plusieurs catégories, vous ajouterez les équipes et choisirez le format ensuite, catégorie par catégorie.",
+        "withRegistrations": "Avec les inscriptions en ligne, les équipes viennent des inscrits : vous choisirez le format ensuite."
+      },
+      "registrations": {
+        "open": "Ouvrir les inscriptions en ligne",
+        "hint": "Les équipes s’inscrivent elles-mêmes sur la page publique, une fois le tournoi publié. Places = nombre d’équipes prévu ; dates, paiement et autres réglages dans Inscriptions.",
+        "feeInvalid": "Indiquez un prix valide (0 = gratuit)."
+      }
     },
     "tournamentList": {
       "hero": {

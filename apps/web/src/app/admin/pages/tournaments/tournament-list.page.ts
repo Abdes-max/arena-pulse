@@ -295,10 +295,6 @@ export class TournamentListPage {
     return [dates, tournament.venueName].filter(Boolean).join(' · ') || null;
   }
 
-  protected goToCreatePlateau(): void {
-    void this.router.navigateByUrl('/admin/tournaments/new-plateau');
-  }
-
   protected editTournament(tournament: Tournament): void {
     void this.router.navigate([
       '/admin/tournaments',
