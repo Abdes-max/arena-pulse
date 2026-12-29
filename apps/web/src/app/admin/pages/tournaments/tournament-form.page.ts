@@ -225,6 +225,11 @@ export class TournamentFormPage {
 
   // The club only applies while its sport still has a directory and the
   // box is ticked; a club of another sport (sport changed since) is dropped.
+  /** « Organisé par un club » ticked: the club must then be picked. */
+  protected organizerClubMissing(): boolean {
+    return this.organizerClubAvailable() && this.organizerByClub() && !this.organizerClubToSave();
+  }
+
   private organizerClubToSave(): string {
     const id = this.organizerClubId();
     const sport = this.organizerClubSport();
@@ -786,6 +791,10 @@ export class TournamentFormPage {
   protected async submit(): Promise<void> {
     const organizationId = this.organization()?.id;
     if (!organizationId || this.form.invalid || this.submitting()) {
+      return;
+    }
+    if (this.organizerClubMissing()) {
+      this.errorMessage.set('admin.tournamentForm.form.organizerClub.required');
       return;
     }
     this.submitting.set(true);

@@ -214,7 +214,10 @@ export class QrPosterDialog {
         : venue.name
       : null;
     const dateLine = this.dateLine(tournament);
-    const organizer = this.authService.organizations()[0]?.name ?? null;
+    // The organizing club when one is linked (its crest is the logo), else
+    // the organization account's name.
+    const organizer =
+      tournament.organizerClubName ?? this.authService.organizations()[0]?.name ?? null;
 
     const posterHeight = poster
       ? Math.round((POSTER_WIDTH * poster.naturalHeight) / poster.naturalWidth)

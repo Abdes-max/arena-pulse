@@ -123,3 +123,7 @@
   font-weight: 700;
   color: var(--ap-color-primary);
 }
+
+.register-page__missing {
+  color: var(--ap-color-warning, #f5a524);
+}

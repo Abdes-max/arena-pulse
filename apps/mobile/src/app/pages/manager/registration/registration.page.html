@@ -127,6 +127,11 @@
           >
             {{ 'manager.form.submit' | transloco }}
           </ap-button>
+          @if (!submitting() && missingText(); as missing) {
+            <p class="registration-page__hint registration-page__missing" role="status">
+              {{ missing }}
+            </p>
+          }
         }
       </form>
     }

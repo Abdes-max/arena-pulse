@@ -678,6 +678,9 @@
                   (valueChange)="onOrganizerClubInput($event)"
                   (suggestionSelect)="onOrganizerClubSelect($event)"
                 />
+                <p class="tournament-form-page__club-required" role="alert">
+                  {{ 'admin.tournamentForm.form.organizerClub.required' | transloco }}
+                </p>
               }
               <p class="tournament-form-page__premium-hint">
                 {{ 'admin.tournamentForm.form.organizerClub.hint' | transloco }}

@@ -954,7 +954,8 @@
           "change": "Cambia",
           "hint": "Il logo del club diventa quello del torneo.",
           "searchFailed": "La ricerca dei club non è disponibile al momento.",
-          "department": "Dipartimento {{code}}"
+          "department": "Dipartimento {{code}}",
+          "required": "Scegli il club dall’elenco o togli la spunta."
         },
         "formatLabel": "Formato di gioco"
       },
@@ -2250,7 +2251,15 @@
     "phoneShort": "Telefono",
     "duplicateName": "Una squadra con questo nome esiste già in questo torneo.",
     "started": "Le iscrizioni sono chiuse: il torneo è iniziato.",
-    "clubDirectoryOnly": "Questo torneo accetta solo club dell'elenco: scegli il tuo nella ricerca."
+    "clubDirectoryOnly": "Questo torneo accetta solo club dell'elenco: scegli il tuo nella ricerca.",
+    "missing": {
+      "title": "Per inviare, manca:",
+      "club": "il tuo club, scelto dall’elenco",
+      "teamName": "il nome della squadra",
+      "player": "nome e cognome del giocatore",
+      "email": "un’email valida",
+      "phone": "il telefono"
+    }
   },
   "registerSuccess": {
     "pendingTitle": "Preiscrizione inviata",

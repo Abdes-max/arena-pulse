@@ -247,7 +247,8 @@
           "linkedUnknown": "Há um clube organizador vinculado.",
           "change": "Alterar",
           "hint": "O logo do clube passa a ser o do torneio.",
-          "logoFromClub": "Logo de {{club}}"
+          "logoFromClub": "Logo de {{club}}",
+          "required": "Escolha o clube na lista ou desmarque a caixa."
         },
         "formatLabel": "Formato de jogo",
         "categoriesTitle": "Categorias",
@@ -1009,7 +1010,15 @@
       "teamCountHint": "Equipas inscritas: {{names}}",
       "limitReached": "Já inscreveu {{count}} equipa(s): é o máximo para este torneio.",
       "started": "As inscrições estão encerradas: o torneio já começou.",
-      "clubDirectoryOnly": "Este torneio só aceita clubes do diretório: escolha o seu na pesquisa."
+      "clubDirectoryOnly": "Este torneio só aceita clubes do diretório: escolha o seu na pesquisa.",
+      "missing": {
+        "title": "Para enviar, falta:",
+        "club": "o seu clube, escolhido da lista",
+        "teamName": "o nome da equipa",
+        "player": "o nome e apelido do jogador",
+        "email": "um email válido",
+        "phone": "o telefone"
+      }
     },
     "home": {
       "title": "Inscrições abertas",

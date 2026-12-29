@@ -247,7 +247,8 @@
           "linkedUnknown": "An organizing club is linked.",
           "change": "Change",
           "hint": "The club's logo becomes the tournament logo.",
-          "logoFromClub": "{{club}} logo"
+          "logoFromClub": "{{club}} logo",
+          "required": "Pick the club from the list, or untick the box."
         },
         "formatLabel": "Game format",
         "categoriesTitle": "Categories",
@@ -1009,7 +1010,15 @@
       "teamCountHint": "Teams registered: {{names}}",
       "limitReached": "You've already registered {{count}} team(s): the maximum for this tournament.",
       "started": "Registrations are closed: the tournament has started.",
-      "clubDirectoryOnly": "This tournament only accepts clubs from the directory: pick yours in the search."
+      "clubDirectoryOnly": "This tournament only accepts clubs from the directory: pick yours in the search.",
+      "missing": {
+        "title": "To send, still missing:",
+        "club": "your club, picked from the list",
+        "teamName": "the team name",
+        "player": "the player’s first and last name",
+        "email": "a valid email",
+        "phone": "the phone number"
+      }
     },
     "home": {
       "title": "Registrations open",
