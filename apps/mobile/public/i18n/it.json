@@ -461,7 +461,7 @@
           "invalid": "Codice promozionale non valido o scaduto.",
           "freeTournaments": "Offerta attiva: {{remaining}} torneo/i gratuito/i rimanente/i su {{total}}.",
           "subscriptionDiscount": "-{{percent}}% applicato automaticamente all'abbonamento annuale (primi 50 abbonati).",
-          "iosWebHint": "Inserisci il codice su tournarena.com (Abbonamento): 3 tornei pubblicati gratis.",
+          "iosWebHint": "Inserisci il codice su tournarena.com (Abbonamento): sconto sull’abbonamento annuale.",
           "iosOffer": "-50% il primo anno di abbonamento per i primi 50, con il codice Apple {{code}}.",
           "iosOfferButton": "Usa il codice -50%",
           "iosOfferDone": "Il codice è copiato: incollalo nella finestra Apple. Una volta riscattato, conferma qui.",
@@ -483,7 +483,8 @@
           "unlimited": "Offerta di lancio: -{{percent}}% sul primo anno, applicato automaticamente al pagamento, senza codice."
         },
         "planSubscribeLaunch": "Abbonati: {{price}} il primo anno invece di {{fullPrice}}",
-        "welcomeCount": "Tornei gratuiti usati: {{used}}/{{total}}"
+        "welcomeCount": "Tornei gratuiti usati: {{used}}/{{total}}",
+        "publishFree": "Pubblica"
       },
       "done": {
         "title": "Torneo pubblicato!",

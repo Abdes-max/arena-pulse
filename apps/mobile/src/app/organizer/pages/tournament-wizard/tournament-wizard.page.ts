@@ -1247,7 +1247,8 @@ export class OrganizerTournamentWizardPage {
       });
     });
     effect(() => {
-      if (this.step() === 5 && this.isRepublish()) {
+      // First publish too: the footer says « Publier » when it costs nothing.
+      if (this.step() === 5 && (this.isRepublish() || this.tournamentId)) {
         void this.loadPublicationQuote();
       }
     });
@@ -3576,7 +3577,10 @@ export class OrganizerTournamentWizardPage {
         return 'organizer.wizard.publish.republish';
       }
     }
-    return 'organizer.wizard.payAndPublish';
+    const quote = this.publicationQuote();
+    return quote && quote.amountCents === 0
+      ? 'organizer.wizard.publish.publishFree'
+      : 'organizer.wizard.payAndPublish';
   }
 
   // navigateRoot, not a plain forward navigation: Ionic keeps this page

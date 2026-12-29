@@ -1536,23 +1536,24 @@
           }
 
           @if (launchPromo(); as promo) {
+            @if (promo.welcomeOffersTotal) {
+              <p class="wizard-page__hint">
+                <strong>{{
+                  'organizer.wizard.publish.welcomeCount'
+                    | transloco
+                      : {
+                          used: promo.welcomeOffersUsed ?? 0,
+                          total: promo.welcomeOffersTotal,
+                        }
+                }}</strong>
+              </p>
+            }
+          }
+          @if (launchPromo(); as promo) {
             <section class="ap-launch-promo" aria-labelledby="launch-promo-title">
               <h4 id="launch-promo-title" class="ap-launch-promo__title">
                 {{ 'organizer.wizard.publish.launchPromo.title' | transloco }}
               </h4>
-              @if (promo.welcomeOffersTotal) {
-                <p class="ap-launch-promo__status">
-                  {{
-                    'organizer.wizard.publish.welcomeCount'
-                      | transloco
-                        : {
-                            used: promo.welcomeOffersUsed ?? 0,
-                            total: promo.welcomeOffersTotal,
-                            remaining: promo.welcomeOffersTotal - (promo.welcomeOffersUsed ?? 0),
-                          }
-                  }}
-                </p>
-              }
               @if (promo.redeemed) {
                 @if (promo.freeTournamentsTotal > 0) {
                   <p class="ap-launch-promo__status">
