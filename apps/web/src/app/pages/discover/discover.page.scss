@@ -1,3 +1,5 @@
+@use '../event-cards' as cards;
+
 // Same look as the vitrine (landing): a dark hero with the signal/ember
 // glow, then a filters card lifted over it, then the results.
 :host {
@@ -234,3 +236,5 @@
     grid-template-columns: 1fr;
   }
 }
+
+@include cards.event-card-grid('.discover-page__card-link', '.discover-page__grid');
