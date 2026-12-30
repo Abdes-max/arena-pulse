@@ -51,3 +51,61 @@
     font-size: 36px;
   }
 }
+
+// Light cards on the dark band (data-mode="light" on each card gives the
+// light tokens: white surface, dark text); the hard-coded white-on-dark
+// touches are turned the other way here.
+.stage__card[data-mode='light'] {
+  background: rgb(255 255 255 / 94%);
+  border-color: rgb(255 255 255 / 60%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 30px 60px -20px rgb(0 0 0 / 55%);
+
+  .stage__events span {
+    background: rgb(15 23 42 / 5%);
+  }
+
+  .stage__result small {
+    color: #94a3b8;
+  }
+
+  .stage__result .stage__minute {
+    background: rgb(14 165 201 / 12%);
+    color: #0284c7;
+  }
+
+  .stage__pill {
+    background: rgb(239 68 68 / 10%);
+    color: #dc2626;
+  }
+
+  .stage__chip {
+    background: rgb(14 165 201 / 12%);
+    color: #0284c7;
+  }
+
+  .stage__head b {
+    color: #d97706;
+  }
+
+  li {
+    border-top-color: rgb(15 23 42 / 8%);
+  }
+
+  li i {
+    background: #e2e8f0;
+  }
+
+  li i.w {
+    background: #22c55e;
+  }
+
+  li i.d {
+    background: #f5b942;
+  }
+
+  .stage__bar {
+    background: #e2e8f0;
+  }
+}
