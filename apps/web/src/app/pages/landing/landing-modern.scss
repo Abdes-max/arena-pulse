@@ -77,3 +77,34 @@
 
 // Event list cards: shared with Découvrir (see _event-cards.scss).
 @include cards.event-card-grid('.landing-page__tournament-link', '.landing-page__tournaments-grid');
+
+// Pricing tiers: the hover look at rest too -- the tier's coloured outline
+// and a soft shadow -- and a lift with a deeper shadow on hover. Cards of a
+// row share the same height.
+.landing-page__pricing-grid {
+  align-items: stretch;
+}
+
+.landing-page__pricing-tier {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow:
+    0 14px 32px -16px color-mix(in srgb, var(--accent) 45%, rgb(15 23 42 / 40%)),
+    0 2px 6px rgb(15 23 42 / 6%);
+  transition:
+    border-color var(--ap-motion-fast) var(--ap-easing-standard),
+    box-shadow var(--ap-motion-fast) var(--ap-easing-standard),
+    transform var(--ap-motion-fast) var(--ap-easing-standard);
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 22px 40px -18px color-mix(in srgb, var(--accent) 60%, rgb(15 23 42 / 45%)),
+      0 4px 10px rgb(15 23 42 / 8%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page__pricing-tier:hover {
+    transform: none;
+  }
+}
