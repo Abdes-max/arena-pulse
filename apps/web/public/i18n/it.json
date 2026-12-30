@@ -52,7 +52,7 @@
     },
     "features": {
       "title": "Tutto ciò che serve per gestire una competizione, niente di superfluo",
-      "lead": "Quattro strumenti che comunicano tra loro: una modifica al risultato aggiorna gironi, tabelloni e calendario nello stesso istante.",
+      "lead": "Strumenti che comunicano tra loro: una modifica al risultato aggiorna gironi, tabelloni, calendario e schermo TV nello stesso istante.",
       "pools": {
         "mockRow": "Girone A (U13)",
         "tag": "Classifiche",
@@ -84,6 +84,24 @@
         "tag": "Personalizzazione",
         "title": "Logo, tema e condivisione",
         "desc": "Logo del torneo, 5 temi visivi tra cui scegliere, codice QR ed esportazione PDF di calendario e classifiche: la tua competizione, nel tuo colore."
+      },
+      "qrCode": {
+        "mockRow": "Scansiona per seguire",
+        "tag": "Codice QR",
+        "title": "Codice QR del torneo",
+        "desc": "Un codice QR da stampare o esporre all'ingresso: genitori e giocatori seguono risultati e classifiche dal telefono, senza app."
+      },
+      "slideshow": {
+        "mockRow": "Schermo TV · In corso",
+        "tag": "Presentazione",
+        "title": "Presentazione su schermo TV",
+        "desc": "Partite in corso e successive, classifiche dei gironi e codice QR scorrono su uno schermo o un proiettore per tutta la giornata."
+      },
+      "registrations": {
+        "mockRow": "Iscrizioni U13 · 12/16",
+        "tag": "Iscrizioni",
+        "title": "Preiscrizioni online",
+        "desc": "Le squadre richiedono il loro posto online, tu confermi con un clic: posti limitati per categoria, lista d'attesa ed e-mail automatiche."
       }
     },
     "sports": {

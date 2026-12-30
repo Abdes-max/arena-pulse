@@ -487,6 +487,68 @@
         {{ 'landing.features.branding.desc' | transloco }}
       </p>
     </article>
+
+    <article class="landing-page__feature" appReveal [appRevealDelay]="1" data-accent="ember">
+      <div class="landing-page__feature-mock" aria-hidden="true">
+        <div class="landing-page__feature-mock-row">
+          <span class="landing-page__feature-mock-dot"></span>
+          {{ 'landing.features.qrCode.mockRow' | transloco }}
+        </div>
+        <svg class="landing-page__feature-mock-qr" viewBox="0 0 21 21" shape-rendering="crispEdges">
+          <path
+            d="M0 0h7v7H0zM2 2v3h3V2zM14 0h7v7h-7zM16 2v3h3V2zM0 14h7v7H0zM2 16v3h3v-3zM9 0h2v2H9zM9 3h3v2H9zM8 6h2v3H8zM11 8h3v2h-3zM0 8h2v2H0zM3 9h3v2H3zM15 8h2v3h-2zM18 9h3v2h-3zM9 11h2v3H9zM12 12h3v2h-3zM9 15h3v2H9zM14 15h2v3h-2zM17 13h2v3h-2zM9 18h2v3H9zM12 19h3v2h-3zM17 18h4v3h-4z"
+          />
+        </svg>
+      </div>
+      <span class="landing-page__feature-tag">{{ 'landing.features.qrCode.tag' | transloco }}</span>
+      <h3>{{ 'landing.features.qrCode.title' | transloco }}</h3>
+      <p>
+        {{ 'landing.features.qrCode.desc' | transloco }}
+      </p>
+    </article>
+
+    <article class="landing-page__feature" appReveal [appRevealDelay]="0" data-accent="signal">
+      <div class="landing-page__feature-mock" aria-hidden="true">
+        <div class="landing-page__feature-mock-row">
+          <span class="landing-page__feature-mock-dot"></span>
+          {{ 'landing.features.slideshow.mockRow' | transloco }}
+        </div>
+        <div class="landing-page__feature-mock-row">
+          <span class="landing-page__feature-mock-bar" style="width: 70%"></span>
+        </div>
+        <div class="landing-page__feature-mock-row">
+          <span class="landing-page__feature-mock-bar" style="width: 45%"></span>
+          <span class="landing-page__feature-mock-bar landing-page__feature-mock-bar--track"></span>
+        </div>
+      </div>
+      <span class="landing-page__feature-tag">{{
+        'landing.features.slideshow.tag' | transloco
+      }}</span>
+      <h3>{{ 'landing.features.slideshow.title' | transloco }}</h3>
+      <p>
+        {{ 'landing.features.slideshow.desc' | transloco }}
+      </p>
+    </article>
+
+    <article class="landing-page__feature" appReveal [appRevealDelay]="1" data-accent="ember">
+      <div class="landing-page__feature-mock" aria-hidden="true">
+        <div class="landing-page__feature-mock-row">
+          <span class="landing-page__feature-mock-dot"></span>
+          {{ 'landing.features.registrations.mockRow' | transloco }}
+        </div>
+        <div class="landing-page__feature-mock-row">
+          <span class="landing-page__feature-mock-bar" style="width: 75%"></span>
+          <span class="landing-page__feature-mock-bar landing-page__feature-mock-bar--track"></span>
+        </div>
+      </div>
+      <span class="landing-page__feature-tag">{{
+        'landing.features.registrations.tag' | transloco
+      }}</span>
+      <h3>{{ 'landing.features.registrations.title' | transloco }}</h3>
+      <p>
+        {{ 'landing.features.registrations.desc' | transloco }}
+      </p>
+    </article>
   </div>
 </section>
 

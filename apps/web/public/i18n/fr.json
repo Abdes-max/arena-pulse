@@ -52,7 +52,7 @@
     },
     "features": {
       "title": "Tout ce qu'il faut pour piloter une compétition, rien de superflu",
-      "lead": "Quatre outils qui se parlent entre eux : un changement de score met à jour poules, tableaux et calendrier au même instant.",
+      "lead": "Des outils qui se parlent entre eux : un changement de score met à jour poules, tableaux, calendrier et écran TV au même instant.",
       "pools": {
         "mockRow": "Poule A (U13)",
         "tag": "Classements",
@@ -84,6 +84,24 @@
         "tag": "Personnalisation",
         "title": "Logo, thème et partage",
         "desc": "Logo du tournoi, 5 thèmes visuels au choix, QR code et export PDF du calendrier et des classements : l'image de votre compétition, à votre couleur."
+      },
+      "qrCode": {
+        "mockRow": "Scannez pour suivre",
+        "tag": "QR code",
+        "title": "QR code du tournoi",
+        "desc": "Un QR code à imprimer ou afficher à l'accueil : parents et joueurs suivent scores et classements depuis leur téléphone, sans application."
+      },
+      "slideshow": {
+        "mockRow": "Écran TV · En cours",
+        "tag": "Diaporama",
+        "title": "Diaporama sur écran TV",
+        "desc": "Matchs en cours et à suivre, classements des poules et QR code défilent sur un écran ou un vidéoprojecteur pendant toute la journée."
+      },
+      "registrations": {
+        "mockRow": "Inscriptions U13 · 12/16",
+        "tag": "Inscriptions",
+        "title": "Pré-inscriptions en ligne",
+        "desc": "Les équipes demandent leur place en ligne, vous validez d'un clic : places limitées par catégorie, liste d'attente et e-mails automatiques."
       }
     },
     "sports": {

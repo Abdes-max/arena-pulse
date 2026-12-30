@@ -52,7 +52,7 @@
     },
     "features": {
       "title": "Everything you need to run a competition, nothing you don't",
-      "lead": "Four tools that talk to each other: a score change updates pools, brackets and schedule at the same instant.",
+      "lead": "Tools that talk to each other: a score change updates pools, brackets, schedule and TV screen at the same instant.",
       "pools": {
         "mockRow": "Pool A (U13)",
         "tag": "Standings",
@@ -84,6 +84,24 @@
         "tag": "Personalization",
         "title": "Logo, theme and sharing",
         "desc": "Tournament logo, 5 visual themes to choose from, QR code and PDF export of the schedule and standings: your competition, in your colors."
+      },
+      "qrCode": {
+        "mockRow": "Scan to follow",
+        "tag": "QR code",
+        "title": "Tournament QR code",
+        "desc": "A QR code to print or display at the entrance: parents and players follow scores and standings from their phone, no app needed."
+      },
+      "slideshow": {
+        "mockRow": "TV screen · Live",
+        "tag": "Slideshow",
+        "title": "TV screen slideshow",
+        "desc": "Live and upcoming matches, pool standings and the QR code rotate on a screen or projector all day long."
+      },
+      "registrations": {
+        "mockRow": "U13 registrations · 12/16",
+        "tag": "Registrations",
+        "title": "Online pre-registration",
+        "desc": "Teams request their spot online, you approve in one click: limited places per category, waiting list and automatic emails."
       }
     },
     "sports": {
