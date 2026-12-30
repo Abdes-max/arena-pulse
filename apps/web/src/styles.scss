@@ -215,3 +215,18 @@ textarea {
 .ap-has-install-banner body {
   padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }
+
+// Night bands of the site (admin header, login / account pages, Découvrir,
+// my registrations, the organizer's « Bonjour » card): a slightly lighter
+// blue night than the theme's near-black, like the home page. Only the base
+// colour changes, their floodlight gradients stay on top. Three-part
+// selector so it wins over each component's own background.
+[data-theme='ink-signal'][data-mode='dark']:is(
+    .app-shell__header,
+    .auth-shell__hero,
+    .discover-page__hero,
+    .mr-header,
+    .tournament-list-page__hero
+  ) {
+  background-color: #12293b;
+}
