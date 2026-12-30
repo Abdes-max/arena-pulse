@@ -34,7 +34,7 @@ import { GameFormatPipe } from '../../shared/game-format.pipe';
     TranslocoPipe,
   ],
   templateUrl: './discover.page.html',
-  styleUrl: './discover.page.scss',
+  styleUrls: ['./discover.page.scss', './discover-cards.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DiscoverPage {

@@ -1,0 +1,52 @@
+// Tournament cards in a public list (home page, Découvrir): shared
+// ap-tournament-card restyled for these lists only -- same height on a row,
+// title two lines tall (centred when it fits on one), « Inscriptions » on the
+// second-to-last line (empty line if none), categories and format on the
+// last one, a soft lift shadow.
+@mixin event-card-grid($link, $grid) {
+  #{$link} {
+    height: 100%;
+  }
+
+  #{$grid} ::ng-deep {
+    ap-tournament-card {
+      height: 100%;
+    }
+
+    .ap-tournament-card {
+      // border-box: height 100% plus its padding overflowed onto the next row.
+      box-sizing: border-box;
+      box-shadow:
+        0 12px 28px -14px rgb(15 23 42 / 30%),
+        0 2px 6px rgb(15 23 42 / 6%);
+    }
+
+    // « Inscriptions » on the second-to-last line, categories and format on
+    // the last one (same place on every card).
+    .ap-tournament-card__foot {
+      flex-direction: column-reverse;
+      align-items: flex-start;
+    }
+
+    .ap-tournament-card__tag {
+      margin-left: 0;
+    }
+
+    // No registrations: an empty line of the tag's height in its place, so the
+    // categories stay on the very same last line.
+    .ap-tournament-card__foot:not(:has(.ap-tournament-card__tag))::after {
+      content: '\00a0';
+      display: block;
+      padding: 2px 0;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    // Two lines' worth of room (1.15rem x 1.2 x 2); a one-line title sits
+    // centred in it, the logo aligned on it.
+    .ap-tournament-card__name-row {
+      min-height: 2.76rem;
+      align-items: center;
+    }
+  }
+}
