@@ -258,3 +258,11 @@ textarea {
 [data-theme='ink-signal'][data-mode='dark'].tournament-list-page__hero {
   position: relative;
 }
+
+// Découvrir: the home page's floodlights as well -- cyan top-left, warm on
+// the right -- on the band itself (outside the grid's fade-out mask).
+[data-theme='ink-signal'][data-mode='dark'].discover-page__hero {
+  background-image:
+    radial-gradient(40rem 30rem at 0% 0%, rgb(14 165 201 / 45%), transparent 70%),
+    radial-gradient(34rem 26rem at 100% 25%, rgb(245 185 66 / 18%), transparent 70%);
+}
