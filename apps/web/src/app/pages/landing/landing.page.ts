@@ -1,5 +1,12 @@
 import { ViewportScroller } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AssetUrlService, PublicApiService, PublicLaunchOffer } from 'api-client';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -18,6 +25,8 @@ import {
 import {
   LanguageCode,
   LanguageService,
+  MODE_STORAGE_KEY,
+  preferredMode,
   SUPPORTED_LANGUAGES,
   ThemeMode,
   ThemeService,
@@ -84,6 +93,7 @@ import { gameFormatLabel, PublicTournamentDirectoryItem, registrationCard } from
     './landing-hero.scss',
     './landing-motion.scss',
     './landing-promo.scss',
+    './landing-modern.scss',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -194,6 +204,14 @@ export class LandingPage {
     };
   }
 
+  /** The list shows its first LIST_PREVIEW events until « Voir tous ». */
+  protected readonly showAllTournaments = signal(false);
+  protected readonly visibleTournaments = computed(() =>
+    this.showAllTournaments()
+      ? this.filteredTournaments()
+      : this.filteredTournaments().slice(0, LIST_PREVIEW),
+  );
+
   protected readonly filteredTournaments = computed(() => {
     const time = this.timeFilter();
     const openIds = this.registrationOnly() ? this.openRegistrationIds() : null;
@@ -278,6 +296,17 @@ export class LandingPage {
   private readonly launchOffer = signal<PublicLaunchOffer | null>(null);
 
   constructor() {
+    // The vitrine opens in light mode (light content under a dark band, like
+    // the app) unless the visitor chose a mode with the toggle; the default
+    // mode comes back when leaving, so no other page changes.
+    if (!hasStoredMode()) {
+      this.themeService.setMode(document.documentElement, 'light');
+      inject(DestroyRef).onDestroy(() => {
+        if (!hasStoredMode()) {
+          this.themeService.setMode(document.documentElement, preferredMode());
+        }
+      });
+    }
     void this.api
       .getLaunchOffer()
       .then((offer) => this.launchOffer.set(offer))
@@ -422,5 +451,17 @@ export class LandingPage {
   protected async logout(): Promise<void> {
     this.closeMobileMenu();
     await this.authService.logout();
+  }
+}
+
+/** Events shown before « Voir tous les événements ». */
+const LIST_PREVIEW = 6;
+
+/** Whether the visitor picked light or dark with the toggle (remembered). */
+function hasStoredMode(): boolean {
+  try {
+    return localStorage.getItem(MODE_STORAGE_KEY) !== null;
+  } catch {
+    return false;
   }
 }

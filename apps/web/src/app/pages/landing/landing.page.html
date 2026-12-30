@@ -320,7 +320,7 @@
       <p class="landing-page__tournaments-empty">{{ 'landing.tournaments.empty' | transloco }}</p>
     } @else {
       <div class="landing-page__tournaments-grid">
-        @for (t of filteredTournaments(); track t.id) {
+        @for (t of visibleTournaments(); track t.id) {
           <a
             class="landing-page__tournament-link"
             [routerLink]="['/', t.slug]"
@@ -346,6 +346,15 @@
           </a>
         }
       </div>
+      @if (filteredTournaments().length > visibleTournaments().length) {
+        <button
+          type="button"
+          class="landing-page__tournaments-more"
+          (click)="showAllTournaments.set(true)"
+        >
+          {{ 'landing.tournaments.showAll' | transloco: { count: filteredTournaments().length } }}
+        </button>
+      }
     }
   </section>
 }

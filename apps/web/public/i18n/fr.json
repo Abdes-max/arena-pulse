@@ -12,10 +12,10 @@
     },
     "launchPromo": {
       "badge": "Offre de lancement",
-      "title": "3 tournois offerts, −50 % sur l’annuel",
-      "detail": "3 premiers tournois offerts à tous. −50 % sur l’annuel pour les 50 premiers abonnés, avec le code",
+      "title": "3 tournois offerts à tous",
+      "detail": "−50 % sur l’annuel pour les 50 premiers abonnés, avec le code",
       "cta": "J’en profite",
-      "codeLabel": "Avec le code"
+      "codeLabel": "−50 % sur l’annuel avec le code"
     },
     "eyebrow": {
       "brand": "TournArena",
@@ -47,7 +47,8 @@
       "timeLabel": "Période",
       "upcoming": "À venir",
       "ongoing": "En cours",
-      "past": "Passés"
+      "past": "Passés",
+      "showAll": "Voir tous les événements ({{count}})"
     },
     "features": {
       "title": "Tout ce qu'il faut pour piloter une compétition, rien de superflu",

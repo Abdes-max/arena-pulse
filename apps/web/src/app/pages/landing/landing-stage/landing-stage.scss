@@ -109,23 +109,6 @@
   text-align: center;
 }
 
-.stage__crest {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  font-family: var(--ap-font-heading);
-  font-weight: 800;
-  font-size: 1.05rem;
-  color: #fff;
-  background: linear-gradient(135deg, #16a34a, #facc15);
-
-  &[data-crest='2'] {
-    background: linear-gradient(135deg, #2563eb, #60a5fa);
-  }
-}
-
 .stage__result {
   display: flex;
   flex-direction: column;
@@ -357,11 +340,5 @@
   .stage__team {
     width: 76px;
     font-size: 0.75rem;
-  }
-
-  .stage__crest {
-    width: 36px;
-    height: 36px;
-    font-size: 0.8rem;
   }
 }

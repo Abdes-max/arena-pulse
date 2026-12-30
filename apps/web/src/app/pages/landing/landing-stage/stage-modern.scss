@@ -1,0 +1,111 @@
+// Match-day illustration, more current: real-looking crests (stage-crest),
+// a light edge on top of each glass card, the minute in a pill, mini crests
+// in the pool table and on the scorers.
+.stage__card {
+  border-radius: 26px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 7%), transparent 40%),
+    color-mix(in srgb, var(--ap-color-surface) 70%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 30px 60px -20px rgb(0 0 0 / 60%);
+}
+
+.stage__crest-svg {
+  font-size: 58px;
+}
+
+.stage__result .stage__minute {
+  margin-top: var(--ap-space-2);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(56 189 248 / 14%);
+  font-variant-numeric: tabular-nums;
+}
+
+.stage__events span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+
+  app-stage-crest {
+    font-size: 14px;
+  }
+}
+
+.stage__table li app-stage-crest {
+  margin-right: 4px;
+  font-size: 20px;
+}
+
+.stage__goal-icon {
+  display: grid;
+  place-items: center;
+  font-size: 34px;
+  background: rgb(245 185 66 / 14%);
+}
+
+@media (max-width: 600px) {
+  .stage__crest-svg {
+    font-size: 36px;
+  }
+}
+
+// Light cards on the dark band (data-mode="light" on each card gives the
+// light tokens: white surface, dark text); the hard-coded white-on-dark
+// touches are turned the other way here.
+.stage__card[data-mode='light'] {
+  background: rgb(255 255 255 / 94%);
+  border-color: rgb(255 255 255 / 60%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 30px 60px -20px rgb(0 0 0 / 55%);
+
+  .stage__events span {
+    background: rgb(15 23 42 / 5%);
+  }
+
+  .stage__result small {
+    color: #94a3b8;
+  }
+
+  .stage__result .stage__minute {
+    background: rgb(14 165 201 / 12%);
+    color: #0284c7;
+  }
+
+  .stage__pill {
+    background: rgb(239 68 68 / 10%);
+    color: #dc2626;
+  }
+
+  .stage__chip {
+    background: rgb(14 165 201 / 12%);
+    color: #0284c7;
+  }
+
+  .stage__head b {
+    color: #d97706;
+  }
+
+  li {
+    border-top-color: rgb(15 23 42 / 8%);
+  }
+
+  li i {
+    background: #e2e8f0;
+  }
+
+  li i.w {
+    background: #22c55e;
+  }
+
+  li i.d {
+    background: #f5b942;
+  }
+
+  .stage__bar {
+    background: #e2e8f0;
+  }
+}

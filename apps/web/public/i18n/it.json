@@ -12,10 +12,10 @@
     },
     "launchPromo": {
       "badge": "Offerta di lancio",
-      "title": "3 tornei gratis, −50% sull’annuale",
-      "detail": "I primi 3 tornei gratis per tutti. −50% sull’annuale per i primi 50 abbonati, con il codice",
+      "title": "3 tornei gratis per tutti",
+      "detail": "−50% sull’annuale per i primi 50 abbonati, con il codice",
       "cta": "Approfittane",
-      "codeLabel": "Con il codice"
+      "codeLabel": "−50% sull’annuale con il codice"
     },
     "eyebrow": {
       "brand": "TournArena",
@@ -47,7 +47,8 @@
       "timeLabel": "Periodo",
       "upcoming": "In arrivo",
       "ongoing": "In corso",
-      "past": "Passati"
+      "past": "Passati",
+      "showAll": "Vedi tutti gli eventi ({{count}})"
     },
     "features": {
       "title": "Tutto ciò che serve per gestire una competizione, niente di superfluo",

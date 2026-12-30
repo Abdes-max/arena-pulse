@@ -1,0 +1,123 @@
+// Vitrine, lighter and more current (same sections and buttons): a deep
+// blue-teal band instead of near black, glass secondary button, full-width
+// buttons on phones like the app, and « Voir tous les événements ».
+.landing-page__hero {
+  background: linear-gradient(165deg, #13364b 0%, #0e2233 45%, #0b1626 100%);
+}
+
+.landing-page__cta--ghost {
+  background: rgb(255 255 255 / 8%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%);
+  backdrop-filter: blur(8px);
+
+  &:hover {
+    background: rgb(255 255 255 / 12%);
+  }
+}
+
+@media (max-width: 600px) {
+  .landing-page__hero-ctas {
+    flex-direction: column;
+    align-items: stretch;
+
+    .landing-page__cta {
+      text-align: center;
+    }
+  }
+}
+
+.landing-page__tournaments-more {
+  display: block;
+  margin: var(--ap-space-6) auto 0;
+  padding: var(--ap-space-3) var(--ap-space-6);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: 999px;
+  background: var(--ap-color-surface);
+  color: var(--ap-color-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--ap-color-primary);
+  }
+}
+
+// « En ce moment » cards (shared ap-tournament-marquee, restyled here only):
+// a shadow, and the title always takes two lines so « À venir » and the
+// registration label line up at the bottom of every card.
+.landing-page__marquee ::ng-deep {
+  .ap-tournament-marquee__card {
+    box-shadow:
+      0 14px 30px -12px rgb(0 0 0 / 70%),
+      0 2px 6px rgb(0 0 0 / 25%);
+  }
+
+  .ap-tournament-marquee__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  // Two lines' worth of room (0.92rem x 1.25 x 2); a one-line title sits
+  // centred in it, the logo aligned on it.
+  .ap-tournament-marquee__name-row {
+    min-height: 2.3rem;
+    align-items: center;
+  }
+
+  .ap-tournament-marquee__status {
+    margin-top: auto;
+  }
+}
+
+// Event list cards (shared ap-tournament-card, restyled here only): same
+// height on a row, title always two lines tall, a softer lift shadow -- the
+// tags at the bottom line up from one card to the next.
+.landing-page__tournament-link {
+  height: 100%;
+}
+
+.landing-page__tournaments-grid ::ng-deep {
+  ap-tournament-card {
+    height: 100%;
+  }
+
+  .ap-tournament-card {
+    // border-box: height 100% plus its padding overflowed onto the next row.
+    box-sizing: border-box;
+    box-shadow:
+      0 12px 28px -14px rgb(15 23 42 / 30%),
+      0 2px 6px rgb(15 23 42 / 6%);
+  }
+
+  // « Inscriptions » on the second-to-last line, categories and format on
+  // the last one (same place on every card).
+  .ap-tournament-card__foot {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+
+  .ap-tournament-card__tag {
+    margin-left: 0;
+  }
+
+  // No registrations: an empty line of the tag's height in its place, so the
+  // categories stay on the very same last line.
+  .ap-tournament-card__foot:not(:has(.ap-tournament-card__tag))::after {
+    content: '\00a0';
+    display: block;
+    padding: 2px 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  // Two lines' worth of room (1.15rem x 1.2 x 2); a one-line title sits
+  // centred in it, the logo aligned on it.
+  .ap-tournament-card__name-row {
+    min-height: 2.76rem;
+    align-items: center;
+  }
+}
