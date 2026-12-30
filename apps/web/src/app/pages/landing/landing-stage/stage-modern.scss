@@ -1,0 +1,53 @@
+// Match-day illustration, more current: real-looking crests (stage-crest),
+// a light edge on top of each glass card, the minute in a pill, mini crests
+// in the pool table and on the scorers.
+.stage__card {
+  border-radius: 26px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 7%), transparent 40%),
+    color-mix(in srgb, var(--ap-color-surface) 70%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 30px 60px -20px rgb(0 0 0 / 60%);
+}
+
+.stage__crest-svg {
+  font-size: 58px;
+}
+
+.stage__result .stage__minute {
+  margin-top: var(--ap-space-2);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(56 189 248 / 14%);
+  font-variant-numeric: tabular-nums;
+}
+
+.stage__events span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+
+  app-stage-crest {
+    font-size: 14px;
+  }
+}
+
+.stage__table li app-stage-crest {
+  margin-right: 4px;
+  font-size: 20px;
+}
+
+.stage__goal-icon {
+  display: grid;
+  place-items: center;
+  font-size: 34px;
+  background: rgb(245 185 66 / 14%);
+}
+
+@media (max-width: 600px) {
+  .stage__crest-svg {
+    font-size: 36px;
+  }
+}
