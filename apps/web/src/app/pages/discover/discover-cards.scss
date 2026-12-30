@@ -1,0 +1,4 @@
+@use '../event-cards' as cards;
+
+// Same card format as the home page's event list.
+@include cards.event-card-grid('.discover-page__card-link', '.discover-page__grid');
