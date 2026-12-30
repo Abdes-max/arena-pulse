@@ -1,0 +1,44 @@
+// Vitrine, lighter and more current (same sections and buttons): a deep
+// blue-teal band instead of near black, glass secondary button, full-width
+// buttons on phones like the app, and « Voir tous les événements ».
+.landing-page__hero {
+  background: linear-gradient(165deg, #13364b 0%, #0e2233 45%, #0b1626 100%);
+}
+
+.landing-page__cta--ghost {
+  background: rgb(255 255 255 / 8%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%);
+  backdrop-filter: blur(8px);
+
+  &:hover {
+    background: rgb(255 255 255 / 12%);
+  }
+}
+
+@media (max-width: 600px) {
+  .landing-page__hero-ctas {
+    flex-direction: column;
+    align-items: stretch;
+
+    .landing-page__cta {
+      text-align: center;
+    }
+  }
+}
+
+.landing-page__tournaments-more {
+  display: block;
+  margin: var(--ap-space-6) auto 0;
+  padding: var(--ap-space-3) var(--ap-space-6);
+  border: var(--ap-border-width) solid var(--ap-color-border);
+  border-radius: 999px;
+  background: var(--ap-color-surface);
+  color: var(--ap-color-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--ap-color-primary);
+  }
+}

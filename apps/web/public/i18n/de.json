@@ -12,10 +12,10 @@
     },
     "launchPromo": {
       "badge": "Launch-Angebot",
-      "title": "3 Turniere gratis, −50 % aufs Jahresabo",
-      "detail": "Die ersten 3 Turniere für alle gratis. −50 % auf das Jahresabo für die ersten 50 Abonnenten, mit dem Code",
+      "title": "3 Gratis-Turniere für alle",
+      "detail": "−50 % auf das Jahresabo für die ersten 50 Abonnenten, mit dem Code",
       "cta": "Jetzt sichern",
-      "codeLabel": "Mit dem Code"
+      "codeLabel": "−50 % auf das Jahresabo mit dem Code"
     },
     "eyebrow": {
       "brand": "TournArena",
@@ -47,7 +47,8 @@
       "timeLabel": "Zeitraum",
       "upcoming": "Bevorstehend",
       "ongoing": "Laufend",
-      "past": "Vergangen"
+      "past": "Vergangen",
+      "showAll": "Alle Veranstaltungen ansehen ({{count}})"
     },
     "features": {
       "title": "Alles, um einen Wettbewerb zu leiten, nichts Überflüssiges",

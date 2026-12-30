@@ -12,10 +12,10 @@
     },
     "launchPromo": {
       "badge": "Launch offer",
-      "title": "3 free tournaments, 50% off the annual plan",
-      "detail": "First 3 tournaments free for everyone. −50% on the annual plan for the first 50 subscribers, with the code",
+      "title": "3 free tournaments for everyone",
+      "detail": "−50% on the annual plan for the first 50 subscribers, with the code",
       "cta": "Claim it",
-      "codeLabel": "With the code"
+      "codeLabel": "−50% on the annual plan with the code"
     },
     "eyebrow": {
       "brand": "TournArena",
@@ -47,7 +47,8 @@
       "timeLabel": "Period",
       "upcoming": "Upcoming",
       "ongoing": "Ongoing",
-      "past": "Past"
+      "past": "Past",
+      "showAll": "See all events ({{count}})"
     },
     "features": {
       "title": "Everything you need to run a competition, nothing you don't",
