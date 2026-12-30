@@ -52,7 +52,7 @@
     },
     "features": {
       "title": "Tudo o que precisa para gerir uma competição, nada de mais",
-      "lead": "Quatro ferramentas que comunicam entre si: uma alteração de resultado atualiza grupos, quadros e calendário no mesmo instante.",
+      "lead": "Ferramentas que comunicam entre si: uma alteração de resultado atualiza grupos, quadros, calendário e ecrã TV no mesmo instante.",
       "pools": {
         "mockRow": "Grupo A (U13)",
         "tag": "Classificações",
@@ -84,6 +84,24 @@
         "tag": "Personalização",
         "title": "Logótipo, tema e partilha",
         "desc": "Logótipo do torneio, 5 temas visuais à escolha, código QR e exportação PDF do calendário e classificações: a sua competição, na sua cor."
+      },
+      "qrCode": {
+        "mockRow": "Leia para acompanhar",
+        "tag": "Código QR",
+        "title": "Código QR do torneio",
+        "desc": "Um código QR para imprimir ou afixar à entrada: pais e jogadores acompanham resultados e classificações no telemóvel, sem aplicação."
+      },
+      "slideshow": {
+        "mockRow": "Ecrã TV · Em curso",
+        "tag": "Apresentação",
+        "title": "Apresentação no ecrã TV",
+        "desc": "Jogos em curso e seguintes, classificações dos grupos e código QR passam num ecrã ou projetor durante todo o dia."
+      },
+      "registrations": {
+        "mockRow": "Inscrições U13 · 12/16",
+        "tag": "Inscrições",
+        "title": "Pré-inscrições online",
+        "desc": "As equipas pedem o seu lugar online e você valida com um clique: vagas limitadas por categoria, lista de espera e e-mails automáticos."
       }
     },
     "sports": {

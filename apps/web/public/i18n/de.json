@@ -52,7 +52,7 @@
     },
     "features": {
       "title": "Alles, um einen Wettbewerb zu leiten, nichts Überflüssiges",
-      "lead": "Vier Werkzeuge, die miteinander sprechen: Eine Ergebnisänderung aktualisiert Gruppen, Tabellen und Spielplan im selben Moment.",
+      "lead": "Werkzeuge, die miteinander sprechen: Eine Ergebnisänderung aktualisiert Gruppen, Tabellen, Spielplan und TV-Bildschirm im selben Moment.",
       "pools": {
         "mockRow": "Gruppe A (U13)",
         "tag": "Tabellen",
@@ -84,6 +84,24 @@
         "tag": "Personalisierung",
         "title": "Logo, Design und Teilen",
         "desc": "Turnierlogo, 5 auswählbare visuelle Designs, QR-Code und PDF-Export von Spielplan und Tabellen: Ihr Turnier, in Ihrer Farbe."
+      },
+      "qrCode": {
+        "mockRow": "Scannen und verfolgen",
+        "tag": "QR-Code",
+        "title": "QR-Code des Turniers",
+        "desc": "Ein QR-Code zum Ausdrucken oder Aushängen am Eingang: Eltern und Spieler verfolgen Ergebnisse und Tabellen auf dem Handy, ohne App."
+      },
+      "slideshow": {
+        "mockRow": "TV-Bildschirm · Live",
+        "tag": "Diashow",
+        "title": "Diashow auf dem TV-Bildschirm",
+        "desc": "Laufende und kommende Spiele, Gruppentabellen und QR-Code laufen den ganzen Tag auf einem Bildschirm oder Beamer."
+      },
+      "registrations": {
+        "mockRow": "Anmeldungen U13 · 12/16",
+        "tag": "Anmeldungen",
+        "title": "Online-Voranmeldung",
+        "desc": "Teams fragen ihren Platz online an, Sie bestätigen mit einem Klick: begrenzte Plätze pro Kategorie, Warteliste und automatische E-Mails."
       }
     },
     "sports": {
