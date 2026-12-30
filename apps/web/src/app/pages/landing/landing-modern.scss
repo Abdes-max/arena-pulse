@@ -86,10 +86,17 @@
 }
 
 .landing-page__pricing-tier {
+  // The « best value » tier is filled cyan: its shadow follows the fill.
+  --shadow-tint: var(--accent);
+
+  &[data-accent='signal-fill'] {
+    --shadow-tint: var(--ap-color-signal);
+  }
+
   border-color: color-mix(in srgb, var(--accent) 70%, transparent);
   box-shadow:
-    0 14px 32px -16px color-mix(in srgb, var(--accent) 45%, transparent),
-    0 2px 6px color-mix(in srgb, var(--accent) 12%, transparent);
+    0 18px 40px -14px color-mix(in srgb, var(--shadow-tint) 55%, transparent),
+    0 4px 16px color-mix(in srgb, var(--shadow-tint) 22%, transparent);
   transition:
     border-color var(--ap-motion-fast) var(--ap-easing-standard),
     box-shadow var(--ap-motion-fast) var(--ap-easing-standard),
@@ -98,8 +105,8 @@
   &:hover {
     transform: translateY(-4px);
     box-shadow:
-      0 22px 40px -18px color-mix(in srgb, var(--accent) 60%, transparent),
-      0 4px 10px color-mix(in srgb, var(--accent) 18%, transparent);
+      0 26px 48px -16px color-mix(in srgb, var(--shadow-tint) 65%, transparent),
+      0 6px 20px color-mix(in srgb, var(--shadow-tint) 28%, transparent);
   }
 }
 
